@@ -1,14 +1,31 @@
 import { useState, useMemo } from "react";
 import { Helmet } from "react-helmet-async";
-import { B, BD, OR } from "../constants.js";
+import { B } from "../constants.js";
+import {
+  SparklesIcon,
+  ShieldIcon,
+  LightbulbIcon,
+  BookIcon,
+  BugIcon,
+  MessageIcon,
+  PenIcon,
+  GraduationCapIcon,
+  CheckIcon,
+} from "../components/UI/Icons.jsx";
 import { formatFecha } from "../utils/helpers.js";
 
 const CATEGORIAS_SUGERENCIA = [
-  { id: "Idea / Mejora", icon: "💡", label: "Nueva función", desc: "Propón mejoras para la web" },
-  { id: "Datos / Cursos", icon: "📚", label: "Corregir datos", desc: "Curso duplicado o facultad" },
-  { id: "Error / Bug", icon: "🐛", label: "Reportar fallo", desc: "Algo no carga o falla" },
-  { id: "Comentario", icon: "💬", label: "Otro mensaje", desc: "Duda o saludo al equipo" }
+  { id: "Idea / Mejora", icon: <LightbulbIcon size={15} />, label: "Nueva función", desc: "Propón mejoras para la web" },
+  { id: "Datos / Cursos", icon: <BookIcon size={15} />, label: "Corregir datos", desc: "Curso duplicado o facultad" },
+  { id: "Error / Bug", icon: <BugIcon size={15} />, label: "Reportar fallo", desc: "Algo no carga o falla" },
+  { id: "Comentario", icon: <MessageIcon size={15} />, label: "Otro mensaje", desc: "Duda o saludo al equipo" }
 ];
+
+const parseMensajeCategoria = (rawMensaje = "") => {
+  const match = rawMensaje.match(/^\[([^\]]+)\]\s*(.*)$/s);
+  if (!match) return { cat: null, body: rawMensaje };
+  return { cat: match[1], body: match[2] };
+};
 
 export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
   const [categoria, setCategoria] = useState(CATEGORIAS_SUGERENCIA[0].id);
@@ -44,44 +61,20 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
         />
       </Helmet>
 
-      {/* Hero Banner */}
-      <div
-        className="card fade-in hero-banner"
-        style={{
-          backgroundColor: BD,
-          backgroundImage: `radial-gradient(at 15% 15%, rgba(56, 189, 248, 0.16) 0, transparent 48%), radial-gradient(at 88% 82%, rgba(232, 119, 34, 0.24) 0, transparent 52%), linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(145deg, #07294d 0%, ${BD} 48%, ${B} 100%)`,
-          backgroundSize: "100% 100%, 100% 100%, 28px 28px, 28px 28px, 100% 100%",
-          color: "#fff",
-          border: "1px solid rgba(255,255,255,0.08)",
-          marginBottom: 24,
-          position: "relative",
-          overflow: "hidden",
-          boxShadow: "var(--shadow-lg)"
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 18 }}>
+      {/* Unified Hero Banner */}
+      <section className="page-hero fade-in" aria-label="Buzón de ideas y sugerencias">
+        <div className="page-hero-grid" aria-hidden="true" />
+        <div className="page-hero-beam" aria-hidden="true" />
+        <div className="page-hero-inner" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
           <div style={{ flex: "1 1 300px", maxWidth: 640 }}>
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                background: "rgba(255,255,255,0.14)",
-                padding: "5px 12px",
-                borderRadius: 99,
-                fontSize: 11,
-                fontWeight: 800,
-                marginBottom: 12,
-                textTransform: "uppercase",
-                letterSpacing: 0.6
-              }}
-            >
-              ✨ Construido por y para estudiantes
+            <div className="page-hero-eyebrow">
+              <SparklesIcon size={13} style={{ color: "#fde68a" }} />
+              <span>Construido por y para estudiantes</span>
             </div>
-            <h1 style={{ fontSize: "clamp(23px, 4.5vw, 32px)", fontWeight: 800, marginBottom: 8, letterSpacing: "-0.02em" }}>
+            <h1 className="page-hero-title">
               Buzón de Ideas y Sugerencias
             </h1>
-            <p style={{ fontSize: 13.5, color: "rgba(255,255,255,0.88)", lineHeight: 1.6 }}>
+            <p className="page-hero-subtitle">
               ¿Qué te gustaría ver en la próxima actualización de <strong>ProfesoresUCSUR</strong>? Tu mensaje llega directo al panel de administración y podemos responderte aquí mismo en el mural público.
             </p>
           </div>
@@ -89,81 +82,85 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
           <div
             style={{
               display: "flex",
-              gap: 12,
+              gap: 13,
               alignItems: "center",
-              flex: "1 1 230px",
-              maxWidth: "100%",
-              background: "rgba(255,255,255,0.1)",
-              backdropFilter: "blur(10px)",
-              padding: "13px 18px",
+              flex: "1 1 240px",
+              maxWidth: 320,
+              background: "rgba(255,255,255,0.11)",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
+              padding: "14px 18px",
               borderRadius: 16,
-              border: "1px solid rgba(255,255,255,0.18)"
+              border: "1px solid rgba(255,255,255,0.2)"
             }}
           >
-            <span style={{ fontSize: 26 }}>🕵️‍♂️</span>
+            <span style={{ width: 40, height: 40, borderRadius: 12, background: "rgba(74, 222, 128, 0.16)", color: "#86efac", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, border: "1px solid rgba(134, 239, 172, 0.3)" }}>
+              <ShieldIcon size={20} />
+            </span>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 800 }}>100% Anónimo</div>
-              <div style={{ fontSize: 12, opacity: 0.84 }}>Sin registros ni correos obligatorios</div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "#fff" }}>100% Anónimo</div>
+              <div style={{ fontSize: 12, color: "rgba(226, 232, 240, 0.85)", marginTop: 2 }}>Sin registros ni correos obligatorios</div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       <div className="feedback-layout">
         {/* Columna Formulario */}
         <div className="feedback-form">
-          <div className="card card-pad fade-in" style={{ border: "1.5px solid var(--border-color)" }}>
+          <div className="card card-pad fade-in" style={{ border: "1px solid var(--border-color)" }}>
             {enviadoExito ? (
-              <div className="fade-in" style={{ textAlign: "center", padding: "22px 10px" }}>
-                <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>
-                <h2 style={{ fontSize: 20, fontWeight: 800, color: "var(--text-dark)", marginBottom: 8 }}>
+              <div className="fade-in" style={{ textAlign: "center", padding: "24px 10px" }}>
+                <div style={{ width: 52, height: 52, borderRadius: 16, background: "rgba(16, 185, 129, 0.14)", color: "var(--green-text)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px", border: "1px solid rgba(16, 185, 129, 0.3)" }}>
+                  <CheckIcon size={26} />
+                </div>
+                <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--text-dark)", marginBottom: 8 }}>
                   ¡Gracias por tu aporte!
                 </h2>
-                <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.6, marginBottom: 20 }}>
+                <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.6, marginBottom: 22 }}>
                   Hemos recibido tu sugerencia. Si requiere una respuesta para toda la comunidad, la publicaremos en el mural de respuestas.
                 </p>
                 <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-                  <button className="btn btn-ghost" onClick={() => setEnviadoExito(false)} style={{ padding: "10px 18px", fontSize: 13 }}>
-                    ✍️ Enviar otra idea
+                  <button type="button" className="btn btn-ghost" onClick={() => setEnviadoExito(false)} style={{ padding: "10px 18px", fontSize: 13 }}>
+                    <PenIcon size={14} />
+                    <span>Enviar otra idea</span>
                   </button>
-                  <button className="btn btn-blue" onClick={() => navigate("home")} style={{ padding: "10px 18px", fontSize: 13 }}>
-                    🏠 Volver al inicio
+                  <button type="button" className="btn btn-blue" onClick={() => navigate("home")} style={{ padding: "10px 18px", fontSize: 13 }}>
+                    Volver al inicio
                   </button>
                 </div>
               </div>
             ) : (
               <>
-                <div style={{ marginBottom: 16 }}>
-                  <h2 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)" }}>✍️ Envíanos tu mensaje</h2>
-                  <p style={{ fontSize: 12.5, color: "var(--text-muted)", marginTop: 2 }}>
+                <div style={{ marginBottom: 18 }}>
+                  <h2 style={{ fontSize: 18.5, fontWeight: 700, color: "var(--text-dark)", display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ width: 28, height: 28, borderRadius: 9, background: "var(--light-blue)", color: "var(--blue-text)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                      <PenIcon size={14} />
+                    </span>
+                    <span>Envíanos tu mensaje</span>
+                  </h2>
+                  <p style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>
                     Elige una categoría para ayudarnos a priorizarlo
                   </p>
                 </div>
 
                 {/* Selector de categoría */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(135px, 1fr))", gap: 8, marginBottom: 18 }}>
+                <div className="cat-select-grid">
                   {CATEGORIAS_SUGERENCIA.map((cat) => {
                     const active = categoria === cat.id;
                     return (
                       <button
                         key={cat.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => setCategoria(cat.id)}
-                        style={{
-                          textAlign: "left",
-                          padding: "10px 12px",
-                          borderRadius: 12,
-                          border: active ? "1.5px solid var(--primary-blue)" : "1.5px solid var(--border-color)",
-                          background: active ? "var(--light-blue)" : "var(--surface-subtle)",
-                          cursor: "pointer",
-                          transition: "all 0.15s ease",
-                          fontFamily: "inherit"
-                        }}
+                        className={`cat-select-card${active ? " active" : ""}`}
                       >
-                        <div style={{ fontSize: 13, fontWeight: 800, color: active ? "var(--primary-blue)" : "var(--text-dark)", display: "flex", alignItems: "center", gap: 6 }}>
-                          <span>{cat.icon}</span> {cat.label}
+                        <div style={{ fontSize: 13.5, fontWeight: 700, color: active ? "var(--blue-text)" : "var(--text-dark)", display: "flex", alignItems: "center", gap: 7 }}>
+                          <span style={{ color: active ? "var(--blue-text)" : "var(--text-muted)", display: "inline-flex" }}>{cat.icon}</span>
+                          <span>{cat.label}</span>
                         </div>
-                        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>{cat.desc}</div>
+                        <div style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 3, lineHeight: 1.35 }}>{cat.desc}</div>
                       </button>
                     );
                   })}
@@ -171,19 +168,22 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
 
                 <div style={{ marginBottom: 16 }}>
                   <label
+                    htmlFor="feedback-msg"
                     style={{
+                      fontFamily: "var(--font-mono)",
                       fontSize: 11,
                       color: "var(--text-muted)",
                       display: "block",
-                      marginBottom: 6,
-                      fontWeight: 800,
+                      marginBottom: 7,
+                      fontWeight: 700,
                       textTransform: "uppercase",
                       letterSpacing: 0.5
                     }}
                   >
-                    Tu Mensaje <span style={{ color: OR }}>*</span>
+                    Tu Mensaje <span style={{ color: "var(--orange-text)" }}>*</span>
                   </label>
                   <textarea
+                    id="feedback-msg"
                     className="textarea"
                     placeholder={
                       categoria === "Idea / Mejora"
@@ -194,25 +194,28 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
                     }
                     value={mensaje}
                     onChange={(e) => setMensaje(e.target.value)}
-                    style={{ padding: 14, minHeight: 115, fontSize: 14 }}
+                    style={{ padding: 14, minHeight: 118, fontSize: 14 }}
                   />
                 </div>
 
                 <div style={{ marginBottom: 18 }}>
                   <label
+                    htmlFor="feedback-contact"
                     style={{
+                      fontFamily: "var(--font-mono)",
                       fontSize: 11,
                       color: "var(--text-muted)",
                       display: "block",
-                      marginBottom: 6,
-                      fontWeight: 800,
+                      marginBottom: 7,
+                      fontWeight: 700,
                       textTransform: "uppercase",
                       letterSpacing: 0.5
                     }}
                   >
-                    Contacto <span style={{ fontWeight: 500, textTransform: "none" }}>(opcional, por si necesitas respuesta directa)</span>
+                    Contacto <span style={{ fontFamily: "var(--font-body)", fontWeight: 500, textTransform: "none" }}>(opcional, por si necesitas respuesta directa)</span>
                   </label>
                   <input
+                    id="feedback-contact"
                     className="input"
                     placeholder="Instagram, correo o WhatsApp (nunca se publica)"
                     value={contacto}
@@ -222,6 +225,7 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
                 </div>
 
                 <button
+                  type="button"
                   className="btn-cta"
                   onClick={handleSubmit}
                   disabled={!mensaje.trim() || enviando}
@@ -236,7 +240,7 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
                     opacity: !mensaje.trim() || enviando ? 0.6 : 1
                   }}
                 >
-                  {enviando ? "Enviando..." : "🚀 Enviar al equipo"}
+                  <span>{enviando ? "Enviando..." : "Enviar al equipo"}</span>
                 </button>
               </>
             )}
@@ -245,106 +249,119 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
 
         {/* Columna Mural de Respuestas a la Comunidad */}
         <div className="feedback-answers">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16, flexWrap: "wrap", gap: 8 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
               <span
                 style={{
-                  fontSize: 20,
                   background: "var(--light-blue)",
+                  color: "var(--blue-text)",
                   borderRadius: 12,
-                  width: 38,
-                  height: 38,
+                  width: 40,
+                  height: 40,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  flexShrink: 0
+                  flexShrink: 0,
+                  border: "1px solid rgba(21, 96, 170, 0.2)"
                 }}
               >
-                📣
+                <MessageIcon size={19} />
               </span>
               <div>
-                <h2 style={{ fontSize: 18.5, fontWeight: 800, color: "var(--text-dark)", letterSpacing: -0.3 }}>
+                <h2 style={{ fontSize: 19, fontWeight: 700, color: "var(--text-dark)" }}>
                   Mural de Respuestas Oficiales
                 </h2>
-                <p style={{ fontSize: 12, color: "var(--text-muted)" }}>Sugerencias de alumnos respondidas por los administradores</p>
+                <p style={{ fontSize: 12.5, color: "var(--text-muted)" }}>Sugerencias de alumnos respondidas por administración</p>
               </div>
             </div>
-            <span className="pill tabular-nums" style={{ fontSize: 12, background: "var(--surface-subtle)", color: "var(--text-medium)", border: "1px solid var(--border-color)", padding: "5px 12px" }}>
+            <span className="pill font-mono tabular-nums" style={{ fontSize: 11.5, background: "var(--surface-subtle)", color: "var(--text-medium)", border: "1px solid var(--border-color)", padding: "5px 12px" }}>
               {publicFeedbacks.length} {publicFeedbacks.length === 1 ? "respuesta" : "respuestas"}
             </span>
           </div>
 
           {publicFeedbacks.length > 0 ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              {publicFeedbacks.map((f) => (
-                <div
-                  key={f.id}
-                  className="card card-pad fade-in"
-                  style={{
-                    borderLeft: `4px solid ${B}`,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 12
-                  }}
-                >
-                  {/* Pregunta del estudiante */}
-                  <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                    <div
-                      style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 11,
-                        background: "var(--surface-subtle)",
-                        border: "1px solid var(--border-color)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: 14,
-                        flexShrink: 0
-                      }}
-                    >
-                      🎓
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 3, gap: 8 }}>
-                        <span style={{ fontSize: 11, fontWeight: 800, color: "var(--text-muted)", textTransform: "uppercase" }}>
-                          Estudiante anónimo
-                        </span>
-                        {f.createdAt && <span style={{ fontSize: 11, color: "var(--text-light)" }}>{formatFecha(f.createdAt)}</span>}
-                      </div>
-                      <div style={{ fontSize: 14, color: "var(--text-dark)", fontWeight: 600, lineHeight: 1.5, wordBreak: "break-word" }}>
-                        “{f.mensaje}”
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Respuesta de Admin */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {publicFeedbacks.map((f) => {
+                const { cat, body } = parseMensajeCategoria(f.mensaje);
+                return (
                   <div
+                    key={f.id}
+                    className="card card-pad fade-in"
                     style={{
-                      background: "var(--light-blue)",
-                      padding: "13px 15px",
-                      borderRadius: 12,
-                      border: `1px solid ${B}28`
+                      borderLeft: `4px solid ${B}`,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 14
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                      <span style={{ fontSize: 13 }}>🛡️</span>
-                      <span style={{ fontSize: 11, fontWeight: 800, color: "var(--primary-blue)", textTransform: "uppercase", letterSpacing: 0.5 }}>
-                        Respuesta de Administración
-                      </span>
+                    {/* Pregunta del estudiante */}
+                    <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                      <div
+                        style={{
+                          width: 36,
+                          height: 36,
+                          borderRadius: 11,
+                          background: "var(--surface-subtle)",
+                          border: "1px solid var(--border-color)",
+                          color: "var(--text-muted)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0
+                        }}
+                      >
+                        <GraduationCapIcon size={17} />
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, gap: 8, flexWrap: "wrap" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                            <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>
+                              Estudiante anónimo
+                            </span>
+                            {cat && (
+                              <span className="pill" style={{ background: "var(--surface-subtle)", border: "1px solid var(--border-color)", color: "var(--text-medium)", fontSize: 10.5, padding: "2px 9px" }}>
+                                {cat}
+                              </span>
+                            )}
+                          </div>
+                          {f.createdAt && <span className="font-mono" style={{ fontSize: 11, color: "var(--text-light)" }}>{formatFecha(f.createdAt)}</span>}
+                        </div>
+                        <div style={{ fontSize: 14.5, color: "var(--text-dark)", fontWeight: 600, lineHeight: 1.55, wordBreak: "break-word" }}>
+                          “{body}”
+                        </div>
+                      </div>
                     </div>
-                    <div style={{ fontSize: 13.5, color: "var(--text-dark)", lineHeight: 1.6, whiteSpace: "pre-wrap", fontWeight: 500 }}>
-                      {f.respuesta}
+
+                    {/* Respuesta de Admin */}
+                    <div
+                      style={{
+                        background: "var(--light-blue)",
+                        padding: "14px 16px",
+                        borderRadius: 14,
+                        border: "1px solid rgba(59, 130, 246, 0.25)"
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 6 }}>
+                        <ShieldIcon size={14} style={{ color: "var(--blue-text)" }} />
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, color: "var(--blue-text)", textTransform: "uppercase", letterSpacing: 0.5 }}>
+                          Respuesta de Administración
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 14, color: "var(--text-dark)", lineHeight: 1.65, whiteSpace: "pre-wrap", fontWeight: 500 }}>
+                        {f.respuesta}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
-            <div className="card card-pad" style={{ textAlign: "center", padding: "44px 20px", color: "var(--text-light)" }}>
-              <div style={{ fontSize: 40, marginBottom: 12 }}>💬</div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-dark)" }}>Aún no hay respuestas públicas</div>
-              <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>
+            <div className="card card-pad" style={{ textAlign: "center", padding: "48px 20px", color: "var(--text-muted)" }}>
+              <div style={{ width: 48, height: 48, borderRadius: 14, background: "var(--surface-subtle)", color: "var(--text-light)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px", border: "1px solid var(--border-color)" }}>
+                <MessageIcon size={22} />
+              </div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 700, color: "var(--text-dark)" }}>Aún no hay respuestas públicas</div>
+              <div style={{ fontSize: 13.5, color: "var(--text-muted)", marginTop: 6 }}>
                 Envía la primera sugerencia desde el formulario y las respuestas importantes aparecerán aquí.
               </div>
             </div>

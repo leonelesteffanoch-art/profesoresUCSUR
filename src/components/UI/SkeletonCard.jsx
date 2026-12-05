@@ -5,10 +5,10 @@ export const SkeletonCard = ({ count = 6 }) => (
         key={i}
         className="card"
         style={{
-          padding: "18px 19px 15px",
+          padding: "20px 20px 16px",
           display: "flex",
           flexDirection: "column",
-          gap: 12
+          gap: 14
         }}
       >
         <div style={{ display: "flex", alignItems: "flex-start", gap: 13 }}>
@@ -17,9 +17,9 @@ export const SkeletonCard = ({ count = 6 }) => (
             <div className="shimmer" style={{ width: "68%", height: 17, borderRadius: 6 }} />
             <div className="shimmer" style={{ width: "44%", height: 13, borderRadius: 6 }} />
           </div>
-          <div className="shimmer" style={{ width: 58, height: 28, borderRadius: 10, flexShrink: 0 }} />
+          <div className="shimmer" style={{ width: 60, height: 28, borderRadius: 10, flexShrink: 0 }} />
         </div>
-        <div style={{ display: "flex", gap: 6, paddingTop: 11, borderTop: "1px solid var(--border-color)" }}>
+        <div style={{ display: "flex", gap: 7, paddingTop: 12, borderTop: "1px solid var(--border-color)" }}>
           <div className="shimmer" style={{ width: 76, height: 24, borderRadius: 99 }} />
           <div className="shimmer" style={{ width: 116, height: 24, borderRadius: 99 }} />
           <div className="shimmer" style={{ width: 54, height: 24, borderRadius: 99, marginLeft: "auto" }} />

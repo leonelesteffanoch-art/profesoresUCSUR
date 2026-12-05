@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef } from "react";
 import { Helmet } from "react-helmet-async";
-import { B, BD, OR, SEDES } from "../constants.js";
+import { B, OR, SEDES } from "../constants.js";
+import { BallotIcon, FlameIcon, PlusIcon, BookIcon, PinIcon, ClockIcon, ShareIcon, CheckIcon, CloseIcon, UsersIcon } from "../components/UI/Icons.jsx";
 import { normalizeText, formatFecha, resolveCanonicalCourse } from "../utils/helpers.js";
 
 export const Solicitudes = ({
@@ -9,7 +10,6 @@ export const Solicitudes = ({
   votarSolicitud,
   crearSolicitud,
   votadosSol,
-  navigate
 }) => {
   const [busqueda, setBusqueda] = useState("");
   const [cursoSeleccionado, setCursoSeleccionado] = useState("");
@@ -85,46 +85,21 @@ export const Solicitudes = ({
         />
       </Helmet>
 
-      {/* Hero Banner */}
-      <div
-        className="card fade-in hero-banner"
-        style={{
-          backgroundColor: BD,
-          backgroundImage: `radial-gradient(at 15% 15%, rgba(56, 189, 248, 0.16) 0, transparent 48%), radial-gradient(at 88% 82%, rgba(232, 119, 34, 0.24) 0, transparent 52%), linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(145deg, #07294d 0%, ${BD} 48%, ${B} 100%)`,
-          backgroundSize: "100% 100%, 100% 100%, 28px 28px, 28px 28px, 100% 100%",
-          color: "#fff",
-          border: "1px solid rgba(255,255,255,0.08)",
-          marginBottom: 22,
-          position: "relative",
-          overflow: "hidden",
-          boxShadow: "var(--shadow-lg)"
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 18 }}>
+      {/* Unified Hero Banner */}
+      <section className="page-hero fade-in" aria-label="Solicitudes de secciones adicionales">
+        <div className="page-hero-grid" aria-hidden="true" />
+        <div className="page-hero-beam" aria-hidden="true" />
+        <div className="page-hero-inner" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
           <div style={{ flex: "1 1 280px", minWidth: 0 }}>
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                background: "rgba(255,255,255,0.13)",
-                border: "1px solid rgba(255,255,255,0.2)",
-                padding: "5px 12px",
-                borderRadius: 99,
-                fontSize: 11,
-                fontWeight: 800,
-                marginBottom: 12,
-                textTransform: "uppercase",
-                letterSpacing: 0.6
-              }}
-            >
-              🗳️ Organización Estudiantil
+            <div className="page-hero-eyebrow">
+              <BallotIcon size={13} style={{ color: "#86efac" }} />
+              <span>Organización estudiantil</span>
             </div>
-            <h1 style={{ fontSize: "clamp(23px, 4.5vw, 32px)", fontWeight: 800, marginBottom: 8, letterSpacing: "-0.02em" }}>
+            <h1 className="page-hero-title">
               Secciones Adicionales
             </h1>
-            <p style={{ fontSize: 13.5, color: "rgba(255,255,255,0.86)", maxWidth: 590, lineHeight: 1.58 }}>
-              ¿Tu curso se cruzó o se cerraron las vacantes? Crea o apoya una solicitud para reunir alumnos interesados, coordinar juntos y sustentar la demanda de una nueva sección.
+            <p className="page-hero-subtitle">
+              ¿Tu curso se cruzó o se cerraron las vacantes? Crea o apoya una solicitud para reunir alumnos interesados y sustentar la demanda de una nueva sección.
             </p>
           </div>
 
@@ -132,66 +107,76 @@ export const Solicitudes = ({
           <div className="solicitudes-hero-stats">
             <div
               style={{
-                background: "rgba(255,255,255,0.1)",
-                backdropFilter: "blur(8px)",
-                border: "1px solid rgba(255,255,255,0.16)",
+                background: "rgba(255,255,255,0.11)",
+                backdropFilter: "blur(10px)",
+                WebkitBackdropFilter: "blur(10px)",
+                border: "1px solid rgba(255,255,255,0.18)",
                 borderRadius: 16,
                 padding: "14px 12px",
                 textAlign: "center"
               }}
             >
-              <div className="tabular-nums" style={{ fontSize: 24, fontWeight: 800, color: "#fff", lineHeight: 1 }}>
+              <div className="font-mono tabular-nums" style={{ fontSize: 24, fontWeight: 700, color: "#fff", lineHeight: 1 }}>
                 {(solicitudes || []).length}
               </div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.78)", marginTop: 5 }}>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: "rgba(226,232,240,0.85)", marginTop: 6 }}>
                 Cursos pedidos
               </div>
             </div>
             <div
               style={{
-                background: "rgba(232,119,34,0.22)",
-                backdropFilter: "blur(8px)",
-                border: "1px solid rgba(253,186,116,0.38)",
+                background: "rgba(249, 115, 22, 0.22)",
+                backdropFilter: "blur(10px)",
+                WebkitBackdropFilter: "blur(10px)",
+                border: "1px solid rgba(253, 186, 116, 0.42)",
                 borderRadius: 16,
                 padding: "14px 12px",
                 textAlign: "center"
               }}
             >
-              <div className="tabular-nums" style={{ fontSize: 24, fontWeight: 800, color: "#fdba74", lineHeight: 1 }}>
-                🔥 {totalVotosAcumulados}
+              <div className="font-mono tabular-nums" style={{ fontSize: 24, fontWeight: 700, color: "#fed7aa", lineHeight: 1, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                <FlameIcon size={18} style={{ color: "#fb923c" }} />
+                <span>{totalVotosAcumulados}</span>
               </div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.88)", marginTop: 5 }}>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: "rgba(255,255,255,0.92)", marginTop: 6 }}>
                 Votos totales
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       <div className="solicitudes-layout">
         {/* Creation / Search Section */}
         <div
           className="card card-pad fade-in solicitudes-form-sticky"
-          style={{ border: cursoSeleccionado ? `1.5px solid var(--primary-blue)` : "1px solid var(--border-color)" }}
+          style={{ border: cursoSeleccionado ? "1.5px solid var(--primary-blue)" : "1px solid var(--border-color)" }}
           ref={formRef}
         >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
           <div>
-            <h2 style={{ fontSize: 17, fontWeight: 800, color: "var(--text-dark)" }}>➕ Solicitar apertura de sección</h2>
-            <p style={{ fontSize: 12.5, color: "var(--text-muted)", marginTop: 3 }}>
-              Busca un curso del catálogo o escribe uno nuevo si aún no figura
+            <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text-dark)", display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ width: 28, height: 28, borderRadius: 9, background: "var(--light-blue)", color: "var(--blue-text)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                <PlusIcon size={15} />
+              </span>
+              <span>Solicitar apertura de sección</span>
+            </h2>
+            <p style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 5, lineHeight: 1.45 }}>
+              Busca un curso del catálogo o escribe uno nuevo si aún no figura.
             </p>
           </div>
           {cursoSeleccionado && (
             <button
+              type="button"
               className="btn btn-ghost"
-              style={{ padding: "6px 12px", fontSize: 12 }}
+              style={{ padding: "6px 12px", fontSize: 12, minHeight: 34 }}
               onClick={() => {
                 setCursoSeleccionado("");
                 setBusqueda("");
               }}
             >
-              ✕ Cambiar curso
+              <CloseIcon size={12} />
+              <span>Cambiar curso</span>
             </button>
           )}
         </div>
@@ -199,6 +184,7 @@ export const Solicitudes = ({
         <div style={{ position: "relative" }}>
           <input
             className="input"
+            aria-label="Nombre del curso a solicitar"
             placeholder="Escribe el nombre del curso (ej: Cálculo II, Bioquímica...)"
             value={cursoSeleccionado || busqueda}
             readOnly={!!cursoSeleccionado}
@@ -223,7 +209,8 @@ export const Solicitudes = ({
                 left: 0,
                 right: 0,
                 background: "var(--card-bg)",
-                border: "1px solid var(--border-color)",
+                backdropFilter: "blur(16px)",
+                border: "1px solid var(--border-strong)",
                 borderRadius: 14,
                 marginTop: 8,
                 zIndex: 20,
@@ -232,16 +219,22 @@ export const Solicitudes = ({
               }}
             >
               {cursosFiltrados.map((curso) => (
-                <div
+                <button
                   key={curso}
+                  type="button"
                   style={{
-                    padding: "12px 15px",
+                    width: "100%",
+                    background: "transparent",
+                    border: "none",
                     borderBottom: "1px solid var(--border-color)",
+                    padding: "13px 15px",
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
                     gap: 8,
                     cursor: "pointer",
+                    fontFamily: "inherit",
+                    textAlign: "left",
                     transition: "background 0.15s"
                   }}
                   onClick={() => {
@@ -251,20 +244,28 @@ export const Solicitudes = ({
                   onMouseEnter={(e) => (e.currentTarget.style.background = "var(--surface-subtle)")}
                   onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                 >
-                  <span style={{ fontWeight: 700, fontSize: 13.5, color: "var(--text-dark)" }}>📚 {curso}</span>
-                  <span style={{ fontSize: 12, color: "var(--primary-blue)", fontWeight: 800, flexShrink: 0 }}>Elegir →</span>
-                </div>
+                  <span style={{ fontWeight: 700, fontSize: 13.5, color: "var(--text-dark)", display: "inline-flex", alignItems: "center", gap: 7 }}>
+                    <BookIcon size={13} style={{ color: "var(--text-light)" }} />
+                    <span>{curso}</span>
+                  </span>
+                  <span style={{ fontSize: 12, color: "var(--blue-text)", fontWeight: 700, flexShrink: 0 }}>Elegir →</span>
+                </button>
               ))}
               {!cursosFiltrados.some((c) => normalizeText(c) === normalizeText(cursoNuevoFormateado)) && (
-                <div
+                <button
+                  type="button"
                   style={{
-                    padding: "12px 15px",
+                    width: "100%",
+                    border: "none",
+                    padding: "13px 15px",
                     background: "var(--light-blue)",
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
                     gap: 8,
-                    cursor: "pointer"
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                    textAlign: "left"
                   }}
                   onClick={() => {
                     setCursoSeleccionado(cursoNuevoFormateado);
@@ -272,11 +273,11 @@ export const Solicitudes = ({
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 800, color: "var(--primary-blue)" }}>✨ Solicitar curso: “{cursoNuevoFormateado}”</div>
-                    <div style={{ fontSize: 11, color: "var(--text-muted)" }}>¿No está en la lista? Créalo con formato estandarizado</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "var(--blue-text)" }}>Solicitar curso: “{cursoNuevoFormateado}”</div>
+                    <div style={{ fontSize: 11.5, color: "var(--text-muted)" }}>¿No está en la lista? Créalo con formato estandarizado</div>
                   </div>
-                  <span style={{ fontSize: 12, color: "var(--primary-blue)", fontWeight: 800, flexShrink: 0 }}>Usar →</span>
-                </div>
+                  <span style={{ fontSize: 12, color: "var(--blue-text)", fontWeight: 700, flexShrink: 0 }}>Usar →</span>
+                </button>
               )}
             </div>
           )}
@@ -293,41 +294,50 @@ export const Solicitudes = ({
               borderRadius: 16
             }}
           >
-            <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
-              <div style={{ flex: "1 1 220px" }}>
-                <label
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div>
+                <div
                   style={{
+                    fontFamily: "var(--font-mono)",
                     fontSize: 11,
-                    fontWeight: 800,
+                    fontWeight: 700,
                     color: "var(--text-muted)",
-                    display: "block",
-                    marginBottom: 8,
+                    marginBottom: 9,
                     textTransform: "uppercase",
-                    letterSpacing: 0.5
+                    letterSpacing: 0.5,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6
                   }}
                 >
-                  📍 Selecciona la Sede / Modalidad
-                </label>
-                <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
-                  {SEDES.map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => setSedeSeleccionada(s)}
-                      className="pill"
-                      style={{
-                        border: sedeSeleccionada === s ? `1.5px solid var(--primary-blue)` : "1.5px solid var(--border-color)",
-                        background: sedeSeleccionada === s ? "var(--primary-blue)" : "var(--card-bg)",
-                        color: sedeSeleccionada === s ? "#fff" : "var(--text-medium)",
-                        padding: "7px 13px",
-                        cursor: "pointer",
-                        fontSize: 12.5,
-                        fontWeight: 700,
-                        fontFamily: "inherit"
-                      }}
-                    >
-                      {s}
-                    </button>
-                  ))}
+                  <PinIcon size={12} />
+                  <span>Selecciona la Sede / Modalidad</span>
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {SEDES.map((s) => {
+                    const active = sedeSeleccionada === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSedeSeleccionada(s)}
+                        className="choice-pill"
+                        style={
+                          active
+                            ? {
+                                borderColor: "var(--primary-blue)",
+                                background: "var(--primary-blue)",
+                                color: "#fff",
+                                boxShadow: "0 4px 12px rgba(21, 96, 170, 0.28)"
+                              }
+                            : undefined
+                        }
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -335,16 +345,16 @@ export const Solicitudes = ({
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 8,
+                  gap: 10,
                   cursor: "pointer",
                   background: "var(--card-bg)",
-                  padding: "10px 14px",
+                  padding: "11px 14px",
                   borderRadius: 12,
                   border: "1px solid var(--border-color)"
                 }}
               >
-                <input type="checkbox" checked={contactoVisible} onChange={(e) => setContactoVisible(e.target.checked)} />
-                <span style={{ fontSize: 13, color: "var(--text-dark)", fontWeight: 700 }}>Dejar mi contacto para coordinar (opcional)</span>
+                <input type="checkbox" checked={contactoVisible} onChange={(e) => setContactoVisible(e.target.checked)} style={{ width: 16, height: 16, accentColor: "var(--primary-blue)" }} />
+                <span style={{ fontSize: 13, color: "var(--text-dark)", fontWeight: 600 }}>Dejar mi contacto para coordinar (opcional)</span>
               </label>
             </div>
 
@@ -465,73 +475,62 @@ export const Solicitudes = ({
             return (
               <div
                 key={sol.id}
-                className="card card-pad fade-in"
+                className="card card-pad fade-in solicitud-card"
                 style={{
-                  display: "flex",
-                  gap: 16,
-                  flexWrap: "wrap",
-                  alignItems: "center",
                   borderLeft: esAltaDemanda ? `4px solid ${OR}` : `4px solid ${B}`
                 }}
               >
-                <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 8, flexWrap: "wrap" }}>
-                    <span className="pill" style={{ background: "var(--light-blue)", color: "var(--primary-blue)", textTransform: "uppercase", fontSize: 11 }}>
-                      📍 {sol.sede}
+                <div style={{ flex: "1 1 250px", minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 9, flexWrap: "wrap" }}>
+                    <span className="pill" style={{ background: "var(--light-blue)", color: "var(--blue-text)", textTransform: "uppercase", fontSize: 11 }}>
+                      <PinIcon size={11} />
+                      <span>{sol.sede}</span>
                     </span>
                     {esAltaDemanda && (
-                      <span className="pill" style={{ background: "rgba(232,119,34,0.14)", color: OR, fontSize: 11 }}>
-                        🔥 Alta demanda
+                      <span className="pill" style={{ background: "rgba(232,119,34,0.14)", color: "var(--orange-text)", border: "1px solid rgba(232,119,34,0.3)", fontSize: 11 }}>
+                        <FlameIcon size={11} />
+                        <span>Alta demanda</span>
                       </span>
                     )}
-                    <span style={{ fontSize: 12, color: "var(--text-light)", fontWeight: 500 }}>
-                      Último apoyo: {formatFecha(sol.ultimoVoto || sol.createdAt)}
+                    <span style={{ fontSize: 12, color: "var(--text-light)", fontWeight: 500, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <ClockIcon size={12} />
+                      <span>Último apoyo: {formatFecha(sol.ultimoVoto || sol.createdAt)}</span>
                     </span>
                   </div>
 
-                  <h3 style={{ fontSize: 17.5, fontWeight: 800, color: "var(--text-dark)", marginBottom: 10, wordBreak: "break-word" }}>{sol.curso}</h3>
+                  <h3 style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, color: "var(--text-dark)", marginBottom: 11, wordBreak: "break-word" }}>{sol.curso}</h3>
 
                   {/* Progress Bar */}
-                  <div
-                    style={{
-                      width: "100%",
-                      height: 8,
-                      background: "var(--surface-subtle)",
-                      border: "1px solid var(--border-color)",
-                      borderRadius: 99,
-                      overflow: "hidden",
-                      marginBottom: 6
-                    }}
-                  >
+                  <div className="solicitud-progress-track">
                     <div
+                      className="solicitud-progress-fill"
                       style={{
                         width: `${progress}%`,
-                        height: "100%",
-                        background: esAltaDemanda ? `linear-gradient(90deg, ${OR}, #ef4444)` : "var(--primary-blue)",
-                        borderRadius: 99,
-                        transition: "width 0.5s ease"
+                        background: esAltaDemanda ? `linear-gradient(90deg, ${OR}, #ef4444)` : "linear-gradient(90deg, var(--primary-blue), #38bdf8)",
                       }}
                     />
                   </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, color: "var(--text-muted)", fontWeight: 700, gap: 8 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5, color: "var(--text-muted)", fontWeight: 600, gap: 8 }}>
                     <span className="tabular-nums">
-                      <strong style={{ color: esAltaDemanda ? OR : "var(--primary-blue)", fontSize: 14 }}>{sol.votos}</strong>{" "}
+                      <strong className="font-mono" style={{ color: esAltaDemanda ? "var(--orange-text)" : "var(--blue-text)", fontSize: 14.5 }}>{sol.votos}</strong>{" "}
                       {sol.votos === 1 ? "estudiante interesado" : "estudiantes interesados"}
                     </span>
-                    <span className="tabular-nums" style={{ fontSize: 11, color: "var(--text-light)" }}>
-                      Meta sugerida: {metaVotos} firmas
+                    <span className="font-mono tabular-nums" style={{ fontSize: 11, color: "var(--text-light)", fontWeight: 600 }}>
+                      {sol.votos}/{metaVotos} firmas
                     </span>
                   </div>
                 </div>
 
-                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", flex: "1 1 210px", justifyContent: "flex-end", maxWidth: "100%" }}>
+                <div className="solicitud-actions">
                   <button
+                    type="button"
                     className="btn btn-ghost"
                     onClick={() => handleShareWhatsApp(sol)}
                     title="Compartir en grupos de WhatsApp"
-                    style={{ padding: "10px 13px", fontSize: 12.5, fontWeight: 700, borderRadius: 12, flex: "1 1 auto" }}
+                    style={{ padding: "10px 14px", fontSize: 13, fontWeight: 700, borderRadius: 12 }}
                   >
-                    📲 Compartir
+                    <ShareIcon size={14} />
+                    <span>Compartir</span>
                   </button>
 
                   {votandoId === sol.id ? (
@@ -542,57 +541,58 @@ export const Solicitudes = ({
                         padding: 14,
                         borderRadius: 14,
                         border: "1.5px solid var(--primary-blue)",
-                        width: "min(100%, 260px)",
+                        width: "min(100%, 270px)",
                         flex: "1 1 240px"
                       }}
                     >
-                      <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 8, color: "var(--primary-blue)" }}>Opcional: Deja tu contacto</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8, color: "var(--blue-text)" }}>Opcional: Deja tu contacto</div>
                       <input
                         className="input"
                         placeholder="Tu nombre (opcional)"
                         value={votoNombre}
                         onChange={(e) => setVotoNombre(e.target.value)}
-                        style={{ padding: "8px 12px", fontSize: 12, marginBottom: 6 }}
+                        style={{ padding: "8px 12px", fontSize: 12.5, marginBottom: 7 }}
                       />
                       <input
                         className="input"
                         placeholder="WhatsApp o correo (opcional)"
                         value={votoCorreo}
                         onChange={(e) => setVotoCorreo(e.target.value)}
-                        style={{ padding: "8px 12px", fontSize: 12, marginBottom: 8 }}
+                        style={{ padding: "8px 12px", fontSize: 12.5, marginBottom: 9 }}
                       />
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button className="btn btn-ghost" style={{ flex: 1, padding: "7px", fontSize: 12 }} onClick={() => setVotandoId(null)}>
+                      <div style={{ display: "flex", gap: 7 }}>
+                        <button type="button" className="btn btn-ghost" style={{ flex: 1, padding: "8px", fontSize: 12.5 }} onClick={() => setVotandoId(null)}>
                           Cancelar
                         </button>
-                        <button className="btn btn-blue" style={{ flex: 1, padding: "7px", fontSize: 12 }} onClick={() => handleVotar(sol.id)}>
-                          🔥 Confirmar
+                        <button type="button" className="btn btn-blue" style={{ flex: 1, padding: "8px", fontSize: 12.5 }} onClick={() => handleVotar(sol.id)}>
+                          <CheckIcon size={14} />
+                          <span>Confirmar</span>
                         </button>
                       </div>
                     </div>
                   ) : (
                     <button
+                      type="button"
                       className={`btn ${yaVoto ? "pop-animation" : ""}`}
                       style={{
-                        background: yaVoto ? "var(--light-blue)" : `linear-gradient(135deg, ${OR}, #d96416)`,
-                        color: yaVoto ? "var(--primary-blue)" : "#fff",
-                        border: yaVoto ? "1.5px solid var(--primary-blue)" : "none",
+                        background: yaVoto ? "var(--light-blue)" : "linear-gradient(135deg, #ea580c, #c2410c)",
+                        color: yaVoto ? "var(--blue-text)" : "#fff",
+                        border: yaVoto ? "1.5px solid var(--primary-blue)" : "1px solid rgba(255,255,255,0.16)",
                         padding: "10px 18px",
                         borderRadius: 12,
-                        display: "flex",
+                        display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",
                         gap: 7,
-                        boxShadow: yaVoto ? "none" : "0 4px 12px rgba(232,119,34,0.28)",
-                        flex: "1 1 auto"
+                        boxShadow: yaVoto ? "none" : "0 6px 16px rgba(234, 88, 12, 0.3)",
                       }}
                       onClick={() => {
                         if (!yaVoto) setVotandoId(sol.id);
                       }}
                       disabled={yaVoto}
                     >
-                      <span style={{ fontSize: 15 }}>{yaVoto ? "✅" : "🔥"}</span>
-                      <span style={{ fontWeight: 800, fontSize: 13 }}>{yaVoto ? "Apoyado" : "¡Yo también!"}</span>
+                      {yaVoto ? <CheckIcon size={15} /> : <FlameIcon size={15} />}
+                      <span style={{ fontWeight: 700, fontSize: 13.5 }}>{yaVoto ? "Apoyado" : "¡Yo también!"}</span>
                     </button>
                   )}
                 </div>
@@ -600,8 +600,9 @@ export const Solicitudes = ({
                 {/* Contactos */}
                 {sol.contactos && sol.contactos.length > 0 && (
                   <div style={{ width: "100%", marginTop: 4, paddingTop: 12, borderTop: "1px dashed var(--border-color)" }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, color: "var(--text-muted)", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.4 }}>
-                      🤝 Alumnos coordinando ({sol.contactos.length}):
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, color: "var(--text-muted)", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 6 }}>
+                      <UsersIcon size={13} />
+                      <span>Alumnos coordinando ({sol.contactos.length})</span>
                     </div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                       {sol.contactos.slice(0, 8).map((c, idx) => (
@@ -617,11 +618,11 @@ export const Solicitudes = ({
                             wordBreak: "break-word"
                           }}
                         >
-                          👤 {c.nombre || "Estudiante"} {c.correo ? `· ${c.correo}` : ""}
+                          {c.nombre || "Estudiante"} {c.correo ? `· ${c.correo}` : ""}
                         </span>
                       ))}
                       {sol.contactos.length > 8 && (
-                        <span className="pill" style={{ fontSize: 11, background: "var(--surface-subtle)", padding: "4px 10px", color: "var(--text-muted)" }}>
+                        <span className="pill font-mono" style={{ fontSize: 11, background: "var(--surface-subtle)", border: "1px solid var(--border-color)", padding: "4px 10px", color: "var(--text-muted)" }}>
                           +{sol.contactos.length - 8} más
                         </span>
                       )}

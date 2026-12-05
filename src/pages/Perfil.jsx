@@ -7,6 +7,26 @@ import { RatingChip } from "../components/UI/RatingChip.jsx";
 import { Stars } from "../components/UI/Stars.jsx";
 import { CritBar } from "../components/UI/CritBar.jsx";
 import { Divider } from "../components/UI/Divider.jsx";
+import {
+  ArrowLeftIcon,
+  BookmarkIcon,
+  WhatsAppIcon,
+  AlertTriangleIcon,
+  PinIcon,
+  BookIcon,
+  PlusIcon,
+  LightbulbIcon,
+  PenIcon,
+  GraduationCapIcon,
+  ClockIcon,
+  CalendarIcon,
+  ThumbUpIcon,
+  ThumbDownIcon,
+  FlagIcon,
+  ShieldIcon,
+  ArrowDownIcon,
+  CloseIcon,
+} from "../components/UI/Icons.jsx";
 import { formatFecha, avg, ratingColor, ratingLabel } from "../utils/helpers.js";
 
 const normText = (str) =>
@@ -130,9 +150,10 @@ export const Perfil = ({
       </Helmet>
 
       {/* Barra superior de acciones */}
-      <div style={{ display: "flex", gap: 10, marginBottom: 18, flexWrap: "wrap", alignItems: "center" }}>
-        <button className="btn btn-ghost" onClick={() => routerNav(-1)} style={{ fontSize: 13, padding: "9px 16px" }}>
-          ← Volver
+      <div className="perfil-topbar">
+        <button type="button" className="btn btn-ghost" onClick={() => routerNav(-1)} style={{ fontSize: 13, padding: "9px 16px" }}>
+          <ArrowLeftIcon size={15} />
+          <span>Volver</span>
         </button>
 
         <div style={{ display: "flex", gap: 8, marginLeft: "auto", flexWrap: "wrap" }}>
@@ -146,23 +167,12 @@ export const Perfil = ({
                 fontSize: 13,
                 padding: "9px 15px",
                 background: isSaved ? "rgba(232, 119, 34, 0.14)" : "var(--card-bg)",
-                color: isSaved ? "var(--primary-orange)" : "var(--text-dark)",
+                color: isSaved ? "var(--orange-text)" : "var(--text-dark)",
                 border: `1.5px solid ${isSaved ? "rgba(232, 119, 34, 0.45)" : "var(--border-color)"}`,
               }}
             >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill={isSaved ? "currentColor" : "none"}
-                stroke="currentColor"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-              </svg>
-              {isSaved ? "Guardado" : "Guardar profe"}
+              <BookmarkIcon size={15} filled={isSaved} />
+              <span>{isSaved ? "Guardado" : "Guardar profe"}</span>
             </button>
           )}
 
@@ -180,10 +190,8 @@ export const Perfil = ({
               window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text + "\n" + url)}`, "_blank");
             }}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.888-.788-1.489-1.761-1.663-2.06-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-            </svg>
-            Compartir
+            <WhatsAppIcon size={15} />
+            <span>Compartir</span>
           </button>
         </div>
       </div>
@@ -193,20 +201,22 @@ export const Perfil = ({
         <div
           className="card fade-in"
           style={{
-            marginBottom: 20,
-            padding: 16,
+            marginBottom: 22,
+            padding: "16px 18px",
             borderLeft: "5px solid var(--danger-text)",
             borderColor: "var(--danger-border)",
             background: "var(--danger-bg)",
           }}
         >
-          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <span style={{ fontSize: 26, flexShrink: 0 }}>⚠️</span>
+          <div style={{ display: "flex", gap: 13, alignItems: "center" }}>
+            <span style={{ color: "var(--danger-text)", display: "inline-flex", flexShrink: 0 }}>
+              <AlertTriangleIcon size={22} />
+            </span>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 800, color: "var(--danger-text)", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 2 }}>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, color: "var(--danger-text)", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 3 }}>
                 Alerta de Moderación
               </div>
-              <div style={{ fontSize: 14, color: "var(--text-dark)", lineHeight: 1.5, fontWeight: 500 }}>{selProf.alerta}</div>
+              <div style={{ fontSize: 14, color: "var(--text-dark)", lineHeight: 1.55, fontWeight: 500 }}>{selProf.alerta}</div>
             </div>
           </div>
         </div>
@@ -215,19 +225,19 @@ export const Perfil = ({
       {/* Layout 2 columnas en PC (compacto 1 columna en móvil) */}
       <div className="perfil-layout">
         {/* Columna izquierda sticky: Card principal del profesor */}
-        <div className="card fade-in perfil-sidebar-sticky" style={{ overflow: "hidden", border: `1.5px solid ${facColor}35` }}>
+        <div className="card fade-in perfil-sidebar-sticky" style={{ overflow: "hidden", border: `1.5px solid ${facColor}3d` }}>
         <div style={{ height: 4, background: `linear-gradient(90deg, ${facColor}, ${OR})` }} />
         <div
           className="card-pad"
           style={{
-            background: `linear-gradient(135deg, ${facColor}16 0%, rgba(232, 119, 34, 0.06) 100%)`,
+            background: `linear-gradient(145deg, ${facColor}1c 0%, rgba(232, 119, 34, 0.06) 100%)`,
             borderBottom: "1px solid var(--border-color)",
           }}
         >
           <div style={{ display: "flex", alignItems: "flex-start", gap: 15, flexWrap: "wrap", marginBottom: 16 }}>
-            <Avatar name={selProf.nombre} fac={selProf.facultad} size={70} />
+            <Avatar name={selProf.nombre} fac={selProf.facultad} size={72} />
             <div style={{ flex: 1, minWidth: 175 }}>
-              <h1 style={{ fontSize: "clamp(21px, 3.5vw, 27px)", fontWeight: 800, color: "var(--text-dark)", lineHeight: 1.2, letterSpacing: "-0.02em", marginBottom: 10 }}>
+              <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(1.35rem, 3.6vw, 1.75rem)", fontWeight: 700, color: "var(--text-dark)", lineHeight: 1.18, letterSpacing: "-0.025em", marginBottom: 10 }}>
                 {selProf.nombre}
               </h1>
 
@@ -241,8 +251,8 @@ export const Perfil = ({
                       style={{
                         background: "var(--card-bg)",
                         color: "var(--text-dark)",
-                        border: `1px solid ${fc}45`,
-                        fontSize: 12.5,
+                        border: `1px solid ${fc}48`,
+                        fontSize: 12,
                         padding: "5px 12px",
                       }}
                     >
@@ -257,13 +267,14 @@ export const Perfil = ({
                     className="pill"
                     style={{
                       background: "var(--surface-subtle)",
-                      color: "var(--text-muted)",
+                      color: "var(--text-medium)",
                       border: "1px solid var(--border-color)",
-                      fontSize: 12.5,
+                      fontSize: 12,
                       padding: "5px 12px",
                     }}
                   >
-                    📍 {s}
+                    <PinIcon size={11} style={{ color: "var(--text-light)" }} />
+                    <span>{s}</span>
                   </span>
                 ))}
               </div>
@@ -281,35 +292,26 @@ export const Perfil = ({
                     type="button"
                     onClick={() => onSelectCourse?.(c)}
                     title={onSelectCourse ? `Ver ranking del curso ${c}` : undefined}
-                    className="pill"
+                    className="choice-pill"
                     style={{
                       background: "var(--card-bg)",
-                      color: "var(--text-medium)",
+                      color: "var(--text-dark)",
                       fontSize: 12.5,
-                      padding: "6px 12px",
-                      border: "1px solid var(--border-color)",
+                      minHeight: 34,
+                      padding: "5px 12px",
+                      borderColor: "var(--border-color)",
                       cursor: onSelectCourse ? "pointer" : "default",
-                      fontFamily: "inherit",
-                      transition: "border-color 0.2s, transform 0.15s",
-                    }}
-                    onMouseEnter={(e) => {
-                      if (onSelectCourse) {
-                        e.currentTarget.style.borderColor = "var(--primary-blue)";
-                        e.currentTarget.style.transform = "translateY(-1px)";
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = "var(--border-color)";
-                      e.currentTarget.style.transform = "none";
                     }}
                   >
-                    <span>📚 {c}</span>
+                    <BookIcon size={12} style={{ color: "var(--text-light)" }} />
+                    <span>{c}</span>
                     {rank && (
                       <span
-                        className="tabular-nums"
+                        className="font-mono tabular-nums"
                         style={{
-                          color: rank === 1 ? "#d97706" : rank === 2 ? "#64748b" : rank === 3 ? "#b45309" : "var(--primary-blue)",
-                          fontWeight: 800,
+                          color: rank <= 3 ? "var(--amber-text)" : "var(--blue-text)",
+                          fontWeight: 700,
+                          fontSize: 11.5,
                           marginLeft: 2,
                         }}
                       >
@@ -323,14 +325,14 @@ export const Perfil = ({
           )}
 
           {selProf.bio && (
-            <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.6, marginTop: 10 }}>{selProf.bio}</p>
+            <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.62, marginTop: 12 }}>{selProf.bio}</p>
           )}
 
           {/* Acciones colaborativas */}
-          <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px dashed var(--border-color)" }}>
+          <div style={{ marginTop: 18, paddingTop: 15, borderTop: "1px dashed var(--border-color)" }}>
             {!showRecommend ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--text-light)", textTransform: "uppercase", letterSpacing: 0.5 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, fontWeight: 700, color: "var(--text-light)", textTransform: "uppercase", letterSpacing: 0.6 }}>
                   ¿Falta un curso o facultad en este perfil?
                 </div>
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -340,7 +342,8 @@ export const Perfil = ({
                     onClick={() => navigate("agregar", selProf)}
                     style={{ flex: "1 1 180px", fontSize: 13.5, padding: "11px 16px" }}
                   >
-                    ➕ Añadir o sugerir curso
+                    <PlusIcon size={15} />
+                    <span>Añadir o sugerir curso</span>
                   </button>
                   {availableFaculties.length > 0 && (
                     <button
@@ -349,7 +352,8 @@ export const Perfil = ({
                       onClick={() => setShowRecommend(true)}
                       style={{ flex: "1 1 180px", fontSize: 13.5, padding: "11px 16px" }}
                     >
-                      💡 Sugerir otra facultad
+                      <LightbulbIcon size={15} />
+                      <span>Sugerir otra facultad</span>
                     </button>
                   )}
                 </div>
@@ -396,10 +400,11 @@ export const Perfil = ({
                 <button
                   type="button"
                   className="btn btn-ghost"
+                  aria-label="Cancelar sugerencia"
                   style={{ padding: "9px 12px", fontSize: 13.5 }}
                   onClick={() => setShowRecommend(false)}
                 >
-                  ✕
+                  <CloseIcon size={14} />
                 </button>
               </div>
             )}
@@ -407,30 +412,30 @@ export const Perfil = ({
         </div>
 
         {/* Panel de métricas en 2 columnas */}
-        <div style={{ padding: "22px 26px 26px" }}>
+        <div className="perfil-metrics-body">
           <div className="perfil-metrics-grid">
             {/* Columna izquierda: Score global */}
             <div
               style={{
                 background: "var(--surface-subtle)",
                 borderRadius: 18,
-                padding: "18px 16px",
+                padding: "20px 16px",
                 border: "1px solid var(--border-color)",
                 textAlign: "center",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                gap: 8,
+                gap: 9,
               }}
             >
               <RatingChip r={globalRating} large />
               <Stars value={globalRating} size={17} gap={3} />
-              <div className="tabular-nums" style={{ fontSize: 12.5, color: "var(--text-muted)", fontWeight: 700 }}>
+              <div className="font-mono tabular-nums" style={{ fontSize: 12.5, color: "var(--text-muted)", fontWeight: 600 }}>
                 {allR.length} {allR.length === 1 ? "reseña" : "reseñas"}
               </div>
               {allR.length > 0 && (
                 <div
-                  className="pill tabular-nums"
+                  className="pill font-mono tabular-nums"
                   style={{
                     marginTop: 2,
                     background:
@@ -441,15 +446,22 @@ export const Perfil = ({
                         : "var(--danger-bg)",
                     color:
                       reviewMetrics.recommendPct >= 70
-                        ? "#10b981"
+                        ? "var(--green-text)"
                         : reviewMetrics.recommendPct >= 45
-                        ? "#f59e0b"
+                        ? "var(--amber-text)"
                         : "var(--danger-text)",
+                    border: "1px solid currentColor",
+                    borderColor:
+                      reviewMetrics.recommendPct >= 70
+                        ? "rgba(16, 185, 129, 0.28)"
+                        : reviewMetrics.recommendPct >= 45
+                        ? "rgba(245, 158, 11, 0.28)"
+                        : "var(--danger-border)",
                     fontSize: 11.5,
-                    padding: "4px 10px",
+                    padding: "4px 11px",
                   }}
                 >
-                  👍 {reviewMetrics.recommendPct}% lo recomienda
+                  {reviewMetrics.recommendPct}% lo recomienda
                 </div>
               )}
             </div>
@@ -463,14 +475,14 @@ export const Perfil = ({
               {allR.length > 0 && (
                 <div
                   style={{
-                    marginTop: 14,
-                    paddingTop: 12,
+                    marginTop: 16,
+                    paddingTop: 14,
                     borderTop: "1px dashed var(--border-color)",
                     display: "grid",
-                    gap: 5,
+                    gap: 6,
                   }}
                 >
-                  <div style={{ fontSize: 11, fontWeight: 800, color: "var(--text-light)", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 2 }}>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, fontWeight: 700, color: "var(--text-light)", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 2 }}>
                     Distribución de notas
                   </div>
                   {[5, 4, 3, 2, 1].map((star) => {
@@ -478,10 +490,10 @@ export const Perfil = ({
                     const pct = Math.round((count / allR.length) * 100);
                     return (
                       <div key={star} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span className="tabular-nums" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--text-muted)", width: 26 }}>
+                        <span className="font-mono tabular-nums" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--text-muted)", width: 28 }}>
                           {star}★
                         </span>
-                        <div style={{ flex: 1, height: 6, background: "var(--surface-subtle)", borderRadius: 99, overflow: "hidden", border: "1px solid var(--border-color)" }}>
+                        <div style={{ flex: 1, height: 7, background: "var(--surface-subtle)", borderRadius: 99, overflow: "hidden", border: "1px solid var(--border-color)" }}>
                           <div
                             style={{
                               width: `${pct}%`,
@@ -492,7 +504,7 @@ export const Perfil = ({
                             }}
                           />
                         </div>
-                        <span className="tabular-nums" style={{ fontSize: 11, fontWeight: 700, color: "var(--text-light)", width: 28, textAlign: "right" }}>
+                        <span className="font-mono tabular-nums" style={{ fontSize: 11.5, fontWeight: 600, color: "var(--text-muted)", width: 28, textAlign: "right" }}>
                           {count}
                         </span>
                       </div>
@@ -508,30 +520,9 @@ export const Perfil = ({
       {/* Columna derecha: CTA, Formulario y Reseñas */}
       <div style={{ minWidth: 0 }}>
       {/* CTA Banner: dejar reseña */}
-      <div
-        style={{
-          backgroundColor: OR,
-          backgroundImage: `linear-gradient(rgba(255,255,255,0.065) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.065) 1px, transparent 1px), linear-gradient(135deg, ${OR}, #d96518)`,
-          backgroundSize: "26px 26px, 26px 26px, 100% 100%",
-          borderRadius: 20,
-          padding: "20px 24px",
-          marginBottom: 22,
-          display: "flex",
-          alignItems: "center",
-          gap: 16,
-          boxShadow: "0 10px 30px rgba(232,119,34,.32)",
-          cursor: "pointer",
-          transition: "transform .2s, box-shadow .2s",
-          flexWrap: "wrap",
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.transform = "translateY(-2px)";
-          e.currentTarget.style.boxShadow = "0 14px 36px rgba(232,119,34,.42)";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.transform = "translateY(0)";
-          e.currentTarget.style.boxShadow = "0 10px 30px rgba(232,119,34,.32)";
-        }}
+      <button
+        type="button"
+        className="perfil-cta-banner"
         onClick={() => {
           setShowReviewForm((prev) => !prev);
           setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
@@ -543,20 +534,21 @@ export const Perfil = ({
             height: 48,
             borderRadius: 14,
             background: "rgba(255,255,255,0.2)",
+            border: "1px solid rgba(255,255,255,0.28)",
+            color: "#ffffff",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize: 24,
             flexShrink: 0,
           }}
         >
-          ✍️
+          <PenIcon size={21} />
         </div>
         <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={{ color: "#fff", fontWeight: 800, fontSize: 16.5, marginBottom: 3 }}>
+          <div style={{ fontFamily: "var(--font-display)", color: "#fff", fontWeight: 700, fontSize: 17.5, marginBottom: 3 }}>
             ¿Tuviste a {selProf.nombre.split(" ")[0]}?
           </div>
-          <div style={{ color: "rgba(255,255,255,.9)", fontSize: 13, fontWeight: 500 }}>
+          <div style={{ color: "rgba(255,255,255,.92)", fontSize: 13.5, fontWeight: 500 }}>
             Deja tu reseña 100% anónima y ayuda a otros alumnos en su matrícula.
           </div>
         </div>
@@ -564,50 +556,52 @@ export const Perfil = ({
           className="promo-banner-btn"
           style={{
             background: "#fff",
-            color: "#c95c0c",
+            color: "#c2410c",
             borderRadius: 12,
-            padding: "10px 18px",
-            fontWeight: 800,
+            padding: "11px 18px",
+            fontFamily: "var(--font-display)",
+            fontWeight: 700,
             fontSize: 13.5,
             textAlign: "center",
-            boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.14)",
           }}
         >
-          {showReviewForm ? "Cerrar ✕" : "Calificar ↓"}
+          {showReviewForm ? "Cerrar ✕" : "Calificar ahora ↓"}
         </div>
-      </div>
+      </button>
 
       {/* Formulario de reseña */}
       {showReviewForm && (
-        <div ref={formRef} className="card fade-in" style={{ padding: 26, marginBottom: 24, border: `2px solid ${OR}45`, boxShadow: `0 10px 32px ${OR}18` }}>
+        <div ref={formRef} className="card card-pad fade-in" style={{ marginBottom: 24, border: `1.5px solid ${OR}4d`, boxShadow: `0 12px 34px ${OR}18` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 22 }}>
-            <div style={{ background: `${OR}18`, borderRadius: 12, padding: "8px 12px", fontSize: 20 }}>✍️</div>
+            <div style={{ background: "rgba(232, 119, 34, 0.14)", color: "var(--orange-text)", borderRadius: 12, width: 42, height: 42, display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(232, 119, 34, 0.3)" }}>
+              <PenIcon size={19} />
+            </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 800, color: "var(--heading-blue)", fontSize: 18 }}>Dejar una reseña anónima</div>
-              <div style={{ fontSize: 12, color: "var(--text-light)", fontWeight: 500, marginTop: 2 }}>
-                🔒 Sin nombre, sin cuenta, 100% privado
+              <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, color: "var(--text-dark)", fontSize: 19 }}>Dejar una reseña anónima</div>
+              <div style={{ fontSize: 12.5, color: "var(--text-muted)", fontWeight: 500, marginTop: 2, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                <ShieldIcon size={13} style={{ color: "var(--green-text)" }} />
+                <span>Sin nombre, sin cuenta, 100% privado</span>
               </div>
             </div>
           </div>
 
-          <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+          <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             {/* SECCIÓN 1: CRITERIOS */}
             <div style={{ background: "var(--surface-subtle)", padding: 18, borderRadius: 16, border: "1px solid var(--border-color)" }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-dark)", marginBottom: 14, letterSpacing: 0.5, display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ background: OR, color: "#fff", width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", fontSize: 12 }}>
-                  1
-                </span>
-                CALIFICA ESTOS CRITERIOS
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 700, color: "var(--text-dark)", marginBottom: 14, letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 9, textTransform: "uppercase" }}>
+                <span className="step-number step-number--orange">01</span>
+                <span>Califica estos criterios</span>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
+              <div className="crit-input-grid">
                 {CRIT.map((c) => (
                   <div key={c} className={`crit-box${form[c] > 0 ? " active" : ""}`} style={{ background: "var(--card-bg)" }}>
-                    <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 8, fontWeight: 700 }}>
+                    <div style={{ fontSize: 13, color: "var(--text-dark)", marginBottom: 8, fontWeight: 700 }}>
                       {CRIT_ICON[c]} {CRIT_LABEL[c]}
                     </div>
-                    <Stars value={form[c]} onChange={(v) => setForm((prev) => ({ ...prev, [c]: v }))} size={24} gap={4} />
+                    <Stars value={form[c]} onChange={(v) => setForm((prev) => ({ ...prev, [c]: v }))} size={22} gap={2} />
                     {form[c] > 0 && (
-                      <div style={{ fontSize: 12, color: ratingColor(form[c]), fontWeight: 800, marginTop: 6 }}>
+                      <div style={{ fontSize: 12, color: ratingColor(form[c]), fontWeight: 700, marginTop: 6 }}>
                         {ratingLabel(form[c])}
                       </div>
                     )}
@@ -618,15 +612,13 @@ export const Perfil = ({
 
             {/* SECCIÓN 2: INFORMACIÓN */}
             <div style={{ background: "var(--surface-subtle)", padding: 18, borderRadius: 16, border: "1px solid var(--border-color)" }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-dark)", marginBottom: 14, letterSpacing: 0.5, display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ background: "var(--text-light)", color: "#fff", width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", fontSize: 12 }}>
-                  2
-                </span>
-                TU INFORMACIÓN <span style={{ fontWeight: 500, color: "var(--text-muted)" }}>(opcional)</span>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 700, color: "var(--text-dark)", marginBottom: 14, letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 9, textTransform: "uppercase" }}>
+                <span className="step-number step-number--muted">02</span>
+                <span>Tu información <span style={{ fontFamily: "var(--font-body)", fontWeight: 500, color: "var(--text-muted)", textTransform: "none" }}>(opcional)</span></span>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 16 }}>
                 <div>
-                  <label style={{ fontSize: 13, color: "var(--text-muted)", display: "block", marginBottom: 6, fontWeight: 700 }}>🏫 Tu facultad</label>
+                  <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>Tu facultad</label>
                   <select
                     className="input"
                     style={{ padding: "11px 14px", fontSize: 14, cursor: "pointer" }}
@@ -642,7 +634,7 @@ export const Perfil = ({
                   </select>
                 </div>
                 <div>
-                  <label style={{ fontSize: 13, color: "var(--text-muted)", display: "block", marginBottom: 6, fontWeight: 700 }}>🎓 Tu carrera</label>
+                  <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>Tu carrera</label>
                   <select
                     className="input"
                     style={{ padding: "11px 14px", fontSize: 14, cursor: "pointer" }}
@@ -668,33 +660,35 @@ export const Perfil = ({
                 </div>
               </div>
               <div style={{ marginBottom: 16 }}>
-                <label style={{ fontSize: 13, color: "var(--text-muted)", display: "block", marginBottom: 8, fontWeight: 700 }}>📅 Ciclo cursado</label>
+                <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 8, fontWeight: 700 }}>Ciclo cursado</label>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                    <button
-                      type="button"
-                      key={n}
-                      onClick={() => setForm((prev) => ({ ...prev, ciclo: prev.ciclo === String(n) ? "" : String(n) }))}
-                      style={{
-                        padding: "7px 15px",
-                        borderRadius: 20,
-                        border: "1.5px solid",
-                        fontSize: 13,
-                        fontWeight: 800,
-                        cursor: "pointer",
-                        transition: "all .2s cubic-bezier(0.4, 0, 0.2, 1)",
-                        background: form.ciclo === String(n) ? B : "var(--card-bg)",
-                        color: form.ciclo === String(n) ? "#fff" : "var(--text-light)",
-                        borderColor: form.ciclo === String(n) ? B : "var(--border-color)",
-                      }}
-                    >
-                      {n}
-                    </button>
-                  ))}
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+                    const active = form.ciclo === String(n);
+                    return (
+                      <button
+                        type="button"
+                        key={n}
+                        aria-pressed={active}
+                        onClick={() => setForm((prev) => ({ ...prev, ciclo: prev.ciclo === String(n) ? "" : String(n) }))}
+                        className="choice-pill font-mono"
+                        style={{
+                          minWidth: 40,
+                          minHeight: 40,
+                          padding: "0 12px",
+                          background: active ? "var(--primary-blue)" : "var(--card-bg)",
+                          color: active ? "#fff" : "var(--text-medium)",
+                          borderColor: active ? "var(--primary-blue)" : "var(--border-color)",
+                          boxShadow: active ? "0 4px 12px rgba(21, 96, 170, 0.25)" : "none"
+                        }}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
               <div>
-                <label style={{ fontSize: 13, color: "var(--text-muted)", display: "block", marginBottom: 6, fontWeight: 700 }}>🗓️ Semestre cursado</label>
+                <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>Semestre cursado</label>
                 <select
                   className="input"
                   style={{ padding: "11px 14px", fontSize: 14, cursor: "pointer" }}
@@ -713,15 +707,13 @@ export const Perfil = ({
 
             {/* SECCIÓN 3: OPINIÓN */}
             <div style={{ background: "var(--surface-subtle)", padding: 18, borderRadius: 16, border: "1px solid var(--border-color)" }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-dark)", marginBottom: 14, letterSpacing: 0.5, display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ background: OR, color: "#fff", width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", fontSize: 12 }}>
-                  3
-                </span>
-                TU OPINIÓN
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 700, color: "var(--text-dark)", marginBottom: 14, letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 9, textTransform: "uppercase" }}>
+                <span className="step-number step-number--orange">03</span>
+                <span>Tu opinión</span>
               </div>
               <textarea
                 className="textarea"
-                style={{ fontSize: 14, padding: 16, minHeight: 120 }}
+                style={{ fontSize: 14.5, padding: 16, minHeight: 120 }}
                 value={form.texto}
                 onChange={(e) => {
                   if (e.target.value.length <= 500) setForm((prev) => ({ ...prev, texto: e.target.value }));
@@ -730,11 +722,11 @@ export const Perfil = ({
                 maxLength={500}
               />
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-                <span className="tabular-nums" style={{ fontSize: 12, color: form.texto.length >= 450 ? "var(--danger-text)" : "var(--text-light)", fontWeight: 600 }}>
+                <span className="font-mono tabular-nums" style={{ fontSize: 12, color: form.texto.length >= 450 ? "var(--danger-text)" : "var(--text-light)", fontWeight: 600 }}>
                   {form.texto.length} / 500
                 </span>
                 {form.texto.length < 20 && form.texto.length > 0 && (
-                  <span style={{ fontSize: 12, color: "var(--primary-orange)", fontWeight: 600 }}>Mínimo 20 caracteres</span>
+                  <span style={{ fontSize: 12, color: "var(--orange-text)", fontWeight: 600 }}>Mínimo 20 caracteres</span>
                 )}
               </div>
             </div>
@@ -743,7 +735,7 @@ export const Perfil = ({
               <div
                 style={{
                   color: "var(--danger-text)",
-                  fontSize: 13,
+                  fontSize: 13.5,
                   background: "var(--danger-bg)",
                   padding: "12px 16px",
                   borderRadius: 12,
@@ -757,6 +749,7 @@ export const Perfil = ({
             )}
 
             <button
+              type="button"
               className="btn-cta"
               onClick={() => {
                 if (CRIT.some((c) => form[c] === 0)) {
@@ -771,9 +764,10 @@ export const Perfil = ({
                 submitResena();
                 setShowReviewForm(false);
               }}
-              style={{ width: "100%", fontSize: 16, padding: 16, marginTop: 4 }}
+              style={{ width: "100%", fontSize: 15.5, padding: 16, marginTop: 4, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
             >
-              🔒 Publicar reseña anónima
+              <ShieldIcon size={17} />
+              <span>Publicar reseña anónima</span>
             </button>
           </div>
         </div>
@@ -781,9 +775,11 @@ export const Perfil = ({
 
       {/* Encabezado y controles de reseñas */}
       <div className="reviews-toolbar">
-        <h2 style={{ fontSize: 20, fontWeight: 800, color: "var(--heading-blue)" }}>
-          Reseñas ({filteredReviews.length}
-          {filteredReviews.length !== allR.length ? ` de ${allR.length}` : ""})
+        <h2 style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 700, color: "var(--heading-blue)" }}>
+          Reseñas{" "}
+          <span className="font-mono tabular-nums" style={{ fontSize: 16, fontWeight: 700 }}>
+            ({filteredReviews.length}{filteredReviews.length !== allR.length ? ` de ${allR.length}` : ""})
+          </span>
         </h2>
 
         {allR.length > 1 && (
@@ -870,7 +866,7 @@ export const Perfil = ({
         const rAvg = r._avg;
         const yaReportada = !!reportadosLocal[r.id] || reportes.some((x) => x.resId === r.id);
         return (
-          <div key={r.id} className="card fade-in" style={{ padding: "20px 22px", marginBottom: 14, animationDelay: `${Math.min(idx, 6) * 0.04}s` }}>
+          <div key={r.id} className="card fade-in review-card" style={{ animationDelay: `${Math.min(idx, 6) * 0.04}s` }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14, flexWrap: "wrap", gap: 12 }}>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
                 <div
@@ -880,42 +876,45 @@ export const Perfil = ({
                     borderRadius: 13,
                     background: "var(--surface-subtle)",
                     border: "1px solid var(--border-color)",
+                    color: "var(--text-muted)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    fontSize: 18,
                     flexShrink: 0,
                   }}
                 >
-                  🎓
+                  <GraduationCapIcon size={18} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 14.5, fontWeight: 800, color: "var(--text-dark)" }}>
+                  <div style={{ fontSize: 14.5, fontWeight: 700, color: "var(--text-dark)" }}>
                     Estudiante anónimo
                     {r.facultadAlumno && (
-                      <span style={{ fontWeight: 600, color: "var(--text-light)", fontSize: 12 }}>
+                      <span style={{ fontWeight: 600, color: "var(--text-muted)", fontSize: 12.5 }}>
                         {" "}
                         · {r.facultadAlumno.replace("Ciencias de la ", "").replace("Ciencias ", "")}
                       </span>
                     )}
                   </div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-                    <span className="pill" style={{ background: "var(--surface-subtle)", border: "1px solid var(--border-color)", fontSize: 11, color: "var(--text-muted)", padding: "3px 8px" }}>
-                      🕐 {formatFecha(r.createdAt)}
+                    <span className="pill" style={{ background: "var(--surface-subtle)", border: "1px solid var(--border-color)", fontSize: 11, color: "var(--text-muted)", padding: "3px 9px" }}>
+                      <ClockIcon size={11} />
+                      <span>{formatFecha(r.createdAt)}</span>
                     </span>
                     {r.carrera && (
-                      <span className="pill" style={{ background: "var(--surface-subtle)", border: "1px solid var(--border-color)", fontSize: 11, color: "var(--text-muted)", padding: "3px 8px" }}>
-                        🎓 {r.carrera}
+                      <span className="pill" style={{ background: "var(--surface-subtle)", border: "1px solid var(--border-color)", fontSize: 11, color: "var(--text-muted)", padding: "3px 9px" }}>
+                        <GraduationCapIcon size={11} />
+                        <span>{r.carrera}</span>
                       </span>
                     )}
                     {r.ciclo && (
-                      <span className="pill" style={{ background: "var(--surface-subtle)", border: "1px solid var(--border-color)", fontSize: 11, color: "var(--text-muted)", padding: "3px 8px" }}>
-                        📅 Ciclo {r.ciclo}
+                      <span className="pill font-mono" style={{ background: "var(--surface-subtle)", border: "1px solid var(--border-color)", fontSize: 11, color: "var(--text-muted)", padding: "3px 9px" }}>
+                        <CalendarIcon size={11} />
+                        <span>Ciclo {r.ciclo}</span>
                       </span>
                     )}
                     {r.semestre && (
-                      <span className="pill" style={{ background: "var(--surface-subtle)", border: "1px solid var(--border-color)", fontSize: 11, color: "var(--text-muted)", padding: "3px 8px" }}>
-                        🗓️ {r.semestre}
+                      <span className="pill font-mono" style={{ background: "var(--surface-subtle)", border: "1px solid var(--border-color)", fontSize: 11, color: "var(--text-muted)", padding: "3px 9px" }}>
+                        {r.semestre}
                       </span>
                     )}
                   </div>
@@ -925,7 +924,7 @@ export const Perfil = ({
               <RatingChip r={rAvg} />
             </div>
 
-            <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginBottom: 14 }}>
+            <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginBottom: 15 }}>
               {CRIT.map((c) => (
                 <span
                   key={c}
@@ -940,7 +939,7 @@ export const Perfil = ({
                     border: "1px solid var(--border-color)",
                   }}
                 >
-                  {CRIT_ICON[c]} {CRIT_LABEL[c]}: <strong style={{ color: ratingColor(r.criterios?.[c] || 0) }}>{r.criterios?.[c] || 0}</strong>
+                  {CRIT_ICON[c]} {CRIT_LABEL[c]}: <strong className="font-mono" style={{ color: ratingColor(r.criterios?.[c] || 0) }}>{r.criterios?.[c] || 0}</strong>
                 </span>
               ))}
             </div>
@@ -949,16 +948,17 @@ export const Perfil = ({
 
             <Divider />
 
-            <div style={{ display: "flex", gap: 6, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
-              <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                <span style={{ fontSize: 12, color: "var(--text-light)", fontWeight: 600 }}>¿Te fue útil?</span>
+            <div className="review-actions-row">
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>¿Te fue útil?</span>
                 {(() => {
                   const voto = votados[r.id];
                   const yaVoto = !!voto;
                   return (
                     <>
                       <button
-                        className="util-btn tabular-nums"
+                        type="button"
+                        className="util-btn font-mono tabular-nums"
                         onClick={(e) => {
                           e.currentTarget.classList.add("pop-animation");
                           const btn = e.currentTarget;
@@ -966,13 +966,15 @@ export const Perfil = ({
                           toggleUtil(selProf.id, r.id, "util");
                         }}
                         disabled={yaVoto}
-                        style={voto === "util" ? { background: "var(--light-blue)", borderColor: B, color: B, cursor: "default" } : yaVoto ? { opacity: 0.45, cursor: "not-allowed" } : {}}
+                        style={voto === "util" ? { background: "var(--light-blue)", borderColor: "var(--primary-blue)", color: "var(--blue-text)", cursor: "default" } : yaVoto ? { opacity: 0.45, cursor: "not-allowed" } : {}}
                       >
-                        👍 {r.util || 0}
-                        {voto === "util" && <span style={{ fontSize: 11, fontWeight: 800 }}> ✓</span>}
+                        <ThumbUpIcon size={13} />
+                        <span>{r.util || 0}</span>
+                        {voto === "util" && <span style={{ fontSize: 11, fontWeight: 700 }}>✓</span>}
                       </button>
                       <button
-                        className="util-btn tabular-nums"
+                        type="button"
+                        className="util-btn font-mono tabular-nums"
                         onClick={(e) => {
                           e.currentTarget.classList.add("pop-animation");
                           const btn = e.currentTarget;
@@ -988,14 +990,16 @@ export const Perfil = ({
                             : {}
                         }
                       >
-                        👎 {r.noUtil || 0}
-                        {voto === "noUtil" && <span style={{ fontSize: 11, fontWeight: 800 }}> ✓</span>}
+                        <ThumbDownIcon size={13} />
+                        <span>{r.noUtil || 0}</span>
+                        {voto === "noUtil" && <span style={{ fontSize: 11, fontWeight: 700 }}>✓</span>}
                       </button>
                     </>
                   );
                 })()}
               </div>
               <button
+                type="button"
                 className="util-btn"
                 onClick={() => reportarResena(selProf.id, r.id, r.texto, selProf.nombre)}
                 style={{
@@ -1006,7 +1010,8 @@ export const Perfil = ({
                 }}
                 disabled={yaReportada}
               >
-                🚨 {yaReportada ? "Reportada" : "Reportar"}
+                <FlagIcon size={13} />
+                <span>{yaReportada ? "Reportada" : "Reportar"}</span>
               </button>
             </div>
           </div>
@@ -1015,8 +1020,9 @@ export const Perfil = ({
 
       {visibleReviews < filteredReviews.length && (
         <div style={{ textAlign: "center", marginTop: 22 }}>
-          <button className="btn btn-blue" style={{ padding: "12px 26px", fontSize: 14, borderRadius: 999 }} onClick={() => setVisibleReviews((v) => v + 10)}>
-            ⬇️ Mostrar más reseñas ({filteredReviews.length - visibleReviews} restantes)
+          <button type="button" className="btn btn-blue" style={{ padding: "12px 26px", fontSize: 14, borderRadius: 999 }} onClick={() => setVisibleReviews((v) => v + 10)}>
+            <ArrowDownIcon size={15} />
+            <span>Mostrar más reseñas ({filteredReviews.length - visibleReviews} restantes)</span>
           </button>
         </div>
       )}

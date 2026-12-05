@@ -1,7 +1,8 @@
 import { useMemo, useState, useEffect } from "react";
-import { B, BD, OR, FACULTADES, FAC_EMOJI, FAC_COLOR } from "../constants.js";
+import { B, OR, FACULTADES, FAC_EMOJI, FAC_COLOR } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
+import { TrophyIcon, FlameIcon, TrendingDownIcon, BookIcon, CrownIcon, ArrowDownIcon, CloseIcon } from "../components/UI/Icons.jsx";
 import { Link } from "react-router-dom";
 
 export const Ranking = ({
@@ -48,8 +49,6 @@ export const Ranking = ({
   const maxR = Math.max(...profesoresFiltrados.map((p) => p.totalReseñas || 0), 1);
   const podio = top.slice(0, 3);
   const ord = [1, 0, 2];
-  const heights = ["78px", "106px", "60px"];
-  const medals = ["🥇", "🥈", "🥉"];
 
   const shortName = (nombre) => {
     if (!nombre) return "";
@@ -66,17 +65,23 @@ export const Ranking = ({
           alignItems: "center",
           gap: 6,
           fontSize: 12,
-          color: "var(--text-light)",
-          marginTop: 3,
+          color: "var(--text-muted)",
+          marginTop: 4,
           whiteSpace: "nowrap",
           overflow: "hidden",
           textOverflow: "ellipsis",
         }}
       >
         <span style={{ width: 7, height: 7, borderRadius: "50%", background: facColor, flexShrink: 0 }} />
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-          {p.facultad}
-          {p.cursos && p.cursos.length > 0 ? ` · 📚 ${p.cursos.slice(0, 2).join(", ")}` : ""}
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", display: "inline-flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{p.facultad}</span>
+          {p.cursos && p.cursos.length > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <BookIcon size={11} style={{ color: "var(--text-light)" }} />
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{p.cursos.slice(0, 2).join(", ")}</span>
+            </>
+          )}
         </span>
       </div>
     );
@@ -86,177 +91,186 @@ export const Ranking = ({
 
   return (
     <div className="page-shell">
-      {/* Hero Header */}
-      <div
-        className="card fade-in hero-banner"
-        style={{
-          backgroundColor: BD,
-          backgroundImage: `radial-gradient(at 15% 15%, rgba(56, 189, 248, 0.16) 0, transparent 48%), radial-gradient(at 88% 82%, rgba(232, 119, 34, 0.22) 0, transparent 52%), linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(145deg, #07294d 0%, ${BD} 48%, ${B} 100%)`,
-          backgroundSize: "100% 100%, 100% 100%, 28px 28px, 28px 28px, 100% 100%",
-          color: "#fff",
-          textAlign: "center",
-          marginBottom: 20,
-          border: "1px solid rgba(255,255,255,0.08)",
-          boxShadow: "var(--shadow-lg)",
-        }}
-      >
-        <div
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 7,
-            background: "rgba(255,255,255,0.13)",
-            backdropFilter: "blur(8px)",
-            padding: "5px 14px",
-            borderRadius: 999,
-            fontSize: 11.5,
-            fontWeight: 800,
-            marginBottom: 12,
-            border: "1px solid rgba(255,255,255,0.18)",
-          }}
-        >
-          🏆 RANKING PONDERADO EN TIEMPO REAL
-        </div>
-        <h1 style={{ fontSize: "clamp(23px, 4.5vw, 32px)", fontWeight: 800, marginBottom: 8, letterSpacing: "-0.02em" }}>
-          Mejores Profesores UCSUR
-        </h1>
-        <p style={{ fontSize: 13.5, color: "rgba(255,255,255,0.82)", maxWidth: 540, margin: "0 auto 20px", fontWeight: 500, lineHeight: 1.5 }}>
-          Calculado con promedio bayesiano (combina calificación y volumen de reseñas para un ranking justo).
-        </p>
+      {/* Unified Hero Header */}
+      <section className="page-hero fade-in" aria-label="Filtros y título del ranking">
+        <div className="page-hero-grid" aria-hidden="true" />
+        <div className="page-hero-beam" aria-hidden="true" />
+        <div className="page-hero-inner" style={{ textAlign: "center" }}>
+          <div className="page-hero-eyebrow">
+            <TrophyIcon size={13} style={{ color: "#fbbf24" }} />
+            <span>Ranking ponderado en tiempo real</span>
+          </div>
+          <h1 className="page-hero-title">
+            Mejores Profesores UCSUR
+          </h1>
+          <p className="page-hero-subtitle" style={{ margin: "0 auto 22px" }}>
+            Calculado con promedio bayesiano: combina la calificación promedio con el volumen de reseñas para un ranking justo.
+          </p>
 
-        {/* Filtros combinados de Facultad y Curso */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10, maxWidth: 620, margin: "0 auto" }}>
-          <select
-            className="input"
-            style={{ padding: "11px 14px", fontSize: 13.5, cursor: "pointer", fontWeight: 700, borderRadius: 12 }}
-            value={facFiltro}
-            onChange={(e) => {
-              setFacFiltro(e.target.value);
-              setCursoFiltro("");
-            }}
-          >
-            {FACULTADES.map((f) => (
-              <option key={f} value={f}>
-                {f === "Todas" ? "🏛️ Todas las Facultades" : `${FAC_EMOJI[f] || "🏫"} ${f}`}
-              </option>
-            ))}
-          </select>
-
-          <select
-            className="input"
-            style={{ padding: "11px 14px", fontSize: 13.5, cursor: "pointer", fontWeight: 700, borderRadius: 12 }}
-            value={cursoFiltro}
-            onChange={(e) => setCursoFiltro(e.target.value)}
-          >
-            <option value="">📚 Todos los cursos ({todosLosCursos.length})</option>
-            {todosLosCursos.map((c) => (
-              <option key={c} value={c}>
-                📚 {c}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {hasFilters && (
-          <div style={{ marginTop: 12, display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <span className="tabular-nums" style={{ fontSize: 12, color: "rgba(255,255,255,0.85)", fontWeight: 600 }}>
-              Mostrando {profesoresFiltrados.length} docentes ({withR.length} con reseñas)
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setFacFiltro("Todas");
+          {/* Filtros combinados de Facultad y Curso */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, maxWidth: 640, margin: "0 auto" }}>
+            <select
+              className="page-hero-select"
+              aria-label="Filtrar ranking por facultad"
+              value={facFiltro}
+              onChange={(e) => {
+                setFacFiltro(e.target.value);
                 setCursoFiltro("");
               }}
-              style={{
-                background: "rgba(255,255,255,0.18)",
-                color: "#fff",
-                border: "1px solid rgba(255,255,255,0.28)",
-                borderRadius: 999,
-                padding: "4px 12px",
-                fontSize: 11.5,
-                fontWeight: 700,
-                cursor: "pointer",
-                fontFamily: "inherit",
-              }}
             >
-              ✕ Limpiar filtros
-            </button>
+              {FACULTADES.map((f) => (
+                <option key={f} value={f}>
+                  {f === "Todas" ? "Todas las Facultades" : `${FAC_EMOJI[f] || ""} ${f}`}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="page-hero-select"
+              aria-label="Filtrar ranking por curso"
+              value={cursoFiltro}
+              onChange={(e) => setCursoFiltro(e.target.value)}
+            >
+              <option value="">Todos los cursos ({todosLosCursos.length})</option>
+              {todosLosCursos.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </div>
-        )}
-      </div>
+
+          {hasFilters && (
+            <div style={{ marginTop: 14, display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <span className="font-mono tabular-nums" style={{ fontSize: 12, color: "rgba(226, 232, 240, 0.9)", fontWeight: 600 }}>
+                Mostrando {profesoresFiltrados.length} docentes ({withR.length} con reseñas)
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setFacFiltro("Todas");
+                  setCursoFiltro("");
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  background: "rgba(255,255,255,0.16)",
+                  color: "#fff",
+                  border: "1px solid rgba(255,255,255,0.28)",
+                  borderRadius: 999,
+                  padding: "5px 12px",
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                }}
+              >
+                <CloseIcon size={12} />
+                <span>Limpiar filtros</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Tabs de Ranking */}
-      <div className="ranking-tabs">
+      <div className="ranking-tabs" role="tablist" aria-label="Categorías de ranking">
         {[
-          ["top", "⭐ Mejores"],
-          ["popular", "🔥 Populares"],
-          ["worst", "💔 Más Bajos"],
-        ].map(([k, l]) => (
-          <button
-            key={k}
-            className="tab ranking-tab"
-            onClick={() => setRankTab(k)}
-            style={{
-              background: rankTab === k ? "var(--primary-blue)" : "transparent",
-              color: rankTab === k ? "#fff" : "var(--text-muted)",
-              boxShadow: rankTab === k ? "0 4px 12px rgba(21,96,170,.28)" : "none",
-            }}
-          >
-            {l}
-          </button>
-        ))}
+          ["top", <TrophyIcon size={14} key="t" />, "Mejores"],
+          ["popular", <FlameIcon size={14} key="f" />, "Populares"],
+          ["worst", <TrendingDownIcon size={14} key="w" />, "Más Bajos"],
+        ].map(([k, icon, l]) => {
+          const active = rankTab === k;
+          return (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className="tab ranking-tab"
+              onClick={() => setRankTab(k)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+                background: active ? "linear-gradient(135deg, var(--primary-blue), var(--dark-blue))" : "transparent",
+                color: active ? "#fff" : "var(--text-muted)",
+                boxShadow: active ? "0 4px 14px rgba(21,96,170,.3)" : "none",
+              }}
+            >
+              {icon}
+              <span>{l}</span>
+            </button>
+          );
+        })}
       </div>
 
       {rankTab === "top" && podio.length > 0 && (
         <>
           {/* Podio Top 3 */}
-          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "center", gap: "clamp(8px, 2.5vw, 22px)", marginBottom: 26, paddingTop: 6 }}>
-            {ord.map((idx, i) => {
+          <div className="podium-grid">
+            {ord.map((idx) => {
               const p = podio[idx];
               if (!p) return null;
+              const isFirst = idx === 0;
+              const rankNum = idx + 1;
+              const badgeColors = {
+                1: { bg: "rgba(245, 158, 11, 0.16)", color: "var(--amber-text)", border: "rgba(245, 158, 11, 0.42)" },
+                2: { bg: "rgba(100, 116, 139, 0.15)", color: "var(--text-medium)", border: "rgba(148, 163, 184, 0.4)" },
+                3: { bg: "rgba(180, 83, 9, 0.15)", color: "var(--orange-text)", border: "rgba(217, 119, 6, 0.36)" },
+              }[rankNum];
+
               return (
                 <Link
                   key={p.id}
                   to={`/profesor/${p.id}`}
-                  className="card-hover"
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    cursor: "pointer",
-                    flex: 1,
-                    maxWidth: 260,
-                    minWidth: 0,
-                    transition: "transform .2s",
-                    textDecoration: "none",
-                  }}
+                  className={`podium-card${isFirst ? " podium-card--1" : ""}`}
                 >
-                  <span style={{ fontSize: idx === 0 ? 36 : 26, marginBottom: 6, filter: "drop-shadow(0 4px 6px rgba(0,0,0,.18))" }}>
-                    {medals[idx]}
+                  <span
+                    className="font-mono"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      padding: "3px 10px",
+                      borderRadius: 999,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      marginBottom: 10,
+                      background: badgeColors.bg,
+                      color: badgeColors.color,
+                      border: `1px solid ${badgeColors.border}`,
+                    }}
+                  >
+                    {isFirst && <CrownIcon size={12} />}
+                    <span>TOP #{rankNum}</span>
                   </span>
+
                   <div
                     style={{
-                      borderRadius: Math.round((idx === 0 ? 72 : 58) * 0.34) + 5,
-                      padding: idx === 0 ? 3 : 0,
-                      background: idx === 0 ? `linear-gradient(135deg, ${OR}, #fbbf24)` : "transparent",
-                      boxShadow: idx === 0 ? "0 8px 24px rgba(232, 119, 34, 0.28)" : "none",
+                      borderRadius: Math.round((isFirst ? 70 : 56) * 0.34) + 5,
+                      padding: isFirst ? 3 : 0,
+                      background: isFirst ? `linear-gradient(135deg, ${OR}, #fbbf24)` : "transparent",
+                      boxShadow: isFirst ? "0 8px 24px rgba(232, 119, 34, 0.28)" : "none",
                     }}
                   >
                     <div
                       style={{
-                        borderRadius: Math.round((idx === 0 ? 72 : 58) * 0.34) + 2,
-                        padding: idx === 0 ? 2 : 0,
-                        background: idx === 0 ? "var(--bg-main)" : "transparent",
+                        borderRadius: Math.round((isFirst ? 70 : 56) * 0.34) + 2,
+                        padding: isFirst ? 2 : 0,
+                        background: isFirst ? "var(--bg-main)" : "transparent",
                       }}
                     >
-                      <Avatar name={p.nombre} fac={p.facultad} size={idx === 0 ? 72 : 58} />
+                      <Avatar name={p.nombre} fac={p.facultad} size={isFirst ? 70 : 56} />
                     </div>
                   </div>
                   <div
                     style={{
-                      fontSize: 13.5,
-                      fontWeight: 800,
+                      fontFamily: "var(--font-display)",
+                      fontSize: isFirst ? 15 : 13.5,
+                      fontWeight: 700,
                       color: "var(--text-dark)",
                       marginTop: 10,
                       textAlign: "center",
@@ -271,8 +285,8 @@ export const Ranking = ({
                   </div>
                   <div
                     style={{
-                      fontSize: 11,
-                      color: "var(--text-light)",
+                      fontSize: 11.5,
+                      color: "var(--text-muted)",
                       marginTop: 2,
                       textAlign: "center",
                       whiteSpace: "nowrap",
@@ -280,37 +294,19 @@ export const Ranking = ({
                       textOverflow: "ellipsis",
                       width: "100%",
                       padding: "0 6px",
+                      fontWeight: 600,
                     }}
                   >
                     {p.facultad}
                   </div>
-                  <div style={{ marginTop: 6 }}>
+                  <div style={{ marginTop: 8 }}>
                     <RatingChip r={p.rating} />
                   </div>
-                  <div className="tabular-nums" style={{ fontSize: 11, color: "var(--text-light)", fontWeight: 700, marginTop: 5 }}>
-                    💬 {p.totalReseñas || 0} reseñas
+                  <div className="font-mono tabular-nums" style={{ fontSize: 11, color: "var(--text-light)", fontWeight: 600, marginTop: 6 }}>
+                    {p.totalReseñas || 0} reseñas
                   </div>
-                  <div
-                    style={{
-                      background:
-                        idx === 0
-                          ? `linear-gradient(180deg, ${OR}, #c95c0c)`
-                          : idx === 1
-                          ? "linear-gradient(180deg, #94a3b8, #64748b)"
-                          : "linear-gradient(180deg, #d97706, #92400e)",
-                      height: heights[i],
-                      width: "100%",
-                      borderRadius: "18px 18px 8px 8px",
-                      marginTop: 12,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      boxShadow: "inset 0 2px 10px rgba(255,255,255,.28), 0 8px 20px rgba(0,0,0,0.1)",
-                    }}
-                  >
-                    <span className="tabular-nums" style={{ color: "#fff", fontWeight: 800, fontSize: 20 }}>
-                      #{idx + 1}
-                    </span>
+                  <div className={`podium-pedestal podium-pedestal--${rankNum}`}>
+                    #{rankNum}
                   </div>
                 </Link>
               );
@@ -326,19 +322,19 @@ export const Ranking = ({
                     to={`/profesor/${p.id}`}
                     className="card card-hover ranking-row-card"
                   >
-                    <span className="tabular-nums" style={{ fontSize: 13.5, color: "var(--text-light)", fontWeight: 800, width: 34, textAlign: "center", flexShrink: 0 }}>
+                    <span className="font-mono tabular-nums" style={{ fontSize: 12.5, color: "var(--text-muted)", fontWeight: 700, minWidth: 38, padding: "4px 6px", borderRadius: 8, background: "var(--surface-subtle)", border: "1px solid var(--border-color)", textAlign: "center", flexShrink: 0 }}>
                       #{i + 4}
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14.5, fontWeight: 800, color: "var(--text-dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "var(--text-dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {p.nombre}
                       </div>
                       {renderSubtitle(p)}
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
                       <RatingChip r={p.rating} />
-                      <span className="tabular-nums" style={{ fontSize: 11, color: "var(--text-light)", fontWeight: 700 }}>
+                      <span className="font-mono tabular-nums" style={{ fontSize: 11, color: "var(--text-light)", fontWeight: 600 }}>
                         {p.totalReseñas || 0} reseñas
                       </span>
                     </div>
@@ -347,13 +343,14 @@ export const Ranking = ({
               </div>
 
               {visibleCount < top.length - 3 && (
-                <div style={{ textAlign: "center", marginTop: 24 }}>
+                <div style={{ textAlign: "center", marginTop: 26 }}>
                   <button
                     className="btn btn-blue"
-                    style={{ padding: "12px 26px", fontSize: 14, fontWeight: 800, borderRadius: 999 }}
+                    style={{ padding: "12px 26px", fontSize: 14, fontWeight: 700, borderRadius: 999 }}
                     onClick={() => setVisibleCount((v) => v + 15)}
                   >
-                    ⬇️ Mostrar más profesores ({top.length - 3 - visibleCount} restantes)
+                    <ArrowDownIcon size={15} />
+                    <span>Mostrar más profesores ({top.length - 3 - visibleCount} restantes)</span>
                   </button>
                 </div>
               )}
@@ -363,7 +360,7 @@ export const Ranking = ({
       )}
 
       {rankTab === "top" && podio.length === 0 && (
-        <div className="card" style={{ textAlign: "center", padding: "56px 20px", color: "var(--text-light)", fontSize: 15, fontWeight: 600 }}>
+        <div className="card" style={{ textAlign: "center", padding: "56px 20px", color: "var(--text-muted)", fontSize: 15, fontWeight: 600 }}>
           No hay profesores con reseñas suficientes para este filtro.
         </div>
       )}
@@ -371,7 +368,7 @@ export const Ranking = ({
       {rankTab === "worst" && (
         <>
           {worst.length === 0 ? (
-            <div className="card" style={{ textAlign: "center", padding: "56px 20px", color: "var(--text-light)", fontSize: 15, fontWeight: 600 }}>
+            <div className="card" style={{ textAlign: "center", padding: "56px 20px", color: "var(--text-muted)", fontSize: 15, fontWeight: 600 }}>
               No hay profesores con reseñas para este filtro.
             </div>
           ) : (
@@ -383,19 +380,19 @@ export const Ranking = ({
                     to={`/profesor/${p.id}`}
                     className="card card-hover ranking-row-card"
                   >
-                    <span className="tabular-nums" style={{ fontSize: i < 3 ? 20 : 13.5, width: 34, textAlign: "center", fontWeight: 800, color: "var(--text-light)", flexShrink: 0 }}>
-                      {i === 0 ? "💀" : i === 1 ? "😬" : i === 2 ? "😕" : `#${i + 1}`}
+                    <span className="font-mono tabular-nums" style={{ fontSize: 12.5, minWidth: 38, padding: "4px 6px", borderRadius: 8, background: i < 3 ? "var(--danger-bg)" : "var(--surface-subtle)", border: `1px solid ${i < 3 ? "var(--danger-border)" : "var(--border-color)"}`, textAlign: "center", fontWeight: 700, color: i < 3 ? "var(--danger-text)" : "var(--text-muted)", flexShrink: 0 }}>
+                      #{i + 1}
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14.5, fontWeight: 800, color: "var(--text-dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "var(--text-dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {p.nombre}
                       </div>
                       {renderSubtitle(p)}
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
                       <RatingChip r={p.rating} />
-                      <span className="tabular-nums" style={{ fontSize: 11, color: "var(--text-light)", fontWeight: 700 }}>
+                      <span className="font-mono tabular-nums" style={{ fontSize: 11, color: "var(--text-light)", fontWeight: 600 }}>
                         {p.totalReseñas || 0} reseñas
                       </span>
                     </div>
@@ -404,13 +401,14 @@ export const Ranking = ({
               </div>
 
               {visibleCount < worst.length && (
-                <div style={{ textAlign: "center", marginTop: 24 }}>
+                <div style={{ textAlign: "center", marginTop: 26 }}>
                   <button
                     className="btn btn-blue"
-                    style={{ padding: "12px 26px", fontSize: 14, fontWeight: 800, borderRadius: 999 }}
+                    style={{ padding: "12px 26px", fontSize: 14, fontWeight: 700, borderRadius: 999 }}
                     onClick={() => setVisibleCount((v) => v + 15)}
                   >
-                    ⬇️ Mostrar más profesores ({worst.length - visibleCount} restantes)
+                    <ArrowDownIcon size={15} />
+                    <span>Mostrar más profesores ({worst.length - visibleCount} restantes)</span>
                   </button>
                 </div>
               )}
@@ -422,7 +420,7 @@ export const Ranking = ({
       {rankTab === "popular" && (
         <>
           {popular.length === 0 ? (
-            <div className="card" style={{ textAlign: "center", padding: "56px 20px", color: "var(--text-light)", fontSize: 15, fontWeight: 600 }}>
+            <div className="card" style={{ textAlign: "center", padding: "56px 20px", color: "var(--text-muted)", fontSize: 15, fontWeight: 600 }}>
               No se encontraron profesores para este filtro.
             </div>
           ) : (
@@ -434,12 +432,12 @@ export const Ranking = ({
                     to={`/profesor/${p.id}`}
                     className="card card-hover ranking-row-card"
                   >
-                    <span className="tabular-nums" style={{ fontSize: 13.5, color: "var(--text-light)", fontWeight: 800, width: 34, textAlign: "center", flexShrink: 0 }}>
+                    <span className="font-mono tabular-nums" style={{ fontSize: 12.5, color: "var(--text-muted)", fontWeight: 700, minWidth: 38, padding: "4px 6px", borderRadius: 8, background: "var(--surface-subtle)", border: "1px solid var(--border-color)", textAlign: "center", flexShrink: 0 }}>
                       #{i + 1}
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14.5, fontWeight: 800, color: "var(--text-dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "var(--text-dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {p.nombre}
                       </div>
                       {renderSubtitle(p)}
@@ -456,7 +454,7 @@ export const Ranking = ({
                           }}
                         />
                       </div>
-                      <span className="tabular-nums" style={{ fontSize: 13, fontWeight: 800, color: "var(--primary-blue)", minWidth: 26, textAlign: "right" }}>
+                      <span className="font-mono tabular-nums" style={{ fontSize: 13, fontWeight: 700, color: "var(--blue-text)", minWidth: 28, textAlign: "right" }}>
                         {p.totalReseñas || 0}
                       </span>
                     </div>
@@ -465,13 +463,14 @@ export const Ranking = ({
               </div>
 
               {visibleCount < popular.length && (
-                <div style={{ textAlign: "center", marginTop: 24 }}>
+                <div style={{ textAlign: "center", marginTop: 26 }}>
                   <button
                     className="btn btn-blue"
-                    style={{ padding: "12px 26px", fontSize: 14, fontWeight: 800, borderRadius: 999 }}
+                    style={{ padding: "12px 26px", fontSize: 14, fontWeight: 700, borderRadius: 999 }}
                     onClick={() => setVisibleCount((v) => v + 15)}
                   >
-                    ⬇️ Mostrar más profesores ({popular.length - visibleCount} restantes)
+                    <ArrowDownIcon size={15} />
+                    <span>Mostrar más profesores ({popular.length - visibleCount} restantes)</span>
                   </button>
                 </div>
               )}
