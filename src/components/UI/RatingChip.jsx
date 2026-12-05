@@ -59,15 +59,17 @@ export const RatingChip = ({ r, large = false }) => {
     <span
       className="tabular-nums"
       style={{
-        background: `${c}18`,
+        background: `${c}1a`,
         color: c,
         fontWeight: 800,
-        fontSize: 14,
+        fontSize: 13.5,
+        minWidth: 58,
         padding: "5px 10px",
         borderRadius: 10,
-        border: `1px solid ${c}30`,
+        border: `1px solid ${c}38`,
         display: "inline-flex",
         alignItems: "center",
+        justifyContent: "center",
         gap: 4
       }}
     >

@@ -102,7 +102,7 @@ export const Agregar = ({
   const carrerasForm = addProf.facultadAlumno ? (carreras[addProf.facultadAlumno] || []) : [...new Set(Object.values(carreras || {}).flat())].sort();
 
   return (
-    <div className="page-shell" style={{ maxWidth: 960 }}>
+    <div className="page-shell">
       {/* Hero Banner Intuitivo */}
       <div
         className="card fade-in hero-banner"
@@ -161,10 +161,10 @@ export const Agregar = ({
       </div>
 
       {addMode === "nuevo" && (
-        <div className="card card-pad fade-in" style={{ display: "flex", flexWrap: "wrap", gap: 28 }}>
+        <div className="card card-pad fade-in agregar-grid">
           
           {/* Columna Izquierda: Datos del Profesor */}
-          <div style={{ flex: "1 1 300px", minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
+          <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, paddingBottom: 10, borderBottom: "1px solid var(--border-color)" }}>
               <span style={{ background: B, color: "#fff", width: 26, height: 26, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800 }}>1</span>
               <span style={{ fontWeight: 800, fontSize: 16, color: "var(--text-dark)" }}>Datos del docente</span>
@@ -350,7 +350,7 @@ export const Agregar = ({
           </div>
           
           {/* Columna Derecha: Reseña Inicial */}
-          <div style={{ flex: "1 1 300px", minWidth: 0, display: "flex", flexDirection: "column" }}>
+          <div style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10, borderBottom: "1px solid var(--border-color)", marginBottom: 18 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span style={{ background: OR, color: "#fff", width: 26, height: 26, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800 }}>2</span>
@@ -369,7 +369,7 @@ export const Agregar = ({
             {addProf.incluirResena ? (
               <>
                 <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-light)", marginBottom: 10, letterSpacing: 0.4 }}>CALIFICA LOS 4 CRITERIOS <span style={{ color: OR }}>*</span></div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))", gap: 8, marginBottom: 18 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginBottom: 18 }}>
                   {CRIT.map(c => (
                     <div key={c} className={`crit-box${addProf[c] > 0 ? " active" : ""}`} style={{ padding: "12px 14px" }}>
                       <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 6, fontWeight: 700 }}>{CRIT_ICON[c]} {CRIT_LABEL[c]}</div>
@@ -468,7 +468,7 @@ export const Agregar = ({
           </div>
 
           {addProfSel && (
-            <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <div className="fade-in agregar-grid">
               <div style={{ background: "var(--ghost-bg)", borderRadius: 16, padding: "18px 20px", border: `1.5px solid ${FAC_COLOR[addProfSel.facultad] || B}40` }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14, flexWrap: "wrap" }}>
                   <Avatar name={addProfSel.nombre} fac={addProfSel.facultad} size={52} />
@@ -488,81 +488,83 @@ export const Agregar = ({
                 </div>
               </div>
 
-              <div>
-                <label style={{ fontSize: 14, fontWeight: 800, color: "var(--text-dark)", display: "block", marginBottom: 8 }}>
-                  2. Escribe o elige el nuevo curso que dicta
-                </label>
-                <input className="input" value={addCurso} onChange={e => setAddCurso(e.target.value)} placeholder="Ej. Cálculo II, Bioquímica..." autoComplete="off" list="cursosGlobalList" />
-                <datalist id="cursosGlobalList">
-                  {cursosGlobal.map(c => <option key={c} value={c} />)}
-                </datalist>
-                <CourseAssistFeedback
-                  value={addCurso}
-                  onSelect={c => setAddCurso(c)}
-                  cursosGlobal={cursosGlobal}
-                  activeColor={FAC_COLOR[addProfSel.facultad] || B}
-                />
+              <div style={{ display: "flex", flexDirection: "column", gap: 18, minWidth: 0 }}>
+                <div>
+                  <label style={{ fontSize: 14, fontWeight: 800, color: "var(--text-dark)", display: "block", marginBottom: 8 }}>
+                    2. Escribe o elige el nuevo curso que dicta
+                  </label>
+                  <input className="input" value={addCurso} onChange={e => setAddCurso(e.target.value)} placeholder="Ej. Cálculo II, Bioquímica..." autoComplete="off" list="cursosGlobalList" />
+                  <datalist id="cursosGlobalList">
+                    {cursosGlobal.map(c => <option key={c} value={c} />)}
+                  </datalist>
+                  <CourseAssistFeedback
+                    value={addCurso}
+                    onSelect={c => setAddCurso(c)}
+                    cursosGlobal={cursosGlobal}
+                    activeColor={FAC_COLOR[addProfSel.facultad] || B}
+                  />
 
-                <label style={{ fontSize: 13, fontWeight: 800, color: "var(--text-dark)", display: "block", marginBottom: 8, marginTop: 18 }}>
-                  Añadir Nuevas Sedes <span style={{ fontWeight: 500, color: "var(--text-light)" }}>(Opcional)</span>
-                </label>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {SEDES.filter(s => !(addProfSel.sedes || [addProfSel.sede]).includes(s)).map(s => {
-                    const isSelected = addCursoSede.includes(s);
-                    const sedeColors = { "Villa": "#2563EB", "Norte": "#059669", "Aramburú": "#D97706", "Ate": "#7C3AED" };
-                    const c = sedeColors[s] || B;
-                    return (
-                      <button key={s} type="button" className="pill" onClick={() => {
-                        if (isSelected) setAddCursoSede(addCursoSede.filter(x => x !== s));
-                        else setAddCursoSede([...addCursoSede, s]);
-                      }}
-                      style={{ 
-                        background: isSelected ? c : "transparent",
-                        color: isSelected ? "#fff" : "var(--text-muted)",
-                        border: `1.5px solid ${c}`,
-                        cursor: "pointer",
-                        padding: "6px 12px",
-                        fontWeight: 700
-                      }}>
-                        📍 {s}
-                      </button>
-                    );
-                  })}
-                  {SEDES.filter(s => !(addProfSel.sedes || [addProfSel.sede]).includes(s)).length === 0 && (
-                    <div style={{ fontSize: 12, color: "var(--text-light)" }}>Este profesor ya tiene todas las sedes registradas.</div>
-                  )}
+                  <label style={{ fontSize: 13, fontWeight: 800, color: "var(--text-dark)", display: "block", marginBottom: 8, marginTop: 18 }}>
+                    Añadir Nuevas Sedes <span style={{ fontWeight: 500, color: "var(--text-light)" }}>(Opcional)</span>
+                  </label>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {SEDES.filter(s => !(addProfSel.sedes || [addProfSel.sede]).includes(s)).map(s => {
+                      const isSelected = addCursoSede.includes(s);
+                      const sedeColors = { "Villa": "#2563EB", "Norte": "#059669", "Aramburú": "#D97706", "Ate": "#7C3AED" };
+                      const c = sedeColors[s] || B;
+                      return (
+                        <button key={s} type="button" className="pill" onClick={() => {
+                          if (isSelected) setAddCursoSede(addCursoSede.filter(x => x !== s));
+                          else setAddCursoSede([...addCursoSede, s]);
+                        }}
+                        style={{ 
+                          background: isSelected ? c : "transparent",
+                          color: isSelected ? "#fff" : "var(--text-muted)",
+                          border: `1.5px solid ${c}`,
+                          cursor: "pointer",
+                          padding: "6px 12px",
+                          fontWeight: 700
+                        }}>
+                          📍 {s}
+                        </button>
+                      );
+                    })}
+                    {SEDES.filter(s => !(addProfSel.sedes || [addProfSel.sede]).includes(s)).length === 0 && (
+                      <div style={{ fontSize: 12, color: "var(--text-light)" }}>Este profesor ya tiene todas las sedes registradas.</div>
+                    )}
+                  </div>
+
+                  <label style={{ fontSize: 13, fontWeight: 800, color: "var(--text-dark)", display: "block", marginBottom: 8, marginTop: 16 }}>
+                    Añadir Nuevas Facultades <span style={{ fontWeight: 500, color: "var(--text-light)" }}>(Opcional)</span>
+                  </label>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {FACULTADES.filter(f => f !== "Todas" && !(addProfSel.facultades || [addProfSel.facultad]).includes(f)).map(f => {
+                      const isSelected = addCursoFac.includes(f);
+                      const c = FAC_COLOR[f] || B;
+                      return (
+                        <button key={f} type="button" className="pill" onClick={() => {
+                          if (isSelected) setAddCursoFac(addCursoFac.filter(x => x !== f));
+                          else setAddCursoFac([...addCursoFac, f]);
+                        }}
+                        style={{ 
+                          background: isSelected ? c : "transparent",
+                          color: isSelected ? "#fff" : "var(--text-muted)",
+                          border: `1.5px solid ${c}`,
+                          cursor: "pointer",
+                          padding: "6px 12px",
+                          fontWeight: 700
+                        }}>
+                          {f}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <label style={{ fontSize: 13, fontWeight: 800, color: "var(--text-dark)", display: "block", marginBottom: 8, marginTop: 16 }}>
-                  Añadir Nuevas Facultades <span style={{ fontWeight: 500, color: "var(--text-light)" }}>(Opcional)</span>
-                </label>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {FACULTADES.filter(f => f !== "Todas" && !(addProfSel.facultades || [addProfSel.facultad]).includes(f)).map(f => {
-                    const isSelected = addCursoFac.includes(f);
-                    const c = FAC_COLOR[f] || B;
-                    return (
-                      <button key={f} type="button" className="pill" onClick={() => {
-                        if (isSelected) setAddCursoFac(addCursoFac.filter(x => x !== f));
-                        else setAddCursoFac([...addCursoFac, f]);
-                      }}
-                      style={{ 
-                        background: isSelected ? c : "transparent",
-                        color: isSelected ? "#fff" : "var(--text-muted)",
-                        border: `1.5px solid ${c}`,
-                        cursor: "pointer",
-                        padding: "6px 12px",
-                        fontWeight: 700
-                      }}>
-                        {f}
-                      </button>
-                    );
-                  })}
-                </div>
+                <button className="btn btn-orange" onClick={submitAgregarCurso} style={{ width: "100%", padding: "15px", fontSize: 15, borderRadius: 14 }}>
+                  📚 Guardar curso en {addProfSel.nombre}
+                </button>
               </div>
-
-              <button className="btn btn-orange" onClick={submitAgregarCurso} style={{ width: "100%", padding: "15px", fontSize: 15, borderRadius: 14 }}>
-                📚 Guardar curso en {addProfSel.nombre}
-              </button>
             </div>
           )}
 

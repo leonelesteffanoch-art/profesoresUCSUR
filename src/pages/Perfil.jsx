@@ -120,7 +120,7 @@ export const Perfil = ({
   const shownReviews = filteredReviews.slice(0, visibleReviews);
 
   return (
-    <div className="page-shell" style={{ maxWidth: 840 }}>
+    <div className="page-shell">
       <Helmet>
         <title>{selProf.nombre} | ProfesoresUCSUR</title>
         <meta
@@ -167,14 +167,11 @@ export const Perfil = ({
           )}
 
           <button
-            className="btn"
+            type="button"
+            className="btn btn-whatsapp"
             style={{
               fontSize: 13,
-              padding: "9px 16px",
-              background: "#25D366",
-              color: "#fff",
-              border: "none",
-              boxShadow: "0 4px 14px rgba(37, 211, 102, 0.25)",
+              padding: "9px 16px"
             }}
             onClick={(e) => {
               e.preventDefault();
@@ -215,8 +212,10 @@ export const Perfil = ({
         </div>
       )}
 
-      {/* Card principal del profesor */}
-      <div className="card fade-in" style={{ marginBottom: 20, overflow: "hidden", border: `1.5px solid ${facColor}35` }}>
+      {/* Layout 2 columnas en PC (compacto 1 columna en móvil) */}
+      <div className="perfil-layout">
+        {/* Columna izquierda sticky: Card principal del profesor */}
+        <div className="card fade-in perfil-sidebar-sticky" style={{ overflow: "hidden", border: `1.5px solid ${facColor}35` }}>
         <div style={{ height: 4, background: `linear-gradient(90deg, ${facColor}, ${OR})` }} />
         <div
           className="card-pad"
@@ -506,6 +505,8 @@ export const Perfil = ({
         </div>
       </div>
 
+      {/* Columna derecha: CTA, Formulario y Reseñas */}
+      <div style={{ minWidth: 0 }}>
       {/* CTA Banner: dejar reseña */}
       <div
         style={{
@@ -1019,6 +1020,8 @@ export const Perfil = ({
           </button>
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 };

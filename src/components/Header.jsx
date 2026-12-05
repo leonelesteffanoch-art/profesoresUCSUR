@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { B, BD, OR } from "../constants.js";
+import { OR } from "../constants.js";
 import { ThemeToggle } from "./UI/ThemeToggle.jsx";
 import { BrandLogo } from "./UI/BrandLogo.jsx";
 
@@ -53,65 +53,56 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
           borderBottom: "1px solid rgba(255, 255, 255, 0.12)",
           display: "flex",
           alignItems: "center",
-          gap: 10,
           boxShadow: "0 6px 28px rgba(7, 25, 52, 0.25)",
           position: "sticky",
           top: 0,
           zIndex: 100
         }}
       >
-        <span
-          onClick={() => handleNav("home")}
-          style={{ cursor: "pointer", display: "flex", alignItems: "center", flexShrink: 0, transition: "transform 0.18s ease" }}
-          onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.02)")}
-          onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
-          aria-label="Ir a inicio"
-        >
-          <BrandLogo size="md" variant="light" showSubtitle={true} />
-        </span>
+        <div className="site-header-inner">
+          <button
+            type="button"
+            className="brand-btn"
+            onClick={() => handleNav("home")}
+            aria-label="Ir a inicio"
+          >
+            <BrandLogo size="md" variant="light" showSubtitle={true} />
+          </button>
 
-        <span style={{ flex: 1 }} />
+          <span style={{ flex: 1 }} />
 
-        {/* Desktop nav */}
-        <nav className="desktop-nav" aria-label="Navegación principal">
-          {links.map(([p, icon, label]) => {
-            const isActive = page === p;
-            const isFeedback = p === "feedback";
-            return (
-              <span
-                key={p}
-                className={`nav-link${isActive ? " active" : ""}`}
-                onClick={() => handleNav(p)}
-                style={
-                  isFeedback
-                    ? {
-                        background: isActive ? OR : "rgba(232, 119, 34, 0.2)",
-                        border: `1px solid ${isActive ? OR : "rgba(253, 186, 116, 0.38)"}`,
-                        color: "#fff",
-                        padding: "7px 13px",
-                        borderRadius: 999,
-                        fontWeight: 700
-                      }
-                    : {}
-                }
-              >
-                <span>{icon}</span>
-                <span>{label}</span>
-              </span>
-            );
-          })}
-        </nav>
+          {/* Desktop nav */}
+          <nav className="desktop-nav" aria-label="Navegación principal">
+            {links.map(([p, icon, label]) => {
+              const isActive = page === p;
+              const isFeedback = p === "feedback";
+              const isAdmin = p === "admin";
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  className={`nav-link${isActive ? " active" : ""}${isFeedback ? " nav-link-feedback" : ""}${isAdmin ? " nav-link-admin" : ""}`}
+                  onClick={() => handleNav(p)}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  <span>{icon}</span>
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
-        <ThemeToggle isDark={darkMode} onToggle={() => setDarkMode((d) => !d)} />
+          <ThemeToggle isDark={darkMode} onToggle={() => setDarkMode((d) => !d)} />
 
-        {/* Mobile hamburger */}
-        <button className="hamburger-btn" onClick={() => setMenuOpen(true)} aria-label="Abrir menú">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-            <line x1="4" y1="6" x2="20" y2="6" />
-            <line x1="4" y1="12" x2="20" y2="12" />
-            <line x1="4" y1="18" x2="20" y2="18" />
-          </svg>
-        </button>
+          {/* Mobile hamburger */}
+          <button type="button" className="hamburger-btn" onClick={() => setMenuOpen(true)} aria-label="Abrir menú">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+        </div>
       </header>
 
       {/* Mobile drawer overlay */}

@@ -47,7 +47,7 @@ export const Footer = ({ onNavigate }) => {
 
       <div
         style={{
-          maxWidth: 920,
+          maxWidth: "var(--container-wide)",
           margin: "0 auto",
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
@@ -139,7 +139,7 @@ export const Footer = ({ onNavigate }) => {
 
       <div
         style={{
-          maxWidth: 920,
+          maxWidth: "var(--container-wide)",
           margin: "30px auto 0",
           paddingTop: 18,
           borderTop: "1px solid rgba(255, 255, 255, 0.1)",

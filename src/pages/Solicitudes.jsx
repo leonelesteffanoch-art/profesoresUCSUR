@@ -76,7 +76,7 @@ export const Solicitudes = ({
     .sort((a, b) => b.votos - a.votos);
 
   return (
-    <div className="page-shell" style={{ maxWidth: 920 }}>
+    <div className="page-shell-wide">
       <Helmet>
         <title>Secciones Adicionales | ProfesoresUCSUR</title>
         <meta
@@ -168,12 +168,13 @@ export const Solicitudes = ({
         </div>
       </div>
 
-      {/* Creation / Search Section */}
-      <div
-        className="card card-pad fade-in"
-        style={{ marginBottom: 26, border: cursoSeleccionado ? `1.5px solid var(--primary-blue)` : "1px solid var(--border-color)" }}
-        ref={formRef}
-      >
+      <div className="solicitudes-layout">
+        {/* Creation / Search Section */}
+        <div
+          className="card card-pad fade-in solicitudes-form-sticky"
+          style={{ border: cursoSeleccionado ? `1.5px solid var(--primary-blue)` : "1px solid var(--border-color)" }}
+          ref={formRef}
+        >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
           <div>
             <h2 style={{ fontSize: 17, fontWeight: 800, color: "var(--text-dark)" }}>➕ Solicitar apertura de sección</h2>
@@ -413,6 +414,7 @@ export const Solicitudes = ({
       </div>
 
       {/* Filters and List */}
+      <div style={{ minWidth: 0 }}>
       <div className="solicitudes-toolbar">
         <div>
           <h2 style={{ fontSize: 19, fontWeight: 800, color: "var(--text-dark)" }}>
@@ -638,6 +640,8 @@ export const Solicitudes = ({
             </div>
           </div>
         )}
+      </div>
+      </div>
       </div>
     </div>
   );

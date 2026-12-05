@@ -1,34 +1,11 @@
-import React from "react";
-
 export const ThemeToggle = ({ isDark, onToggle }) => {
   return (
     <button
+      type="button"
+      className={`theme-toggle-btn${isDark ? " is-dark" : ""}`}
       onClick={onToggle}
       aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
       title={isDark ? "Modo claro" : "Modo oscuro"}
-      style={{
-        background: "rgba(255, 255, 255, 0.12)",
-        border: "1px solid rgba(255, 255, 255, 0.22)",
-        borderRadius: 12,
-        width: 38,
-        height: 38,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        cursor: "pointer",
-        color: isDark ? "#FDE047" : "#E0F2FE",
-        transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
-        flexShrink: 0,
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.18)"
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.background = "rgba(255, 255, 255, 0.22)";
-        e.currentTarget.style.transform = "scale(1.06)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.background = "rgba(255, 255, 255, 0.12)";
-        e.currentTarget.style.transform = "scale(1)";
-      }}
     >
       {isDark ? (
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

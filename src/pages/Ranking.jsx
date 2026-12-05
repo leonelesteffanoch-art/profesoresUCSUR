@@ -85,7 +85,7 @@ export const Ranking = ({
   const hasFilters = facFiltro !== "Todas" || Boolean(cursoFiltro);
 
   return (
-    <div className="page-shell" style={{ maxWidth: 880 }}>
+    <div className="page-shell">
       {/* Hero Header */}
       <div
         className="card fade-in hero-banner"
@@ -226,7 +226,7 @@ export const Ranking = ({
                     alignItems: "center",
                     cursor: "pointer",
                     flex: 1,
-                    maxWidth: 215,
+                    maxWidth: 260,
                     minWidth: 0,
                     transition: "transform .2s",
                     textDecoration: "none",
@@ -319,26 +319,14 @@ export const Ranking = ({
 
           {top.length > 3 && (
             <>
-              <div className="card" style={{ padding: "6px 0", overflow: "hidden" }}>
+              <div className="ranking-list-grid">
                 {top.slice(3, 3 + visibleCount).map((p, i) => (
                   <Link
                     key={p.id}
                     to={`/profesor/${p.id}`}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 14,
-                      padding: "14px 20px",
-                      borderTop: i > 0 ? "1px solid var(--border-color)" : "none",
-                      cursor: "pointer",
-                      transition: "background .2s",
-                      textDecoration: "none",
-                      color: "var(--text-dark)",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--surface-subtle)")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                    className="card card-hover ranking-row-card"
                   >
-                    <span className="tabular-nums" style={{ fontSize: 13.5, color: "var(--text-light)", fontWeight: 800, width: 34, textAlign: "center" }}>
+                    <span className="tabular-nums" style={{ fontSize: 13.5, color: "var(--text-light)", fontWeight: 800, width: 34, textAlign: "center", flexShrink: 0 }}>
                       #{i + 4}
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
@@ -388,26 +376,14 @@ export const Ranking = ({
             </div>
           ) : (
             <>
-              <div className="card" style={{ padding: "6px 0", overflow: "hidden" }}>
+              <div className="ranking-list-grid">
                 {worst.slice(0, visibleCount).map((p, i) => (
                   <Link
                     key={p.id}
                     to={`/profesor/${p.id}`}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 14,
-                      padding: "14px 20px",
-                      borderTop: i > 0 ? "1px solid var(--border-color)" : "none",
-                      cursor: "pointer",
-                      transition: "background .2s",
-                      textDecoration: "none",
-                      color: "var(--text-dark)",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--surface-subtle)")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                    className="card card-hover ranking-row-card"
                   >
-                    <span className="tabular-nums" style={{ fontSize: i < 3 ? 20 : 13.5, width: 34, textAlign: "center", fontWeight: 800, color: "var(--text-light)" }}>
+                    <span className="tabular-nums" style={{ fontSize: i < 3 ? 20 : 13.5, width: 34, textAlign: "center", fontWeight: 800, color: "var(--text-light)", flexShrink: 0 }}>
                       {i === 0 ? "💀" : i === 1 ? "😬" : i === 2 ? "😕" : `#${i + 1}`}
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
@@ -451,26 +427,14 @@ export const Ranking = ({
             </div>
           ) : (
             <>
-              <div className="card" style={{ padding: "6px 0", overflow: "hidden" }}>
+              <div className="ranking-list-grid">
                 {popular.slice(0, visibleCount).map((p, i) => (
                   <Link
                     key={p.id}
                     to={`/profesor/${p.id}`}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 14,
-                      padding: "14px 20px",
-                      borderTop: i > 0 ? "1px solid var(--border-color)" : "none",
-                      cursor: "pointer",
-                      transition: "background .2s",
-                      textDecoration: "none",
-                      color: "var(--text-dark)",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--surface-subtle)")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                    className="card card-hover ranking-row-card"
                   >
-                    <span className="tabular-nums" style={{ fontSize: 13.5, color: "var(--text-light)", fontWeight: 800, width: 34, textAlign: "center" }}>
+                    <span className="tabular-nums" style={{ fontSize: 13.5, color: "var(--text-light)", fontWeight: 800, width: 34, textAlign: "center", flexShrink: 0 }}>
                       #{i + 1}
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
