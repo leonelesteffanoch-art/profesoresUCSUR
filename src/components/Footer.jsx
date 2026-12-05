@@ -1,4 +1,4 @@
-import { B, BD } from "../constants.js";
+import { BD } from "../constants.js";
 import { BrandLogo } from "./UI/BrandLogo.jsx";
 
 export const Footer = ({ onNavigate }) => {
@@ -22,9 +22,12 @@ export const Footer = ({ onNavigate }) => {
 
   return (
     <footer
-      className="site-footer"
+      className="site-footer hero-grid-pattern"
       style={{
-        background: `linear-gradient(155deg, #07203f 0%, ${BD} 50%, ${B} 100%)`,
+        backgroundColor: "#041226",
+        backgroundImage:
+          `radial-gradient(ellipse 60% 80% at 10% 100%, rgba(56, 189, 248, 0.14) 0%, transparent 60%), radial-gradient(ellipse 55% 75% at 92% 0%, rgba(232, 119, 34, 0.18) 0%, transparent 62%), linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(155deg, #041226 0%, #072247 50%, ${BD} 100%)`,
+        backgroundSize: "100% 100%, 100% 100%, 32px 32px, 32px 32px, 100% 100%",
         borderTop: "1px solid rgba(255, 255, 255, 0.1)",
         color: "white",
         marginTop: 0,
@@ -33,6 +36,19 @@ export const Footer = ({ onNavigate }) => {
       }}
     >
       <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 1,
+          background: "linear-gradient(90deg, transparent 0%, rgba(125, 211, 252, 0.35) 30%, rgba(251, 146, 60, 0.45) 70%, transparent 100%)",
+          pointerEvents: "none"
+        }}
+      />
+      <div
+        aria-hidden="true"
         style={{
           position: "absolute",
           top: -80,

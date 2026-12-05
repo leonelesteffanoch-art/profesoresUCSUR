@@ -10,9 +10,68 @@ import { SkeletonCard } from "../components/UI/SkeletonCard.jsx";
 import { formatFechaExacta, normalizeText } from "../utils/helpers.js";
 
 const SearchIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
     <circle cx="11" cy="11" r="8" />
     <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+);
+
+const UsersIcon = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </svg>
+);
+
+const ChatIcon = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+  </svg>
+);
+
+const BuildingIcon = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path d="M3 21h18" />
+    <path d="M5 21V7l8-4v18" />
+    <path d="M19 21V11l-6-4" />
+    <path d="M9 9v.01" />
+    <path d="M9 12v.01" />
+    <path d="M9 15v.01" />
+    <path d="M9 18v.01" />
+  </svg>
+);
+
+const BallotIcon = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path d="M9 11l3 3L22 4" />
+    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+  </svg>
+);
+
+const TrophyIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+    <path d="M4 22h16" />
+    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+  </svg>
+);
+
+const PlusIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <line x1="12" y1="5" x2="12" y2="19" />
+    <line x1="5" y1="12" x2="19" y2="12" />
+  </svg>
+);
+
+const ArrowDownIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <line x1="12" y1="5" x2="12" y2="19" />
+    <polyline points="19 12 12 19 5 12" />
   </svg>
 );
 
@@ -107,58 +166,131 @@ export const Home = ({
 
   const sedeColors = { "Villa": "#2563EB", "Norte": "#059669", "Aramburú": "#D97706", "Ate": "#7C3AED" };
 
+  const scrollToDirectory = () => {
+    searchBarRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleStatClick = (statId) => {
+    if (statId === "profesores") {
+      scrollToDirectory();
+    } else if (statId === "resenas") {
+      setSortBy("populares");
+      scrollToDirectory();
+    } else if (statId === "facultades") {
+      setShowFilters(true);
+      scrollToDirectory();
+    } else if (statId === "solicitudes") {
+      navigate("solicitudes");
+    }
+  };
+
   return (
     <>
-      {/* Hero */}
-      <div
-        className="hero-grid-pattern hero-section"
-        style={{
-          backgroundColor: BD,
-          backgroundImage: `radial-gradient(at 15% 15%, rgba(56, 189, 248, 0.16) 0, transparent 48%), radial-gradient(at 88% 82%, rgba(232, 119, 34, 0.22) 0, transparent 52%), linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(145deg, #07294d 0%, ${BD} 45%, ${B} 100%)`,
-          backgroundSize: "100% 100%, 100% 100%, 32px 32px, 32px 32px, 100% 100%"
-        }}
-      >
-        <div style={{ maxWidth: 740, margin: "0 auto", textAlign: "center", position: "relative", zIndex: 1 }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "rgba(255,255,255,.12)", backdropFilter: "blur(10px)", borderRadius: 999, padding: "5px 15px", marginBottom: 12, border: "1px solid rgba(255,255,255,.2)", boxShadow: "0 4px 14px rgba(0,0,0,0.12)" }}>
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#4ade80", boxShadow: "0 0 8px #4ade80" }} />
-            <span style={{ fontSize: 12, color: "#fff", fontWeight: 700, letterSpacing: 0.25 }}>100% anónimo · Comunidad estudiantil UCSUR</span>
+      {/* Hero Full Bleed */}
+      <section className="hero-fullbleed" aria-label="Bienvenida y búsqueda principal">
+        <div className="hero-orb hero-orb--cyan" aria-hidden="true" />
+        <div className="hero-orb hero-orb--orange" aria-hidden="true" />
+        <div className="hero-orb hero-orb--indigo" aria-hidden="true" />
+        <div className="hero-mesh-grid" aria-hidden="true" />
+        <div className="hero-noise-overlay" aria-hidden="true" />
+        <div className="hero-bottom-beam" aria-hidden="true" />
+
+        <div className="hero-content">
+          <div className="hero-eyebrow">
+            <span className="hero-eyebrow-dot" aria-hidden="true" />
+            <span>100% anónimo · Comunidad UCSUR</span>
           </div>
 
-          <h1 style={{ color: "#fff", fontSize: "clamp(26px, 4.5vw, 36px)", fontWeight: 800, marginBottom: 8, lineHeight: 1.15, letterSpacing: "-0.8px", textShadow: "0 4px 18px rgba(0,0,0,0.18)" }}>
-            ¿Qué profesor te tocó este ciclo?
+          <h1 className="hero-title">
+            ¿Qué profesor <span className="hero-title-accent">te tocó este ciclo?</span>
           </h1>
-          <p style={{ color: "rgba(255,255,255,.84)", fontSize: "clamp(14px, 2.2vw, 16px)", marginBottom: 20, fontWeight: 500, lineHeight: 1.45 }}>
+          <p className="hero-subtitle">
             {fraseInicio}
           </p>
 
+          <form
+            className="hero-search-form"
+            onSubmit={e => {
+              e.preventDefault();
+              scrollToDirectory();
+            }}
+          >
+            <div className="hero-search-input-wrap">
+              <span className="hero-search-icon">
+                <SearchIcon />
+              </span>
+              <input
+                type="text"
+                className="hero-search-input"
+                value={busqueda}
+                onChange={e => setBusqueda(e.target.value)}
+                placeholder="Busca por profesor o curso (ej. Cálculo, Biología)..."
+                aria-label="Buscar profesor o curso en el inicio"
+              />
+              {busqueda && (
+                <button
+                  type="button"
+                  className="hero-search-clear"
+                  onClick={() => setBusqueda("")}
+                  aria-label="Limpiar búsqueda"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            <button type="submit" className="hero-search-submit">
+              Explorar
+            </button>
+          </form>
+
+          <div className="hero-quick-actions">
+            <button type="button" className="hero-quick-btn" onClick={() => navigate("ranking")}>
+              <TrophyIcon />
+              <span>Ver Ranking Top</span>
+            </button>
+            <button type="button" className="hero-quick-btn" onClick={() => navigate("agregar")}>
+              <PlusIcon />
+              <span>Agregar Profesor</span>
+            </button>
+          </div>
+
           {/* Animated Stats bar */}
-          <div className="hero-stats-grid" style={{ maxWidth: 680, margin: "0 auto" }}>
+          <div className="hero-stats-grid" style={{ width: "100%", maxWidth: 680, margin: "0 auto" }}>
             {[
-              { n: profesores.length, l: "profesores", i: "👨‍🏫", action: () => searchBarRef.current?.scrollIntoView({ behavior: "smooth" }) },
-              { n: totalResenas, l: "reseñas", i: "💬", action: () => { setSortBy("populares"); searchBarRef.current?.scrollIntoView({ behavior: "smooth" }); } },
-              { n: FACULTADES.length - 1, l: "facultades", i: "🏫", action: () => { setShowFilters(true); searchBarRef.current?.scrollIntoView({ behavior: "smooth" }); } },
-              { n: solicitudes?.length || 0, l: "secciones pedidas", i: "🗳️", action: () => navigate("solicitudes") }
+              { id: "profesores", n: profesores.length, l: "profesores", icon: <UsersIcon />, accent: "#7dd3fc" },
+              { id: "resenas", n: totalResenas, l: "reseñas", icon: <ChatIcon />, accent: "#fdba74" },
+              { id: "facultades", n: FACULTADES.length - 1, l: "facultades", icon: <BuildingIcon />, accent: "#a5b4fc" },
+              { id: "solicitudes", n: solicitudes?.length || 0, l: "secciones pedidas", icon: <BallotIcon />, accent: "#86efac" }
             ].map(s => (
               <button
                 key={s.l}
                 type="button"
                 className="hero-stat-card"
-                onClick={s.action}
+                onClick={() => handleStatClick(s.id)}
               >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                  <span style={{ fontSize: 17, lineHeight: 1 }}>{s.i}</span>
-                  <span className="tabular-nums" style={{ color: "#fff", fontWeight: 800, fontSize: 19, lineHeight: 1 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
+                  <span style={{ color: s.accent, display: "inline-flex", alignItems: "center" }}>{s.icon}</span>
+                  <span className="font-mono tabular-nums" style={{ color: "#fff", fontWeight: 700, fontSize: 20, lineHeight: 1 }}>
                     <AnimatedCounter end={s.n} duration={1100} />
                   </span>
                 </div>
-                <div style={{ color: "rgba(255,255,255,.82)", fontSize: 11.5, fontWeight: 600, lineHeight: 1.2, textAlign: "center" }}>
+                <div style={{ color: "rgba(226, 232, 240, 0.85)", fontSize: 12, fontWeight: 600, lineHeight: 1.2, textAlign: "center" }}>
                   {s.l}
                 </div>
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            className="hero-scroll-cue"
+            onClick={scrollToDirectory}
+          >
+            <span>Explorar directorio</span>
+            <ArrowDownIcon />
+          </button>
         </div>
-      </div>
+      </section>
 
       {/* 🔍 BARRA DE BÚSQUEDA FLOTANTE COMPACTA (SOLO FILA PRINCIPAL STICKY) */}
       <div

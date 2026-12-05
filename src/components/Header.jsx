@@ -6,12 +6,14 @@ import { BrandLogo } from "./UI/BrandLogo.jsx";
 export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(() => (typeof window !== "undefined" ? window.scrollY > 24 : false));
 
   useEffect(() => {
     let lastScroll = window.scrollY;
 
     const handleScroll = () => {
       const currentScroll = window.scrollY;
+      setIsScrolled(currentScroll > 24);
       if (currentScroll <= 60) {
         setHidden(false);
       } else if (currentScroll > lastScroll + 6) {
@@ -25,6 +27,8 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  const isHeroOverlay = page === "home" && !isScrolled;
 
   const links = [
     ["home", "🏠", "Inicio"],
@@ -43,20 +47,25 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   return (
     <>
       <header
-        className="site-header"
+        className={`site-header${isHeroOverlay ? " site-header--transparent" : ""}`}
         style={{
-          background: darkMode
-            ? `linear-gradient(135deg, rgba(7, 17, 38, 0.94) 0%, rgba(12, 46, 94, 0.92) 100%)`
-            : `linear-gradient(135deg, rgba(10, 56, 107, 0.96) 0%, rgba(21, 96, 170, 0.94) 100%)`,
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.12)",
+          background: isHeroOverlay
+            ? "linear-gradient(180deg, rgba(4, 18, 38, 0.52) 0%, rgba(4, 18, 38, 0) 100%)"
+            : darkMode
+              ? "linear-gradient(135deg, rgba(7, 17, 38, 0.94) 0%, rgba(12, 46, 94, 0.92) 100%)"
+              : "linear-gradient(135deg, rgba(10, 56, 107, 0.96) 0%, rgba(21, 96, 170, 0.94) 100%)",
+          backdropFilter: isHeroOverlay ? "blur(6px)" : "blur(16px)",
+          WebkitBackdropFilter: isHeroOverlay ? "blur(6px)" : "blur(16px)",
+          borderBottom: isHeroOverlay
+            ? "1px solid rgba(255, 255, 255, 0.08)"
+            : "1px solid rgba(255, 255, 255, 0.12)",
           display: "flex",
           alignItems: "center",
-          boxShadow: "0 6px 28px rgba(7, 25, 52, 0.25)",
+          boxShadow: isHeroOverlay ? "none" : "0 6px 28px rgba(7, 25, 52, 0.25)",
           position: "sticky",
           top: 0,
-          zIndex: 100
+          zIndex: 100,
+          transition: "background 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease, backdrop-filter 0.28s ease"
         }}
       >
         <div className="site-header-inner">

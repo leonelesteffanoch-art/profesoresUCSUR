@@ -890,7 +890,7 @@ export default function App() {
   };
 
   return (
-    <div style={{ fontFamily: "Plus Jakarta Sans, sans-serif", minHeight: "100vh", background: "var(--bg-main)", display: "flex", flexDirection: "column" }}>
+    <div style={{ fontFamily: "var(--font-body)", minHeight: "100vh", background: "transparent", display: "flex", flexDirection: "column" }}>
       <Header page={currentPage} navigate={navigate} darkMode={darkMode} setDarkMode={setDarkMode} />
       
       <main style={{ flex: 1 }}>

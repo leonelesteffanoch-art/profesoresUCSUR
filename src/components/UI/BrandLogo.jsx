@@ -72,10 +72,10 @@ export const BrandLogo = ({ size = "md", variant = "light", showSubtitle = true 
       </div>
 
       {/* Tipografía de Marca */}
-      <div style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
+      <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", fontFamily: "var(--font-display)" }}>
         <div
           style={{
-            fontWeight: 800,
+            fontWeight: 700,
             fontSize: titleSize,
             lineHeight: 1.08,
             letterSpacing: -0.4,
