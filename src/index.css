@@ -1793,6 +1793,27 @@ h1, h2, h3, .font-display {
   margin-bottom: 16px;
 }
 
+.review-course-badge {
+  background: var(--light-blue);
+  color: var(--blue-text);
+  border: 1px solid rgba(21, 96, 170, 0.22);
+  font-size: 11px;
+  padding: 3px 9px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+[data-theme="dark"] .review-course-badge {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.28);
+}
+
+.review-course-badge-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .review-actions-row {
   display: flex;
   gap: 8px;

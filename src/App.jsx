@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from "react";
 import { Routes, Route, useNavigate, useParams, useLocation } from "react-router-dom";
 import { collection, addDoc, doc, updateDoc, deleteDoc, getDocs, onSnapshot, query, orderBy, serverTimestamp, increment, writeBatch, deleteField, where } from "firebase/firestore";
 import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
@@ -19,14 +19,35 @@ import { Feedback } from "./pages/Feedback.jsx";
 import { Solicitudes } from "./pages/Solicitudes.jsx";
 const Admin = lazy(() => import("./pages/Admin.jsx"));
 
-// Wrapper that resolves profesor from URL param
-function PerfilRoute({ profesores, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, formRef, recomendarFacultad, navigate, savedIds, toggleSaveProf, setRankCursoFiltro }) {
+// Wrapper that resolves profesor from URL param and resets form state cleanly on profId change
+function PerfilRoute(props) {
   const { profId } = useParams();
+  return <PerfilRouteContent key={profId} profId={profId} {...props} />;
+}
+
+function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, formRef, recomendarFacultad, navigate, savedIds, toggleSaveProf, setRankCursoFiltro }) {
   const nav = useNavigate();
   const [form, setForm] = useState(FORM_EMPTY);
   const [formErr, setFormErr] = useState("");
   
   const selProf = profesores.find(p => p.id === profId) || null;
+
+  const rawCursos = selProf?.cursos;
+  const profCourses = useMemo(() => {
+    if (!Array.isArray(rawCursos)) return [];
+    const seen = new Set();
+    const result = [];
+    for (const raw of rawCursos) {
+      if (typeof raw !== "string") continue;
+      const trimmed = raw.trim();
+      if (!trimmed || seen.has(trimmed)) continue;
+      seen.add(trimmed);
+      result.push(raw);
+    }
+    return result;
+  }, [rawCursos]);
+
+  const effectiveCurso = form.curso && profCourses.includes(form.curso) ? form.curso : "";
 
   // Subscribe to reviews for this professor
   useEffect(() => {
@@ -56,6 +77,7 @@ function PerfilRoute({ profesores, resenas, setResenas, carreras, showToast, rep
         carrera: form.carrera || "",
         ciclo: form.ciclo || "",
         semestre: form.semestre || "",
+        ...(effectiveCurso ? { curso: effectiveCurso } : {}),
         util: 0, noUtil: 0, createdAt: serverTimestamp()
       };
       await addDoc(collection(db, "profesores", profId, COL_RESENAS), r);
@@ -119,6 +141,8 @@ function PerfilRoute({ profesores, resenas, setResenas, carreras, showToast, rep
         globalRating={globalRating}
         critAvg={critAvg}
         form={form} setForm={setForm}
+        profCourses={profCourses}
+        effectiveCurso={effectiveCurso}
         formErr={formErr} setFormErr={setFormErr}
         submitResena={submitResena}
         carrerasForm={carrerasForm}
@@ -437,6 +461,7 @@ export default function App() {
           carrera: addProf.carrera || "",
           ciclo: addProf.ciclo || "",
           semestre: addProf.semestre || "",
+          ...(canonicalCurso ? { curso: canonicalCurso } : {}),
           util: 0, noUtil: 0, createdAt: serverTimestamp()
         });
       }

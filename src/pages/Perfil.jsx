@@ -44,6 +44,8 @@ export const Perfil = ({
   globalRating,
   critAvg,
   form, setForm,
+  profCourses: profCoursesProp,
+  effectiveCurso: effectiveCursoProp,
   formErr, setFormErr,
   submitResena,
   carrerasForm,
@@ -102,7 +104,7 @@ export const Perfil = ({
 
     const matched = q
       ? indexed.filter((r) =>
-          normText(`${r.texto || ""} ${r.carrera || ""} ${r.facultadAlumno || ""} ${r.semestre || ""} ciclo ${r.ciclo || ""}`).includes(q)
+          normText(`${r.texto || ""} ${r.curso || ""} ${r.carrera || ""} ${r.facultadAlumno || ""} ${r.semestre || ""} ciclo ${r.ciclo || ""}`).includes(q)
         )
       : indexed;
 
@@ -119,6 +121,14 @@ export const Perfil = ({
   }, [allR, revSearch, revSort]);
 
   if (!selProf) return null;
+
+  const profCourses = Array.isArray(profCoursesProp)
+    ? profCoursesProp
+    : (Array.isArray(selProf.cursos) ? selProf.cursos.filter((c) => typeof c === "string" && c.trim()) : []);
+  const effectiveCurso =
+    effectiveCursoProp !== undefined
+      ? effectiveCursoProp
+      : (form.curso && profCourses.includes(form.curso) ? form.curso : "");
 
   const facColor = FAC_COLOR[selProf.facultad] || B;
   const isSaved = savedIds.includes(selProf.id);
@@ -616,6 +626,31 @@ export const Perfil = ({
                 <span className="step-number step-number--muted">02</span>
                 <span>Tu información <span style={{ fontFamily: "var(--font-body)", fontWeight: 500, color: "var(--text-muted)", textTransform: "none" }}>(opcional)</span></span>
               </div>
+              <div style={{ marginBottom: 16 }}>
+                <label htmlFor="review-curso-select" style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>
+                  Curso llevado
+                </label>
+                <select
+                  id="review-curso-select"
+                  className="input"
+                  style={{ padding: "11px 14px", fontSize: 14, cursor: profCourses.length > 0 ? "pointer" : "not-allowed" }}
+                  value={effectiveCurso}
+                  onChange={(e) => setForm((prev) => ({ ...prev, curso: e.target.value }))}
+                  disabled={profCourses.length === 0}
+                >
+                  <option value="">No especificar / General</option>
+                  {profCourses.map((c) => (
+                    <option key={c} value={c}>
+                      {c.trim()}
+                    </option>
+                  ))}
+                </select>
+                {profCourses.length === 0 && (
+                  <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.45 }}>
+                    Este profesor aún no tiene cursos registrados. Puedes publicar tu reseña de forma general.
+                  </p>
+                )}
+              </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 16 }}>
                 <div>
                   <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>Tu facultad</label>
@@ -868,7 +903,7 @@ export const Perfil = ({
         return (
           <div key={r.id} className="card fade-in review-card" style={{ animationDelay: `${Math.min(idx, 6) * 0.04}s` }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14, flexWrap: "wrap", gap: 12 }}>
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 12, minWidth: 0, flex: "1 1 200px" }}>
                 <div
                   style={{
                     width: 40,
@@ -885,7 +920,7 @@ export const Perfil = ({
                 >
                   <GraduationCapIcon size={18} />
                 </div>
-                <div>
+                <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: 14.5, fontWeight: 700, color: "var(--text-dark)" }}>
                     Estudiante anónimo
                     {r.facultadAlumno && (
@@ -900,6 +935,12 @@ export const Perfil = ({
                       <ClockIcon size={11} />
                       <span>{formatFecha(r.createdAt)}</span>
                     </span>
+                    {typeof r.curso === "string" && r.curso.trim() && (
+                      <span className="pill review-course-badge" title={r.curso.trim()}>
+                        <BookIcon size={11} style={{ flexShrink: 0 }} />
+                        <span className="review-course-badge-text">{r.curso.trim()}</span>
+                      </span>
+                    )}
                     {r.carrera && (
                       <span className="pill" style={{ background: "var(--surface-subtle)", border: "1px solid var(--border-color)", fontSize: 11, color: "var(--text-muted)", padding: "3px 9px" }}>
                         <GraduationCapIcon size={11} />

@@ -1,5 +1,28 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model (focus: profesores/{profId}/resenas/{resenaId})
+// ===============================================================
+//
+// Collection: profesores/{profId}/resenas/{resenaId}
+// Document ID: auto-generated (or preserved during admin merge)
+// Fields:
+//   - texto: string (required, 1..500 chars)
+//   - criterios: map (required, exact keys: claridad, puntualidad, trato, examenes; each number 1..5)
+//   - facultadAlumno: string (optional, <= 120 chars)
+//   - carrera: string (optional, <= 120 chars)
+//   - ciclo: string (optional, <= 10 chars)
+//   - semestre: string (optional, <= 30 chars)
+//   - curso: string (optional; if omitted or '', general review; if non-empty, <= 120 chars and must exist in parent profesores/{profId}.cursos)
+//   - util: number (required on create: 0; incrementable by logged users on update, >= 0)
+//   - noUtil: number (required on create: 0; incrementable by logged users on update, >= 0)
+//   - createdAt: timestamp (required on create == request.time; immutable for non-admins)
+//   - Admin-only merge metadata (profNombre, profFac via fusionarProfesores): allowed only for isAdmin()
+//
+// All other collections (/profesores, /reportes, /config/carreras, /noticias, /solicitudes, /feedbacks)
+// keep their existing rules intact.
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -11,6 +34,85 @@ service cloud.firestore {
     // Función para verificar si está logueado (incluye anónimos)
     function isLogged() {
       return request.auth != null && request.auth.uid != null;
+    }
+
+    // ===============================================================
+    // Helper Functions & Domain Validators for Reseñas
+    // ===============================================================
+
+    // Valida un campo string opcional con límite máximo de longitud
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Valida un criterio numérico entre 1 y 5
+    function isValidCriterion(val) {
+      return val is number && val >= 1 && val <= 5;
+    }
+
+    // Valida el mapa de criterios exacto (4 llaves requeridas, cada una entre 1 y 5)
+    function isValidCriterios(criterios) {
+      return criterios is map
+        && criterios.keys().hasAll(['claridad', 'puntualidad', 'trato', 'examenes'])
+        && criterios.keys().hasOnly(['claridad', 'puntualidad', 'trato', 'examenes'])
+        && isValidCriterion(criterios.claridad)
+        && isValidCriterion(criterios.puntualidad)
+        && isValidCriterion(criterios.trato)
+        && isValidCriterion(criterios.examenes);
+    }
+
+    // Verifica que el profesor padre exista y contenga exactamente el curso en su lista 'cursos'
+    function profDataHasCurso(profId, curso) {
+      let profData = get(/databases/$(database)/documents/profesores/$(profId)).data;
+      return 'cursos' in profData
+        && profData.cursos is list
+        && curso in profData.cursos;
+    }
+
+    function profHasCurso(profId, curso) {
+      return exists(/databases/$(database)/documents/profesores/$(profId))
+        && profDataHasCurso(profId, curso);
+    }
+
+    // Valida el campo opcional 'curso':
+    // - Si se omite o es '', permite reseña general sin hacer get() al profesor
+    // - Si es no vacío, exige string <= 120 chars presente en profesores/{profId}.cursos
+    function isValidResenaCurso(data, profId) {
+      return !('curso' in data)
+        || (data.curso is string
+            && (data.curso == ''
+                || (data.curso.size() <= 120 && profHasCurso(profId, data.curso))));
+    }
+
+    // Validador completo para creación anónima de reseñas (sin PII/metadata extra)
+    function isValidResenaCreate(profId) {
+      let data = request.resource.data;
+      return data.keys().hasAll(['texto', 'criterios', 'util', 'noUtil', 'createdAt'])
+        && data.keys().hasOnly([
+          'texto', 'criterios', 'facultadAlumno', 'carrera', 'ciclo', 'semestre',
+          'curso', 'util', 'noUtil', 'createdAt'
+        ])
+        && data.texto is string
+        && data.texto.size() > 0
+        && data.texto.size() <= 500
+        && isValidCriterios(data.criterios)
+        && isValidOptionalString(data, 'facultadAlumno', 120)
+        && isValidOptionalString(data, 'carrera', 120)
+        && isValidOptionalString(data, 'ciclo', 10)
+        && isValidOptionalString(data, 'semestre', 30)
+        && isValidResenaCurso(data, profId)
+        && data.util == 0
+        && data.noUtil == 0
+        && data.createdAt == request.time;
+    }
+
+    // Validador para votos ('util', 'noUtil') manteniendo compatibilidad con reseñas antiguas sin 'curso'
+    function isValidResenaVoteUpdate() {
+      let data = request.resource.data;
+      let changed = data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['util', 'noUtil'])
+        && (!changed.hasAny(['util']) || (data.util is number && data.util >= 0))
+        && (!changed.hasAny(['noUtil']) || (data.noUtil is number && data.noUtil >= 0));
     }
 
     match /profesores/{profId} {
@@ -32,21 +134,8 @@ service cloud.firestore {
 
       match /resenas/{resenaId} {
         allow read: if true;
-        allow create: if isLogged() 
-                      && request.resource.data.texto is string 
-                      && request.resource.data.texto.size() <= 500
-                      && request.resource.data.criterios.claridad >= 1
-                      && request.resource.data.criterios.claridad <= 5
-                      && request.resource.data.criterios.puntualidad >= 1
-                      && request.resource.data.criterios.puntualidad <= 5
-                      && request.resource.data.criterios.trato >= 1
-                      && request.resource.data.criterios.trato <= 5
-                      && request.resource.data.criterios.examenes >= 1
-                      && request.resource.data.criterios.examenes <= 5;
-        
-        allow update: if isAdmin() 
-                      || (isLogged() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['util', 'noUtil']));
-        
+        allow create: if isAdmin() || (isLogged() && isValidResenaCreate(profId));
+        allow update: if isAdmin() || (isLogged() && isValidResenaVoteUpdate());
         allow delete: if isAdmin();
       }
     }

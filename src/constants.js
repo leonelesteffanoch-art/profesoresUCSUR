@@ -34,7 +34,7 @@ export const CRIT = ["claridad", "puntualidad", "trato", "examenes"];
 export const CRIT_LABEL = { claridad: "Claridad", puntualidad: "Puntualidad", trato: "Trato", examenes: "Exámenes" };
 export const CRIT_ICON = { claridad: "💡", puntualidad: "⏰", trato: "🤝", examenes: "📝" };
 
-export const FORM_EMPTY = { texto: "", claridad: 0, puntualidad: 0, trato: 0, examenes: 0, facultadAlumno: "", carrera: "", ciclo: "", semestre: "" };
+export const FORM_EMPTY = { texto: "", claridad: 0, puntualidad: 0, trato: 0, examenes: 0, facultadAlumno: "", carrera: "", ciclo: "", semestre: "", curso: "" };
 export const ADD_EMPTY = { nombre: "", facultad: "Ciencias de la Ingenieria", curso: "", bio: "", sede: "Villa", ...FORM_EMPTY, incluirResena: true };
 
 export const FRASES_INICIO = [

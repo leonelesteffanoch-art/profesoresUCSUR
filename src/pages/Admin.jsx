@@ -5,6 +5,7 @@ import { db, auth } from "../services/firebase.js";
 import { B, BD, OR, CRIT, SEDES, FACULTADES, FAC_COLOR, FAC_EMOJI } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
+import { BookIcon } from "../components/UI/Icons.jsx";
 import { formatFecha, avg, ratingColor, normalizeText, capitalizeName, formatCourseName, normalizeCourseKey, scoreCourseQuality, resolveCanonicalCourse, courseSimilarity, validateCourseInput } from "../utils/helpers.js";
 
 export default function Admin({
@@ -318,7 +319,7 @@ export default function Admin({
     });
 
   const filteredResenas = todasResenas
-    .filter(r => r.texto?.toLowerCase().includes(busquedaResena.toLowerCase()) || r.profNombre?.toLowerCase().includes(busquedaResena.toLowerCase()))
+    .filter(r => r.texto?.toLowerCase().includes(busquedaResena.toLowerCase()) || r.profNombre?.toLowerCase().includes(busquedaResena.toLowerCase()) || r.curso?.toLowerCase().includes(busquedaResena.toLowerCase()))
     .filter(r => facFiltroResena === "Todas" || r.profFac === facFiltroResena)
     .sort((a, b) => {
       if (ordenResena === "recientes") return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
@@ -1480,6 +1481,12 @@ export default function Admin({
                           <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6, flexWrap: "wrap" }}>
                             <span style={{ fontSize: 14.5, fontWeight: 800, color: "var(--text-dark)" }}>{r.profNombre}</span>
                             <span style={{ background: `${ratingColor(rAvg)}18`, color: ratingColor(rAvg), fontWeight: 800, fontSize: 12.5, padding: "3px 9px", borderRadius: 8 }}>★ {rAvg.toFixed(1)}</span>
+                            {typeof r.curso === "string" && r.curso.trim() && (
+                              <span className="pill review-course-badge" title={r.curso.trim()}>
+                                <BookIcon size={11} style={{ flexShrink: 0 }} />
+                                <span className="review-course-badge-text">{r.curso.trim()}</span>
+                              </span>
+                            )}
                             <span style={{ fontSize: 11.5, color: "var(--text-light)", fontWeight: 600 }}>🕐 {formatFecha(r.createdAt)}</span>
                           </div>
                           <p style={{ fontSize: 14, color: "var(--text-dark)", lineHeight: 1.6, marginBottom: 4 }}>{r.texto}</p>
