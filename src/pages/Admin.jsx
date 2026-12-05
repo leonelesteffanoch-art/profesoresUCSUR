@@ -5,14 +5,7 @@ import { db, auth } from "../services/firebase.js";
 import { B, BD, OR, CRIT, SEDES, FACULTADES, FAC_COLOR, FAC_EMOJI } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
-import { formatFecha, avg, ratingColor, normalizeText, capitalizeName, formatCourseName, normalizeCourseKey, scoreCourseQuality, similarity } from "../utils/helpers.js";
-
-// Extrae el número o número romano de un curso (si tiene) para nunca agrupar "Cálculo I" con "Cálculo II"
-const extractCourseNumber = (course) => {
-  const key = normalizeCourseKey(course);
-  const nums = key.match(/\b([1-9]|10)\b/g);
-  return nums ? nums.join("-") : "";
-};
+import { formatFecha, avg, ratingColor, normalizeText, capitalizeName, formatCourseName, normalizeCourseKey, scoreCourseQuality, resolveCanonicalCourse, courseSimilarity, validateCourseInput } from "../utils/helpers.js";
 
 export default function Admin({
   adminUser,
@@ -100,8 +93,33 @@ export default function Admin({
 
   // Catálogo Maestro de Cursos en Mantenimiento
   const [busquedaCatalogoCurso, setBusquedaCatalogoCurso] = useState("");
+  const [facFiltroCatalogo, setFacFiltroCatalogo] = useState("Todas");
+  const [ordenCatalogo, setOrdenCatalogo] = useState("az");
   const [renombrandoCurso, setRenombrandoCurso] = useState(null);
   const [nuevoNombreCurso, setNuevoNombreCurso] = useState("");
+  const [selectedCatalogCursos, setSelectedCatalogCursos] = useState([]);
+  const [batchTargetCurso, setBatchTargetCurso] = useState("");
+  const [expandedProfsCurso, setExpandedProfsCurso] = useState(null);
+
+  const [ignoredCoursePairs, setIgnoredCoursePairs] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("rmp_ignored_course_pairs") || "[]"); }
+    catch { return []; }
+  });
+
+  const ignoreCoursePair = (pairId) => {
+    setIgnoredCoursePairs(prev => {
+      const next = [...new Set([...prev, pairId])];
+      try { localStorage.setItem("rmp_ignored_course_pairs", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    showToast("👌 Sugerencia ignorada para futuras revisiones.");
+  };
+
+  const resetIgnoredCoursePairs = () => {
+    setIgnoredCoursePairs([]);
+    try { localStorage.removeItem("rmp_ignored_course_pairs"); } catch {}
+    showToast("🔄 Pares ignorados restablecidos.");
+  };
 
   const pendingReportes = reportes.filter(r => r.estado === "pendiente");
   const archivedReportes = reportes.filter(r => r.estado !== "pendiente");
@@ -111,7 +129,7 @@ export default function Admin({
   const profsWithSugerenciasCount = profesores.filter(p => p.recomendacionesFacultad && Object.keys(p.recomendacionesFacultad).length > 0).length;
 
   const allCursosAdmin = useMemo(() => {
-    return [...new Set(profesores.flatMap(p => p.cursos || []))].sort((a, b) => a.localeCompare(b));
+    return [...new Set(profesores.flatMap(p => p.cursos || []))].sort((a, b) => a.localeCompare(b, "es"));
   }, [profesores]);
 
   const conteoCursos = useMemo(() => {
@@ -124,6 +142,42 @@ export default function Admin({
     return map;
   }, [profesores]);
 
+  const courseMeta = useMemo(() => {
+    const map = {};
+    profesores.forEach(p => {
+      const pFacs = p.facultades || [p.facultad].filter(Boolean);
+      (p.cursos || []).forEach(c => {
+        if (!map[c]) map[c] = { profs: [], facs: new Set() };
+        map[c].profs.push({ id: p.id, nombre: p.nombre, facultades: pFacs });
+        pFacs.forEach(f => map[c].facs.add(f));
+      });
+    });
+    Object.values(map).forEach(entry => {
+      entry.profs.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+      entry.facs = [...entry.facs];
+    });
+    return map;
+  }, [profesores]);
+
+  const filteredCatalogoCursos = useMemo(() => {
+    const q = normalizeText(busquedaCatalogoCurso);
+    return allCursosAdmin
+      .filter(c => {
+        if (facFiltroCatalogo !== "Todas" && !(courseMeta[c]?.facs || []).includes(facFiltroCatalogo)) return false;
+        if (!q) return true;
+        return normalizeText(c).includes(q) || (courseMeta[c]?.profs || []).some(p => normalizeText(p.nombre).includes(q));
+      })
+      .sort((a, b) => {
+        if (ordenCatalogo === "profs_desc") {
+          return (conteoCursos[b] || 0) - (conteoCursos[a] || 0) || a.localeCompare(b, "es");
+        }
+        if (ordenCatalogo === "profs_asc") {
+          return (conteoCursos[a] || 0) - (conteoCursos[b] || 0) || a.localeCompare(b, "es");
+        }
+        return a.localeCompare(b, "es");
+      });
+  }, [allCursosAdmin, busquedaCatalogoCurso, facFiltroCatalogo, ordenCatalogo, courseMeta, conteoCursos]);
+
   // Diagnóstico inteligente pre-calculado para mostrar contadores en tiempo real
   const diagnostico = useMemo(() => {
     const keyMap = {};
@@ -135,7 +189,6 @@ export default function Admin({
     });
 
     const autoReemplazos = {};
-    const autoCambiosLista = [];
 
     Object.values(keyMap).forEach(variantes => {
       const candidatos = [...variantes].sort((a, b) => {
@@ -145,15 +198,36 @@ export default function Admin({
       });
       const mejorExistente = candidatos[0];
       const formateado = formatCourseName(mejorExistente);
-      const ganador = scoreCourseQuality(formateado) > scoreCourseQuality(mejorExistente) ? formateado : mejorExistente;
+      let ganador = scoreCourseQuality(formateado) > scoreCourseQuality(mejorExistente) ? formateado : mejorExistente;
+
+      const canonical = resolveCanonicalCourse(ganador, allCursosAdmin);
+      if (canonical && canonical !== ganador && (scoreCourseQuality(canonical) > scoreCourseQuality(ganador) || normalizeCourseKey(canonical) !== normalizeCourseKey(ganador))) {
+        ganador = canonical;
+      }
 
       variantes.forEach(v => {
         if (v !== ganador) {
           autoReemplazos[v] = ganador;
-          autoCambiosLista.push({ de: v, a: ganador, profes: conteoCursos[v] || 0 });
         }
       });
     });
+
+    // Resolver posibles cadenas (A -> B -> C) para garantizar un único destino final
+    Object.keys(autoReemplazos).forEach(src => {
+      let dest = autoReemplazos[src];
+      let hops = 0;
+      while (autoReemplazos[dest] && autoReemplazos[dest] !== dest && hops < 3) {
+        dest = autoReemplazos[dest];
+        hops++;
+      }
+      autoReemplazos[src] = dest;
+    });
+
+    const autoCambiosLista = Object.entries(autoReemplazos).map(([de, a]) => ({
+      de,
+      a,
+      profes: conteoCursos[de] || 0
+    }));
 
     const exactDuplicateGroups = Object.values(keyMap).filter(arr => arr.length > 1);
     const fuzzySimilarGroups = [];
@@ -162,13 +236,22 @@ export default function Admin({
       for (let j = i + 1; j < keys.length; j++) {
         const repA = keyMap[keys[i]][0];
         const repB = keyMap[keys[j]][0];
-        if (extractCourseNumber(repA) !== extractCourseNumber(repB)) continue;
-        const sim = similarity(keys[i], keys[j]);
+        const sim = courseSimilarity(repA, repB);
         if (sim >= 0.84 && sim < 1) {
-          fuzzySimilarGroups.push([...keyMap[keys[i]], ...keyMap[keys[j]]]);
+          const pairId = [keys[i], keys[j]].sort().join("|||");
+          if (!ignoredCoursePairs.includes(pairId)) {
+            fuzzySimilarGroups.push({
+              id: pairId,
+              courses: [...keyMap[keys[i]], ...keyMap[keys[j]]]
+            });
+          }
         }
       }
     }
+
+    const cursosSospechosos = allCursosAdmin
+      .map(c => ({ curso: c, check: validateCourseInput(c), profes: conteoCursos[c] || 0 }))
+      .filter(x => !x.check.valid);
 
     const profDuplicates = [];
     const normProfs = profesores.map(p => ({ ...p, normName: normalizeText(p.nombre) }));
@@ -201,19 +284,20 @@ export default function Admin({
     });
 
     const uppercaseProfs = profesores.filter(p => p.nombre && p.nombre.trim().length > 0 && p.nombre.toUpperCase() === p.nombre && /[A-Z]/.test(p.nombre));
-    const totalIssues = autoCambiosLista.length + fuzzySimilarGroups.length + profDuplicates.length + uppercaseProfs.length;
+    const totalIssues = autoCambiosLista.length + fuzzySimilarGroups.length + cursosSospechosos.length + profDuplicates.length + uppercaseProfs.length;
 
     return {
       autoReemplazos,
       autoCambiosLista,
       exactDuplicateGroups,
       fuzzySimilarGroups,
+      cursosSospechosos,
       profDuplicates,
       courseDuplicatesInProf,
       uppercaseProfs,
       totalIssues
     };
-  }, [allCursosAdmin, conteoCursos, profesores]);
+  }, [allCursosAdmin, conteoCursos, profesores, ignoredCoursePairs]);
 
   const filteredProfesores = profesores
     .filter(p => normalizeText(p.nombre).includes(normalizeText(busquedaAdmin)) || p.cursos?.some(c => normalizeText(c).includes(normalizeText(busquedaAdmin))))
@@ -509,6 +593,12 @@ export default function Admin({
                       go: () => { setActiveTab("mantenimiento"); setMaintSubTab("asistente"); }
                     },
                     {
+                      label: "Cursos sospechosos o combinados",
+                      count: diagnostico.cursosSospechosos.length,
+                      okText: "Sin cursos inválidos",
+                      go: () => { setActiveTab("mantenimiento"); setMaintSubTab("asistente"); }
+                    },
+                    {
                       label: "Profesores posiblemente duplicados",
                       count: diagnostico.profDuplicates.length,
                       okText: "Sin profesores duplicados",
@@ -576,7 +666,7 @@ export default function Admin({
             {/* Sub-navegación de Mantenimiento */}
             <div className="custom-scrollbar" style={{ display: "flex", gap: 8, overflowX: "auto", marginBottom: 22, paddingBottom: 4 }}>
               {[
-                { id: "asistente", label: `🪄 Asistente 1-Clic (${diagnostico.autoCambiosLista.length + diagnostico.fuzzySimilarGroups.length})` },
+                { id: "asistente", label: `🪄 Asistente 1-Clic (${diagnostico.autoCambiosLista.length + diagnostico.fuzzySimilarGroups.length + diagnostico.cursosSospechosos.length})` },
                 { id: "catalogo", label: `📚 Catálogo Maestro (${allCursosAdmin.length})` },
                 { id: "manual", label: "🔗 Fusión / División Manual" },
                 { id: "profes_dup", label: `👨‍🏫 Profes Duplicados (${diagnostico.profDuplicates.length + diagnostico.uppercaseProfs.length})` }
@@ -610,7 +700,7 @@ export default function Admin({
                         Auto-Unificar Variaciones y Tildes ({diagnostico.autoCambiosLista.length})
                       </h4>
                       <p style={{ color: "var(--text-muted)", fontSize: 13, marginTop: 4, lineHeight: 1.5 }}>
-                        Unifica cursos que son exactamente el mismo pero varían en tildes (`Bioquimica` → `Bioquímica`) o números (`Calculo 1` / `Calculo Ii` → `Cálculo I`). Conserva todos los profesores y sus reseñas.
+                        Unifica cursos que son exactamente el mismo pero varían en tildes (`Bioquimica` → `Bioquímica`), conectores, siglas o números (`Calculo 1` → `Cálculo I`). Conserva todos los profesores y sus reseñas.
                       </p>
                     </div>
                     <button
@@ -660,28 +750,74 @@ export default function Admin({
                   )}
                 </div>
 
+                {/* Detector de cursos sospechosos o combinados */}
+                {diagnostico.cursosSospechosos.length > 0 && (
+                  <div className="card" style={{ padding: 24, border: "1.5px solid #ef4444" }}>
+                    <h4 style={{ fontSize: 17, fontWeight: 800, color: "#ef4444", marginBottom: 6 }}>
+                      🚨 Cursos Sospechosos o Combinados ({diagnostico.cursosSospechosos.length})
+                    </h4>
+                    <p style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 16 }}>
+                      Estos registros parecen contener dos cursos juntos, separadores o cargos administrativos en vez de una asignatura.
+                    </p>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      {diagnostico.cursosSospechosos.map(item => (
+                        <div key={item.curso} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 14px", background: "var(--ghost-bg)", borderRadius: 12, border: "1px solid var(--border-color)", flexWrap: "wrap" }}>
+                          <div style={{ minWidth: 200, flex: 1 }}>
+                            <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-dark)" }}>
+                              📚 {item.curso} <span style={{ fontSize: 12, color: "var(--text-light)", fontWeight: 600 }}>({item.profes} profe{item.profes === 1 ? "" : "s"})</span>
+                            </div>
+                            <div style={{ fontSize: 12, color: "#ef4444", fontWeight: 600, marginTop: 3 }}>{item.check.error}</div>
+                          </div>
+                          <div style={{ display: "flex", gap: 8 }}>
+                            <button className="btn btn-ghost" style={{ padding: "6px 12px", fontSize: 12 }} onClick={() => { setDividirCursoSel(item.curso); setMaintSubTab("manual"); }}>
+                              ✂️ Dividir
+                            </button>
+                            <button className="btn btn-red" style={{ padding: "6px 12px", fontSize: 12 }} onClick={() => eliminarCursoGlobal(item.curso)}>
+                              🗑️ Eliminar
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Grupos de cursos parecidos o con typos */}
                 <div className="card" style={{ padding: 24 }}>
-                  <h4 style={{ fontSize: 17, fontWeight: 800, color: "var(--text-dark)", marginBottom: 6 }}>
-                    🔍 Cursos Duplicados o Muy Similares ({diagnostico.exactDuplicateGroups.length + diagnostico.fuzzySimilarGroups.length})
-                  </h4>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 6 }}>
+                    <h4 style={{ fontSize: 17, fontWeight: 800, color: "var(--text-dark)" }}>
+                      🔍 Cursos Duplicados o Muy Similares ({diagnostico.exactDuplicateGroups.length + diagnostico.fuzzySimilarGroups.length})
+                    </h4>
+                    {ignoredCoursePairs.length > 0 && (
+                      <button className="btn btn-ghost" style={{ padding: "5px 10px", fontSize: 11.5 }} onClick={resetIgnoredCoursePairs}>
+                        🔄 Ver ignorados ({ignoredCoursePairs.length})
+                      </button>
+                    )}
+                  </div>
                   <p style={{ color: "var(--text-light)", fontSize: 13, marginBottom: 18 }}>
-                    Toca <b>"✅ Dejar este"</b> en el nombre que prefieras y todas las demás variantes del grupo se fusionarán hacia él automáticamente.
+                    Toca <b>"✅ Dejar este"</b> en el nombre que prefieras para fusionar el grupo, o ignora el par si son cursos distintos.
                   </p>
 
                   {diagnostico.exactDuplicateGroups.length === 0 && diagnostico.fuzzySimilarGroups.length === 0 ? (
-                    <div style={{ padding: 16, background: "var(--ghost-bg)", borderRadius: 12, fontSize: 13, color: "var(--text-muted)" }}>
-                      No se detectaron grupos de cursos duplicados ni posibles errores de tipeo.
+                    <div style={{ padding: 16, background: "var(--ghost-bg)", borderRadius: 12, fontSize: 13, color: "#10b981", fontWeight: 700 }}>
+                      ✨ No se detectaron grupos de cursos duplicados ni posibles errores de tipeo.
                     </div>
                   ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                       {[
-                        ...diagnostico.exactDuplicateGroups.map(g => ({ group: g, tipo: "exacto" })),
-                        ...diagnostico.fuzzySimilarGroups.map(g => ({ group: g, tipo: "similar" }))
-                      ].map(({ group, tipo }, i) => (
-                        <div key={i} style={{ padding: 16, border: "1px solid var(--border-color)", borderRadius: 14, background: "var(--ghost-bg)" }}>
-                          <div style={{ fontSize: 11.5, color: tipo === "exacto" ? "#ef4444" : OR, marginBottom: 10, fontWeight: 800, textTransform: "uppercase" }}>
-                            {tipo === "exacto" ? "⚡ Mismo curso con distinta escritura:" : "🤔 Cursos muy parecidos (posible typo):"}
+                        ...diagnostico.exactDuplicateGroups.map(g => ({ id: null, group: g, tipo: "exacto" })),
+                        ...diagnostico.fuzzySimilarGroups.map(g => ({ id: g.id, group: g.courses, tipo: "similar" }))
+                      ].map(({ id, group, tipo }, i) => (
+                        <div key={id || i} style={{ padding: 16, border: "1px solid var(--border-color)", borderRadius: 14, background: "var(--ghost-bg)" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+                            <div style={{ fontSize: 11.5, color: tipo === "exacto" ? "#ef4444" : OR, fontWeight: 800, textTransform: "uppercase" }}>
+                              {tipo === "exacto" ? "⚡ Mismo curso con distinta escritura:" : "🤔 Cursos muy parecidos (posible typo):"}
+                            </div>
+                            {tipo === "similar" && id && (
+                              <button className="btn btn-ghost" style={{ padding: "4px 10px", fontSize: 11 }} onClick={() => ignoreCoursePair(id)}>
+                                ✕ No son el mismo (Ignorar)
+                              </button>
+                            )}
                           </div>
                           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                             {group.map((c, j) => (
@@ -713,27 +849,124 @@ export default function Admin({
             {/* SUB-TAB B: CATÁLOGO MAESTRO */}
             {maintSubTab === "catalogo" && (
               <div className="card fade-in" style={{ padding: 24 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
                   <div>
-                    <h4 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)" }}>📚 Catálogo Maestro de Cursos ({allCursosAdmin.length})</h4>
+                    <h4 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)" }}>
+                      📚 Catálogo Maestro de Cursos ({filteredCatalogoCursos.length}{filteredCatalogoCursos.length !== allCursosAdmin.length ? ` de ${allCursosAdmin.length}` : ""})
+                    </h4>
                     <p style={{ color: "var(--text-light)", fontSize: 13, marginTop: 2 }}>
-                      Renombra cualquier curso (si lo renombras al nombre de otro existente, ambos se fusionan automáticamente) o elimínalo.
+                      Filtra por facultad, inspecciona qué docentes dictan cada curso, renombra o selecciona varios para fusionarlos en bloque.
                     </p>
                   </div>
-                  <input
-                    className="input"
-                    placeholder="🔍 Buscar curso en el catálogo..."
-                    value={busquedaCatalogoCurso}
-                    onChange={e => setBusquedaCatalogoCurso(e.target.value)}
-                    style={{ maxWidth: 280, padding: "10px 14px", fontSize: 13.5 }}
-                  />
                 </div>
 
-                <div className="custom-scrollbar" style={{ maxHeight: 480, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8, paddingRight: 4 }}>
-                  {allCursosAdmin
-                    .filter(c => normalizeText(c).includes(normalizeText(busquedaCatalogoCurso)))
-                    .map(c => (
-                      <div key={c} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "11px 14px", background: "var(--ghost-bg)", borderRadius: 12, flexWrap: "wrap" }}>
+                {/* Filtros y Ordenamiento del Catálogo */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginBottom: 16 }}>
+                  <input
+                    className="input"
+                    placeholder="🔍 Buscar curso o profesor..."
+                    value={busquedaCatalogoCurso}
+                    onChange={e => setBusquedaCatalogoCurso(e.target.value)}
+                    style={{ padding: "10px 14px", fontSize: 13 }}
+                  />
+                  <select className="input" value={facFiltroCatalogo} onChange={e => setFacFiltroCatalogo(e.target.value)} style={{ padding: "10px 14px", fontSize: 13, cursor: "pointer" }}>
+                    <option value="Todas">🏫 Todas las facultades</option>
+                    {FACULTADES.filter(f => f !== "Todas").map(f => <option key={f} value={f}>{f}</option>)}
+                  </select>
+                  <select className="input" value={ordenCatalogo} onChange={e => setOrdenCatalogo(e.target.value)} style={{ padding: "10px 14px", fontSize: 13, cursor: "pointer" }}>
+                    <option value="az">🔤 Alfabético (A - Z)</option>
+                    <option value="profs_desc">👥 Más profesores primero</option>
+                    <option value="profs_asc">👤 Menos profesores primero</option>
+                  </select>
+                </div>
+
+                {/* Barra de Unificación en Lote */}
+                {selectedCatalogCursos.length > 0 && (
+                  <div className="fade-in" style={{ marginBottom: 16, padding: 16, borderRadius: 14, background: "var(--light-blue)", border: `1.5px solid ${B}` }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: selectedCatalogCursos.length >= 2 ? 12 : 0 }}>
+                      <span style={{ fontSize: 13.5, fontWeight: 800, color: BD }}>
+                        ☑️ {selectedCatalogCursos.length} curso{selectedCatalogCursos.length === 1 ? "" : "s"} seleccionado{selectedCatalogCursos.length === 1 ? "" : "s"}
+                        {selectedCatalogCursos.length === 1 && <span style={{ fontWeight: 600, fontSize: 12 }}> — marca al menos 1 curso más para fusionarlos</span>}
+                      </span>
+                      <button className="btn btn-ghost" style={{ padding: "5px 11px", fontSize: 12 }} onClick={() => { setSelectedCatalogCursos([]); setBatchTargetCurso(""); }}>
+                        Limpiar selección
+                      </button>
+                    </div>
+
+                    {selectedCatalogCursos.length >= 2 && (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-dark)" }}>Elige el nombre definitivo que conservarán todos:</div>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          {selectedCatalogCursos.map(sc => (
+                            <button
+                              key={sc}
+                              type="button"
+                              onClick={() => setBatchTargetCurso(sc)}
+                              className="pill"
+                              style={{
+                                cursor: "pointer",
+                                padding: "5px 11px",
+                                fontSize: 12,
+                                fontWeight: 700,
+                                border: `1.5px solid ${B}`,
+                                background: batchTargetCurso === sc ? B : "var(--card-bg)",
+                                color: batchTargetCurso === sc ? "#fff" : "var(--text-dark)"
+                              }}
+                            >
+                              {batchTargetCurso === sc ? "✅ " : ""}{sc} ({conteoCursos[sc] || 0})
+                            </button>
+                          ))}
+                        </div>
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                          <input
+                            className="input"
+                            value={batchTargetCurso}
+                            onChange={e => setBatchTargetCurso(e.target.value)}
+                            placeholder="O escribe un nombre definitivo..."
+                            style={{ flex: 1, minWidth: 200, padding: "9px 12px", fontSize: 13 }}
+                          />
+                          <button
+                            className="btn btn-blue"
+                            disabled={!batchTargetCurso.trim()}
+                            style={{ padding: "9px 18px", fontSize: 13 }}
+                            onClick={async () => {
+                              const target = batchTargetCurso.trim();
+                              if (!target) return;
+                              const map = {};
+                              selectedCatalogCursos.forEach(c => {
+                                if (c !== target) map[c] = target;
+                              });
+                              const ok = await autoUnificarCursosGlobal(
+                                map,
+                                `¿Unificar ${selectedCatalogCursos.length} cursos seleccionados hacia "${target}"?`
+                              );
+                              if (ok) {
+                                setSelectedCatalogCursos([]);
+                                setBatchTargetCurso("");
+                              }
+                            }}
+                          >
+                            🔗 Unificar {selectedCatalogCursos.length} cursos
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="custom-scrollbar" style={{ maxHeight: 540, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8, paddingRight: 4 }}>
+                  {filteredCatalogoCursos.length === 0 ? (
+                    <div style={{ padding: "32px 16px", textAlign: "center", color: "var(--text-light)", fontSize: 13.5, fontWeight: 600 }}>
+                      No se encontraron cursos con esos filtros.
+                    </div>
+                  ) : filteredCatalogoCursos.map(c => {
+                    const isChecked = selectedCatalogCursos.includes(c);
+                    const meta = courseMeta[c] || { profs: [], facs: [] };
+                    const isExpanded = expandedProfsCurso === c;
+                    const visibleProfs = isExpanded ? meta.profs : meta.profs.slice(0, 4);
+
+                    return (
+                      <div key={c} style={{ display: "flex", flexDirection: "column", gap: 8, padding: "12px 14px", background: isChecked ? "var(--light-blue)" : "var(--ghost-bg)", borderRadius: 12, border: isChecked ? `1px solid ${B}` : "1px solid transparent" }}>
                         {renombrandoCurso === c ? (
                           <div style={{ display: "flex", gap: 8, flex: 1, alignItems: "center", flexWrap: "wrap" }}>
                             <input
@@ -758,27 +991,89 @@ export default function Admin({
                           </div>
                         ) : (
                           <>
-                            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                              <span style={{ fontWeight: 700, fontSize: 14, color: "var(--text-dark)" }}>📚 {c}</span>
-                              <span style={{ fontSize: 11.5, background: "var(--card-bg)", padding: "2px 9px", borderRadius: 999, color: "var(--text-light)", fontWeight: 700, border: "1px solid var(--border-color)" }}>
-                                {conteoCursos[c] || 0} profe{(conteoCursos[c] || 0) === 1 ? "" : "s"}
-                              </span>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", minWidth: 0, flex: 1 }}>
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={() => {
+                                    setSelectedCatalogCursos(prev => {
+                                      const next = prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c];
+                                      if (next.length === 0) setBatchTargetCurso("");
+                                      else if (!batchTargetCurso || !next.includes(batchTargetCurso)) {
+                                        const best = [...next].sort((a, b) => (scoreCourseQuality(b) - scoreCourseQuality(a)) || ((conteoCursos[b] || 0) - (conteoCursos[a] || 0)))[0];
+                                        setBatchTargetCurso(best);
+                                      }
+                                      return next;
+                                    });
+                                  }}
+                                  style={{ width: 16, height: 16, cursor: "pointer", accentColor: B, flexShrink: 0 }}
+                                  title="Seleccionar para unificar en lote"
+                                />
+                                <span style={{ fontWeight: 700, fontSize: 14, color: "var(--text-dark)" }}>📚 {c}</span>
+                                <span style={{ fontSize: 11.5, background: "var(--card-bg)", padding: "2px 9px", borderRadius: 999, color: "var(--text-light)", fontWeight: 700, border: "1px solid var(--border-color)" }}>
+                                  {conteoCursos[c] || 0} profe{(conteoCursos[c] || 0) === 1 ? "" : "s"}
+                                </span>
+                              </div>
+                              <div style={{ display: "flex", gap: 6 }}>
+                                <button className="btn btn-ghost" style={{ padding: "6px 11px", fontSize: 12 }} onClick={() => { setRenombrandoCurso(c); setNuevoNombreCurso(c); }}>
+                                  ✏️ Renombrar
+                                </button>
+                                <button className="btn btn-ghost" style={{ padding: "6px 11px", fontSize: 12 }} onClick={() => { setDividirCursoSel(c); setMaintSubTab("manual"); }}>
+                                  ✂️ Dividir
+                                </button>
+                                <button className="btn btn-red" style={{ padding: "6px 11px", fontSize: 12 }} onClick={() => eliminarCursoGlobal(c)} title="Eliminar de todos los profesores">
+                                  🗑️
+                                </button>
+                              </div>
                             </div>
-                            <div style={{ display: "flex", gap: 6 }}>
-                              <button className="btn btn-ghost" style={{ padding: "6px 11px", fontSize: 12 }} onClick={() => { setRenombrandoCurso(c); setNuevoNombreCurso(c); }}>
-                                ✏️ Renombrar
-                              </button>
-                              <button className="btn btn-ghost" style={{ padding: "6px 11px", fontSize: 12 }} onClick={() => { setDividirCursoSel(c); setMaintSubTab("manual"); }}>
-                                ✂️ Dividir
-                              </button>
-                              <button className="btn btn-red" style={{ padding: "6px 11px", fontSize: 12 }} onClick={() => eliminarCursoGlobal(c)} title="Eliminar de todos los profesores">
-                                🗑️
-                              </button>
-                            </div>
+
+                            {meta.profs.length > 0 && (
+                              <div style={{ display: "flex", gap: 5, flexWrap: "wrap", paddingLeft: 26 }}>
+                                {visibleProfs.map(p => (
+                                  <button
+                                    key={p.id}
+                                    type="button"
+                                    onClick={() => { setActiveTab("profesores"); setBusquedaAdmin(p.nombre); }}
+                                    style={{
+                                      background: "var(--card-bg)",
+                                      border: "1px solid var(--border-color)",
+                                      borderRadius: 999,
+                                      padding: "2px 9px",
+                                      fontSize: 11,
+                                      fontWeight: 600,
+                                      color: "var(--text-muted)",
+                                      cursor: "pointer"
+                                    }}
+                                    title="Ver en directorio de profesores"
+                                  >
+                                    👤 {p.nombre}
+                                  </button>
+                                ))}
+                                {meta.profs.length > 4 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedProfsCurso(isExpanded ? null : c)}
+                                    style={{
+                                      background: "transparent",
+                                      border: "none",
+                                      fontSize: 11,
+                                      fontWeight: 800,
+                                      color: B,
+                                      cursor: "pointer",
+                                      padding: "2px 6px"
+                                    }}
+                                  >
+                                    {isExpanded ? "Ver menos" : `+${meta.profs.length - 4} más`}
+                                  </button>
+                                )}
+                              </div>
+                            )}
                           </>
                         )}
                       </div>
-                    ))}
+                    );
+                  })}
                 </div>
               </div>
             )}

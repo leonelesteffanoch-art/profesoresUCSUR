@@ -2,7 +2,77 @@ import { Link } from "react-router-dom";
 import { FACULTADES, FAC_COLOR, FAC_BG, B, BD, BL, OR, CRIT, CRIT_LABEL, CRIT_ICON, FACULTADES_FORM, SEMESTRES, SEDES } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { Stars } from "../components/UI/Stars.jsx";
-import { similarity, ratingColor, ratingLabel, normalizeText, resolveCanonicalCourse, capitalizeName } from "../utils/helpers.js";
+import { similarity, courseSimilarity, validateCourseInput, ratingColor, ratingLabel, normalizeText, resolveCanonicalCourse, capitalizeName } from "../utils/helpers.js";
+
+const CourseAssistFeedback = ({ value, onSelect, cursosGlobal, activeColor = B }) => {
+  const trimmed = value.trim();
+  const validation = trimmed ? validateCourseInput(trimmed) : { valid: true };
+  const canonical = trimmed && validation.valid ? resolveCanonicalCourse(trimmed, cursosGlobal) : "";
+  const similarCourses = trimmed.length >= 3
+    ? cursosGlobal
+        .filter(c => c !== trimmed && c !== canonical && (courseSimilarity(trimmed, c) >= 0.78 || (canonical && courseSimilarity(canonical, c) >= 0.78)))
+        .slice(0, 6)
+    : [];
+  const cursosExistentes = trimmed
+    ? cursosGlobal.filter(c => normalizeText(c).includes(normalizeText(trimmed))).slice(0, 18)
+    : cursosGlobal.slice(0, 18);
+
+  return (
+    <>
+      {!validation.valid && (
+        <div style={{ marginTop: 8, padding: "9px 12px", borderRadius: 10, background: "var(--danger-bg)", border: "1.5px solid var(--danger-border)", color: "var(--danger-text)", fontSize: 12.5, fontWeight: 700 }}>
+          {validation.error}
+        </div>
+      )}
+      {validation.valid && canonical && canonical !== trimmed && (
+        <div style={{ marginTop: 6, fontSize: 12, color: "var(--primary-blue)", fontWeight: 700, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span>✨ Se guardará estandarizado como:</span>
+          <span style={{ background: "var(--light-blue)", padding: "2px 8px", borderRadius: 8 }}>{canonical}</span>
+        </div>
+      )}
+      {similarCourses.length > 0 && (
+        <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, background: "var(--surface-subtle)", border: `1.5px solid ${OR}` }}>
+          <div style={{ fontSize: 11.5, color: OR, marginBottom: 6, fontWeight: 800 }}>
+            💡 Cursos muy parecidos que ya existen (toca para elegir):
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {similarCourses.map(c => (
+              <button key={c} type="button" onClick={() => onSelect(c)}
+                style={{ background: "var(--card-bg)", color: "var(--text-dark)", border: `1px solid ${OR}`, padding: "5px 11px", borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                📚 {c}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {cursosExistentes.length > 0 && (
+        <div style={{ marginTop: 10 }}>
+          <div style={{ fontSize: 11, color: "var(--text-light)", marginBottom: 7, fontWeight: 800, letterSpacing: 0.4 }}>
+            📚 CURSOS EXISTENTES (TOCA UNO PARA ELEGIRLO):
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", maxHeight: 115, overflowY: "auto", paddingRight: 4 }} className="custom-scrollbar">
+            {cursosExistentes.map(c => (
+              <span key={c} onClick={() => onSelect(c)}
+                style={{
+                  background: trimmed === c ? activeColor : "var(--ghost-bg)",
+                  color: trimmed === c ? "#fff" : "var(--text-dark)",
+                  border: "1px solid var(--border-color)",
+                  padding: "5px 12px",
+                  borderRadius: 20,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  transition: "all .15s"
+                }}>
+                {c}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
 
 export const Agregar = ({
   profesores,
@@ -28,11 +98,7 @@ export const Agregar = ({
   const exactOrHighDuplicate = sugerencias.find(x => x.sim >= 0.85)?.prof || null;
 
   const cursosGlobal = [...new Set(profesores.flatMap(p => p.cursos || []))].sort((a, b) => a.localeCompare(b));
-  const cursosExistentes = addProf.curso.trim() 
-    ? cursosGlobal.filter(c => normalizeText(c).includes(normalizeText(addProf.curso))).slice(0, 18)
-    : cursosGlobal.slice(0, 18);
   const canonicalPreviewNuevo = addProf.curso.trim() ? resolveCanonicalCourse(addProf.curso, cursosGlobal) : "";
-  const canonicalPreviewExistente = addCurso.trim() ? resolveCanonicalCourse(addCurso, cursosGlobal) : "";
   const carrerasForm = addProf.facultadAlumno ? (carreras[addProf.facultadAlumno] || []) : [...new Set(Object.values(carreras || {}).flat())].sort();
 
   return (
@@ -261,37 +327,12 @@ export const Agregar = ({
                 Curso que enseña <span style={{ color: OR }}>*</span>
               </label>
               <input className="input" value={addProf.curso} onChange={e => setAddProf(p => ({ ...p, curso: e.target.value }))} placeholder="Ej. Cálculo I, Biología Celular..." autoComplete="off" />
-              {canonicalPreviewNuevo && canonicalPreviewNuevo !== addProf.curso.trim() && (
-                <div style={{ marginTop: 6, fontSize: 12, color: "var(--primary-blue)", fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
-                  <span>✨ Se guardará estandarizado como:</span>
-                  <span style={{ background: "var(--light-blue)", padding: "2px 8px", borderRadius: 8 }}>{canonicalPreviewNuevo}</span>
-                </div>
-              )}
-              {cursosExistentes.length > 0 && (
-                <div style={{ marginTop: 10 }}>
-                  <div style={{ fontSize: 11, color: "var(--text-light)", marginBottom: 7, fontWeight: 800, letterSpacing: 0.4 }}>
-                    📚 CURSOS EXISTENTES (TOCA UNO PARA ELEGIRLO):
-                  </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", maxHeight: 115, overflowY: "auto", paddingRight: 4 }} className="custom-scrollbar">
-                    {cursosExistentes.map(c => (
-                      <span key={c} onClick={() => setAddProf(p => ({ ...p, curso: c }))}
-                        style={{ 
-                          background: addProf.curso === c ? (FAC_COLOR[addProf.facultad] || B) : "var(--ghost-bg)", 
-                          color: addProf.curso === c ? "#fff" : "var(--text-dark)", 
-                          border: "1px solid var(--border-color)",
-                          padding: "5px 12px", 
-                          borderRadius: 20, 
-                          fontSize: 12, 
-                          fontWeight: 700, 
-                          cursor: "pointer", 
-                          transition: "all .15s" 
-                        }}>
-                        {c}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <CourseAssistFeedback
+                value={addProf.curso}
+                onSelect={c => setAddProf(p => ({ ...p, curso: c }))}
+                cursosGlobal={cursosGlobal}
+                activeColor={FAC_COLOR[addProf.facultad] || B}
+              />
             </div>
 
             {addProf.nombre && (
@@ -455,12 +496,12 @@ export const Agregar = ({
                 <datalist id="cursosGlobalList">
                   {cursosGlobal.map(c => <option key={c} value={c} />)}
                 </datalist>
-                {canonicalPreviewExistente && canonicalPreviewExistente !== addCurso.trim() && (
-                  <div style={{ marginTop: 6, fontSize: 12, color: "var(--primary-blue)", fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
-                    <span>✨ Se guardará estandarizado como:</span>
-                    <span style={{ background: "var(--light-blue)", padding: "2px 8px", borderRadius: 8 }}>{canonicalPreviewExistente}</span>
-                  </div>
-                )}
+                <CourseAssistFeedback
+                  value={addCurso}
+                  onSelect={c => setAddCurso(c)}
+                  cursosGlobal={cursosGlobal}
+                  activeColor={FAC_COLOR[addProfSel.facultad] || B}
+                />
 
                 <label style={{ fontSize: 13, fontWeight: 800, color: "var(--text-dark)", display: "block", marginBottom: 8, marginTop: 18 }}>
                   Añadir Nuevas Sedes <span style={{ fontWeight: 500, color: "var(--text-light)" }}>(Opcional)</span>

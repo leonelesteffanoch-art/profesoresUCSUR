@@ -4,7 +4,7 @@ import { collection, addDoc, doc, updateDoc, deleteDoc, getDocs, onSnapshot, que
 import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import { db, auth, COL_RESENAS } from "./services/firebase.js";
 import { FORM_EMPTY, ADD_EMPTY, FRASES_INICIO, CRIT } from "./constants.js";
-import { calcRating, similarity, capitalizeName, normalizeText, formatCourseName, normalizeCourseKey, resolveCanonicalCourse } from "./utils/helpers.js";
+import { calcRating, similarity, capitalizeName, normalizeText, formatCourseName, normalizeCourseKey, resolveCanonicalCourse, validateCourseInput } from "./utils/helpers.js";
 
 import "./index.css";
 import { Header } from "./components/Header.jsx";
@@ -393,11 +393,8 @@ export default function App() {
 
   const submitAddProf = async () => {
     if (!addProf.nombre.trim()) { showToast("⚠️ Escribe el nombre del profesor."); return; }
-    if (!addProf.curso.trim()) { showToast("⚠️ Escribe al menos un curso."); return; }
-    if (addProf.curso.includes(",")) {
-      showToast("⚠️ Por favor ingresa UN solo curso a la vez (no uses comas para separar).");
-      return;
-    }
+    const courseCheck = validateCourseInput(addProf.curso);
+    if (!courseCheck.valid) { showToast(courseCheck.error); return; }
     if (addProf.incluirResena && (CRIT.some(c => addProf[c] === 0) || !addProf.texto.trim())) {
       showToast("⚠️ Completa todos los criterios y escribe un comentario de reseña.");
       return;
@@ -457,11 +454,8 @@ export default function App() {
 
   const submitAgregarCurso = async (nuevaSede, nuevaFac) => {
     if (!addProfSel) return;
-    if (!addCurso.trim()) { showToast("⚠️ Escribe el nombre del curso."); return; }
-    if (addCurso.includes(",")) {
-      showToast("⚠️ Por favor ingresa UN solo curso a la vez (no uses comas para separar).");
-      return;
-    }
+    const courseCheck = validateCourseInput(addCurso);
+    if (!courseCheck.valid) { showToast(courseCheck.error); return; }
 
     const allGlobal = [...new Set(profesores.flatMap(p => p.cursos || []))];
     const newCurso = resolveCanonicalCourse(addCurso, allGlobal);
@@ -568,7 +562,8 @@ export default function App() {
   };
 
   const adminAgregarCurso = async (prof) => {
-    if (!editCursoVal.trim()) { showToast("⚠️ Escribe el nombre del curso."); return; }
+    const courseCheck = validateCourseInput(editCursoVal);
+    if (!courseCheck.valid) { showToast(courseCheck.error); return; }
 
     const allGlobal = [...new Set(profesores.flatMap(p => p.cursos || []))];
     const newCurso = resolveCanonicalCourse(editCursoVal, allGlobal);
