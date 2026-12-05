@@ -1,8 +1,8 @@
 import { useState, useMemo, useRef } from "react";
 import { Helmet } from "react-helmet-async";
 import { B, OR, SEDES } from "../constants.js";
-import { BallotIcon, FlameIcon, PlusIcon, BookIcon, PinIcon, ClockIcon, ShareIcon, CheckIcon, CloseIcon, UsersIcon } from "../components/UI/Icons.jsx";
-import { normalizeText, formatFecha, resolveCanonicalCourse } from "../utils/helpers.js";
+import { BallotIcon, FlameIcon, PlusIcon, BookIcon, PinIcon, ClockIcon, ShareIcon, CheckIcon, CloseIcon, UsersIcon, SearchIcon } from "../components/UI/Icons.jsx";
+import { normalizeText, formatFechaCorta, resolveCanonicalCourse } from "../utils/helpers.js";
 
 export const Solicitudes = ({
   profesores,
@@ -182,24 +182,39 @@ export const Solicitudes = ({
         </div>
 
         <div style={{ position: "relative" }}>
-          <input
-            className="input"
-            aria-label="Nombre del curso a solicitar"
-            placeholder="Escribe el nombre del curso (ej: Cálculo II, Bioquímica...)"
-            value={cursoSeleccionado || busqueda}
-            readOnly={!!cursoSeleccionado}
-            onChange={(e) => {
-              setBusqueda(e.target.value);
-              setCursoSeleccionado("");
-            }}
-            style={{
-              fontSize: 14.5,
-              padding: "13px 15px",
-              borderColor: cursoSeleccionado ? "var(--primary-blue)" : "var(--input-border)",
-              background: cursoSeleccionado ? "var(--light-blue)" : "var(--input-bg)",
-              fontWeight: cursoSeleccionado ? 700 : 500
-            }}
-          />
+          <label htmlFor="solicitud-curso-input" style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, fontWeight: 700, color: "var(--text-light)", textTransform: "uppercase", letterSpacing: 0.5, display: "block", marginBottom: 6 }}>
+            Nombre del curso
+          </label>
+          <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+            <input
+              id="solicitud-curso-input"
+              className="input"
+              placeholder="Ej. Cálculo II, Bioquímica..."
+              value={cursoSeleccionado || busqueda}
+              readOnly={!!cursoSeleccionado}
+              onChange={(e) => {
+                setBusqueda(e.target.value);
+                setCursoSeleccionado("");
+              }}
+              style={{
+                fontSize: 14.5,
+                padding: "13px 38px 13px 15px",
+                borderColor: cursoSeleccionado ? "var(--primary-blue)" : "var(--input-border)",
+                background: cursoSeleccionado ? "var(--light-blue)" : "var(--input-bg)",
+                fontWeight: cursoSeleccionado ? 700 : 500
+              }}
+            />
+            {!cursoSeleccionado && busqueda && (
+              <button
+                type="button"
+                aria-label="Limpiar curso"
+                onClick={() => setBusqueda("")}
+                style={{ position: "absolute", right: 10, width: 24, height: 24, borderRadius: "50%", border: "none", background: "var(--ghost-bg)", color: "var(--text-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+              >
+                <CloseIcon size={12} />
+              </button>
+            )}
+          </div>
 
           {!cursoSeleccionado && busqueda.trim().length >= 2 && (
             <div
@@ -436,16 +451,35 @@ export const Solicitudes = ({
         </div>
 
         <div className="solicitudes-controls">
-          <input
-            className="input solicitudes-search"
-            placeholder="🔍 Filtrar curso solicitado..."
-            value={filtroTextoActivas}
-            onChange={(e) => setFiltroTextoActivas(e.target.value)}
-          />
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+          <div style={{ position: "relative", display: "flex", alignItems: "center", width: "100%", maxWidth: 380 }}>
+            <span style={{ position: "absolute", left: 13, color: "var(--text-light)", pointerEvents: "none", display: "flex", alignItems: "center" }}>
+              <SearchIcon size={15} />
+            </span>
+            <input
+              className="input solicitudes-search"
+              aria-label="Filtrar curso solicitado"
+              placeholder="Filtrar curso solicitado..."
+              value={filtroTextoActivas}
+              onChange={(e) => setFiltroTextoActivas(e.target.value)}
+              style={{ paddingLeft: 38, paddingRight: filtroTextoActivas ? 34 : 14 }}
+            />
+            {filtroTextoActivas && (
+              <button
+                type="button"
+                aria-label="Limpiar filtro"
+                onClick={() => setFiltroTextoActivas("")}
+                style={{ position: "absolute", right: 9, width: 22, height: 22, borderRadius: "50%", border: "none", background: "var(--ghost-bg)", color: "var(--text-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+              >
+                <CloseIcon size={11} />
+              </button>
+            )}
+          </div>
+          <div className="sede-filter-strip">
             {["Todas", ...SEDES].map((s) => (
               <button
                 key={s}
+                type="button"
+                aria-pressed={filtroSedeVista === s}
                 onClick={() => setFiltroSedeVista(s)}
                 className="tab"
                 style={{
@@ -453,8 +487,8 @@ export const Solicitudes = ({
                   color: filtroSedeVista === s ? "#fff" : "var(--text-medium)",
                   border: `1px solid ${filtroSedeVista === s ? "var(--primary-blue)" : "var(--border-color)"}`,
                   whiteSpace: "nowrap",
-                  padding: "7px 13px",
-                  fontSize: 12
+                  padding: "8px 14px",
+                  fontSize: 12.5
                 }}
               >
                 {s}
@@ -471,15 +505,25 @@ export const Solicitudes = ({
             const metaVotos = 15;
             const progress = Math.min((sol.votos / metaVotos) * 100, 100);
             const esAltaDemanda = sol.votos >= 10;
+            const estaVotando = votandoId === sol.id;
 
             return (
               <div
                 key={sol.id}
                 className="card card-pad fade-in solicitud-card"
                 style={{
-                  borderLeft: esAltaDemanda ? `4px solid ${OR}` : `4px solid ${B}`
+                  position: "relative",
+                  overflow: "hidden"
                 }}
               >
+                <div
+                  className="prof-card-accent-bar"
+                  style={{
+                    background: esAltaDemanda
+                      ? `linear-gradient(90deg, ${OR}, #ef4444)`
+                      : `linear-gradient(90deg, ${B}, #38bdf8)`
+                  }}
+                />
                 <div style={{ flex: "1 1 250px", minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 9, flexWrap: "wrap" }}>
                     <span className="pill" style={{ background: "var(--light-blue)", color: "var(--blue-text)", textTransform: "uppercase", fontSize: 11 }}>
@@ -494,7 +538,7 @@ export const Solicitudes = ({
                     )}
                     <span style={{ fontSize: 12, color: "var(--text-light)", fontWeight: 500, display: "inline-flex", alignItems: "center", gap: 4 }}>
                       <ClockIcon size={12} />
-                      <span>Último apoyo: {formatFecha(sol.ultimoVoto || sol.createdAt)}</span>
+                      <span>{formatFechaCorta(sol.ultimoVoto || sol.createdAt)}</span>
                     </span>
                   </div>
 
@@ -533,44 +577,7 @@ export const Solicitudes = ({
                     <span>Compartir</span>
                   </button>
 
-                  {votandoId === sol.id ? (
-                    <div
-                      className="fade-in"
-                      style={{
-                        background: "var(--surface-subtle)",
-                        padding: 14,
-                        borderRadius: 14,
-                        border: "1.5px solid var(--primary-blue)",
-                        width: "min(100%, 270px)",
-                        flex: "1 1 240px"
-                      }}
-                    >
-                      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8, color: "var(--blue-text)" }}>Opcional: Deja tu contacto</div>
-                      <input
-                        className="input"
-                        placeholder="Tu nombre (opcional)"
-                        value={votoNombre}
-                        onChange={(e) => setVotoNombre(e.target.value)}
-                        style={{ padding: "8px 12px", fontSize: 12.5, marginBottom: 7 }}
-                      />
-                      <input
-                        className="input"
-                        placeholder="WhatsApp o correo (opcional)"
-                        value={votoCorreo}
-                        onChange={(e) => setVotoCorreo(e.target.value)}
-                        style={{ padding: "8px 12px", fontSize: 12.5, marginBottom: 9 }}
-                      />
-                      <div style={{ display: "flex", gap: 7 }}>
-                        <button type="button" className="btn btn-ghost" style={{ flex: 1, padding: "8px", fontSize: 12.5 }} onClick={() => setVotandoId(null)}>
-                          Cancelar
-                        </button>
-                        <button type="button" className="btn btn-blue" style={{ flex: 1, padding: "8px", fontSize: 12.5 }} onClick={() => handleVotar(sol.id)}>
-                          <CheckIcon size={14} />
-                          <span>Confirmar</span>
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
+                  {!estaVotando && (
                     <button
                       type="button"
                       className={`btn ${yaVoto ? "pop-animation" : ""}`}
@@ -596,6 +603,59 @@ export const Solicitudes = ({
                     </button>
                   )}
                 </div>
+
+                {estaVotando && (
+                  <div
+                    className="fade-in"
+                    style={{
+                      width: "100%",
+                      flexBasis: "100%",
+                      background: "var(--surface-subtle)",
+                      padding: 16,
+                      borderRadius: 15,
+                      border: "1.5px solid var(--primary-blue)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+                      <div>
+                        <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--text-dark)" }}>Confirmar tu apoyo para {sol.curso}</div>
+                        <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Puedes votar en 1 toque o dejar tu contacto para coordinar</div>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Cerrar confirmación"
+                        className="btn btn-ghost"
+                        style={{ padding: "6px 10px", fontSize: 12, minHeight: 32 }}
+                        onClick={() => setVotandoId(null)}
+                      >
+                        <CloseIcon size={12} />
+                        <span>Cancelar</span>
+                      </button>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 11 }}>
+                      <input
+                        className="input"
+                        placeholder="Tu nombre (opcional)"
+                        value={votoNombre}
+                        onChange={(e) => setVotoNombre(e.target.value)}
+                        style={{ padding: "9px 12px", fontSize: 13 }}
+                      />
+                      <input
+                        className="input"
+                        placeholder="WhatsApp o correo (opcional)"
+                        value={votoCorreo}
+                        onChange={(e) => setVotoCorreo(e.target.value)}
+                        style={{ padding: "9px 12px", fontSize: 13 }}
+                      />
+                    </div>
+
+                    <button type="button" className="btn btn-blue" style={{ width: "100%", padding: "11px 16px", fontSize: 13.5 }} onClick={() => handleVotar(sol.id)}>
+                      <CheckIcon size={15} />
+                      <span>Confirmar voto {votoNombre || votoCorreo ? "con contacto" : "anónimo"}</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Contactos */}
                 {sol.contactos && sol.contactos.length > 0 && (

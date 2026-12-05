@@ -1,9 +1,10 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { B, OR, FACULTADES, FAC_EMOJI, FAC_COLOR } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
 import { TrophyIcon, FlameIcon, TrendingDownIcon, BookIcon, CrownIcon, ArrowDownIcon, CloseIcon } from "../components/UI/Icons.jsx";
 import { Link } from "react-router-dom";
+import { shortFaculty } from "../utils/helpers.js";
 
 export const Ranking = ({
   profesores,
@@ -13,11 +14,9 @@ export const Ranking = ({
   setRankCursoFiltro: setCursoFiltro,
 }) => {
   const [facFiltro, setFacFiltro] = useState("Todas");
-  const [visibleCount, setVisibleCount] = useState(15);
-
-  useEffect(() => {
-    setVisibleCount(15);
-  }, [facFiltro, cursoFiltro, rankTab]);
+  const filterKey = `${facFiltro}|${cursoFiltro}|${rankTab}`;
+  const [pagination, setPagination] = useState({ key: filterKey, count: 15 });
+  const visibleCount = pagination.key === filterKey ? pagination.count : 15;
 
   const todosLosCursos = useMemo(() => {
     const cursos = new Set();
@@ -59,30 +58,42 @@ export const Ranking = ({
   const renderSubtitle = (p) => {
     const facColor = FAC_COLOR[p.facultad] || B;
     return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          fontSize: 12,
-          color: "var(--text-muted)",
-          marginTop: 4,
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-        }}
-      >
-        <span style={{ width: 7, height: 7, borderRadius: "50%", background: facColor, flexShrink: 0 }} />
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis", display: "inline-flex", alignItems: "center", gap: 5, minWidth: 0 }}>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{p.facultad}</span>
-          {p.cursos && p.cursos.length > 0 && (
-            <>
-              <span aria-hidden="true">·</span>
-              <BookIcon size={11} style={{ color: "var(--text-light)" }} />
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{p.cursos.slice(0, 2).join(", ")}</span>
-            </>
-          )}
-        </span>
+      <div style={{ display: "flex", flexDirection: "column", gap: 3, marginTop: 4, minWidth: 0 }}>
+        <div
+          title={p.facultad}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: 12,
+            color: "var(--text-muted)",
+            fontWeight: 600,
+            minWidth: 0,
+          }}
+        >
+          <span style={{ width: 7, height: 7, borderRadius: "50%", background: facColor, flexShrink: 0 }} />
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {shortFaculty(p.facultad)}
+          </span>
+        </div>
+        {p.cursos && p.cursos.length > 0 && (
+          <div
+            title={p.cursos.slice(0, 2).join(", ")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+              fontSize: 11.5,
+              color: "var(--text-light)",
+              minWidth: 0,
+            }}
+          >
+            <BookIcon size={11} style={{ color: "var(--text-light)", flexShrink: 0 }} />
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {p.cursos.slice(0, 2).join(", ")}
+            </span>
+          </div>
+        )}
       </div>
     );
   };
@@ -266,38 +277,11 @@ export const Ranking = ({
                       <Avatar name={p.nombre} fac={p.facultad} size={isFirst ? 70 : 56} />
                     </div>
                   </div>
-                  <div
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontSize: isFirst ? 15 : 13.5,
-                      fontWeight: 700,
-                      color: "var(--text-dark)",
-                      marginTop: 10,
-                      textAlign: "center",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      width: "100%",
-                      padding: "0 4px",
-                    }}
-                  >
+                  <div className="podium-name" style={{ fontSize: isFirst ? 15 : 13.5 }} title={p.nombre}>
                     {shortName(p.nombre)}
                   </div>
-                  <div
-                    style={{
-                      fontSize: 11.5,
-                      color: "var(--text-muted)",
-                      marginTop: 2,
-                      textAlign: "center",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      width: "100%",
-                      padding: "0 6px",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {p.facultad}
+                  <div className="podium-fac" title={p.facultad}>
+                    {shortFaculty(p.facultad)}
                   </div>
                   <div style={{ marginTop: 8 }}>
                     <RatingChip r={p.rating} />
@@ -322,12 +306,12 @@ export const Ranking = ({
                     to={`/profesor/${p.id}`}
                     className="card card-hover ranking-row-card"
                   >
-                    <span className="font-mono tabular-nums" style={{ fontSize: 12.5, color: "var(--text-muted)", fontWeight: 700, minWidth: 38, padding: "4px 6px", borderRadius: 8, background: "var(--surface-subtle)", border: "1px solid var(--border-color)", textAlign: "center", flexShrink: 0 }}>
+                    <span className="font-mono tabular-nums" style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700, minWidth: 32, padding: "4px 5px", borderRadius: 8, background: "var(--surface-subtle)", border: "1px solid var(--border-color)", textAlign: "center", flexShrink: 0 }}>
                       #{i + 4}
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "var(--text-dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <div className="ranking-row-name" title={p.nombre}>
                         {p.nombre}
                       </div>
                       {renderSubtitle(p)}
@@ -347,7 +331,7 @@ export const Ranking = ({
                   <button
                     className="btn btn-blue"
                     style={{ padding: "12px 26px", fontSize: 14, fontWeight: 700, borderRadius: 999 }}
-                    onClick={() => setVisibleCount((v) => v + 15)}
+                    onClick={() => setPagination({ key: filterKey, count: visibleCount + 15 })}
                   >
                     <ArrowDownIcon size={15} />
                     <span>Mostrar más profesores ({top.length - 3 - visibleCount} restantes)</span>
@@ -380,12 +364,12 @@ export const Ranking = ({
                     to={`/profesor/${p.id}`}
                     className="card card-hover ranking-row-card"
                   >
-                    <span className="font-mono tabular-nums" style={{ fontSize: 12.5, minWidth: 38, padding: "4px 6px", borderRadius: 8, background: i < 3 ? "var(--danger-bg)" : "var(--surface-subtle)", border: `1px solid ${i < 3 ? "var(--danger-border)" : "var(--border-color)"}`, textAlign: "center", fontWeight: 700, color: i < 3 ? "var(--danger-text)" : "var(--text-muted)", flexShrink: 0 }}>
+                    <span className="font-mono tabular-nums" style={{ fontSize: 12, minWidth: 32, padding: "4px 5px", borderRadius: 8, background: i < 3 ? "var(--danger-bg)" : "var(--surface-subtle)", border: `1px solid ${i < 3 ? "var(--danger-border)" : "var(--border-color)"}`, textAlign: "center", fontWeight: 700, color: i < 3 ? "var(--danger-text)" : "var(--text-muted)", flexShrink: 0 }}>
                       #{i + 1}
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "var(--text-dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <div className="ranking-row-name" title={p.nombre}>
                         {p.nombre}
                       </div>
                       {renderSubtitle(p)}
@@ -405,7 +389,7 @@ export const Ranking = ({
                   <button
                     className="btn btn-blue"
                     style={{ padding: "12px 26px", fontSize: 14, fontWeight: 700, borderRadius: 999 }}
-                    onClick={() => setVisibleCount((v) => v + 15)}
+                    onClick={() => setPagination({ key: filterKey, count: visibleCount + 15 })}
                   >
                     <ArrowDownIcon size={15} />
                     <span>Mostrar más profesores ({worst.length - visibleCount} restantes)</span>
@@ -432,12 +416,12 @@ export const Ranking = ({
                     to={`/profesor/${p.id}`}
                     className="card card-hover ranking-row-card"
                   >
-                    <span className="font-mono tabular-nums" style={{ fontSize: 12.5, color: "var(--text-muted)", fontWeight: 700, minWidth: 38, padding: "4px 6px", borderRadius: 8, background: "var(--surface-subtle)", border: "1px solid var(--border-color)", textAlign: "center", flexShrink: 0 }}>
+                    <span className="font-mono tabular-nums" style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700, minWidth: 32, padding: "4px 5px", borderRadius: 8, background: "var(--surface-subtle)", border: "1px solid var(--border-color)", textAlign: "center", flexShrink: 0 }}>
                       #{i + 1}
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "var(--text-dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <div className="ranking-row-name" title={p.nombre}>
                         {p.nombre}
                       </div>
                       {renderSubtitle(p)}
@@ -467,7 +451,7 @@ export const Ranking = ({
                   <button
                     className="btn btn-blue"
                     style={{ padding: "12px 26px", fontSize: 14, fontWeight: 700, borderRadius: 999 }}
-                    onClick={() => setVisibleCount((v) => v + 15)}
+                    onClick={() => setPagination({ key: filterKey, count: visibleCount + 15 })}
                   >
                     <ArrowDownIcon size={15} />
                     <span>Mostrar más profesores ({popular.length - visibleCount} restantes)</span>

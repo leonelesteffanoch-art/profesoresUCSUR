@@ -47,9 +47,12 @@ export const Home = ({
   const [touchStartX, setTouchStartX] = useState(null);
   const [expandedNews, setExpandedNews] = useState(null);
   const [newsCollapsed, setNewsCollapsed] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(15);
   const [showFilters, setShowFilters] = useState(false);
-  const [onlySaved, setOnlySaved] = useState(false);
+  const [onlySavedState, setOnlySaved] = useState(false);
+  const onlySaved = onlySavedState && savedIds.length > 0;
+  const filterKey = `${busqueda}|${facFiltro}|${sedeFiltro.join(",")}|${sortBy}|${onlySaved}`;
+  const [pagination, setPagination] = useState({ key: filterKey, count: 15 });
+  const visibleCount = pagination.key === filterKey ? pagination.count : 15;
   const searchBarRef = useRef(null);
 
   useEffect(() => {
@@ -57,16 +60,6 @@ export const Home = ({
     const meta = document.querySelector('meta[name="description"]');
     if (meta) meta.setAttribute("content", "Descubre, califica y lee reseñas de los profesores de la Universidad Científica del Sur (UCSUR).");
   }, []);
-
-  useEffect(() => {
-    setVisibleCount(15);
-  }, [busqueda, facFiltro, sedeFiltro, sortBy, onlySaved]);
-
-  useEffect(() => {
-    if (onlySaved && savedIds.length === 0) {
-      setOnlySaved(false);
-    }
-  }, [savedIds, onlySaved]);
 
   // Autoplay para noticias
   useEffect(() => {
@@ -95,6 +88,12 @@ export const Home = ({
   const isSearchEmpty = !busqueda && activeFilterCount === 0;
 
   const sedeColors = { "Villa": "#2563EB", "Norte": "#059669", "Aramburú": "#D97706", "Ate": "#7C3AED" };
+  const sedeTokens = {
+    "Villa": { color: "var(--sede-villa)", bg: "var(--sede-villa-bg)", border: "var(--sede-villa-border)" },
+    "Norte": { color: "var(--sede-norte)", bg: "var(--sede-norte-bg)", border: "var(--sede-norte-border)" },
+    "Aramburú": { color: "var(--sede-aramburu)", bg: "var(--sede-aramburu-bg)", border: "var(--sede-aramburu-border)" },
+    "Ate": { color: "var(--sede-ate)", bg: "var(--sede-ate-bg)", border: "var(--sede-ate-border)" },
+  };
 
   const scrollToDirectory = () => {
     searchBarRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -154,7 +153,7 @@ export const Home = ({
                 className="hero-search-input"
                 value={busqueda}
                 onChange={e => setBusqueda(e.target.value)}
-                placeholder="Busca por profesor o curso (ej. Cálculo, Biología)..."
+                placeholder="Buscar profesor o curso..."
                 aria-label="Buscar profesor o curso en el inicio"
               />
               {busqueda && (
@@ -333,7 +332,10 @@ export const Home = ({
           <div className="home-container" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div>
               <div className="filter-section-header">
-                <span className="filter-section-label">🏫 Facultad</span>
+                <span className="filter-section-label" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <BuildingIcon size={12} />
+                  <span>Facultad</span>
+                </span>
                 {activeFilterCount > 0 && (
                   <button
                     type="button"
@@ -378,7 +380,10 @@ export const Home = ({
 
             <div>
               <div className="filter-section-header">
-                <span className="filter-section-label">📍 Sede (puedes elegir varias)</span>
+                <span className="filter-section-label" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <PinIcon size={12} />
+                  <span>Sede (puedes elegir varias)</span>
+                </span>
               </div>
               <div className="filter-chips-wrap">
                 <button
@@ -431,7 +436,7 @@ export const Home = ({
                 {savedIds.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setOnlySaved(s => !s)}
+                    onClick={() => setOnlySaved(!onlySaved)}
                     aria-pressed={onlySaved}
                     className={`filter-chip${onlySaved ? " active" : ""}`}
                     style={
@@ -895,20 +900,23 @@ export const Home = ({
 
                   {/* Fila Inferior: Sedes & Cursos */}
                   <div className="prof-card-divider" style={{ position: "relative", zIndex: 1 }}>
-                    {sedesList.map(s => (
-                      <span
-                        key={s}
-                        className="badge-sede"
-                        style={{
-                          background: `${sedeColors[s] || B}16`,
-                          color: sedeColors[s] || "var(--blue-text)",
-                          border: `1px solid ${sedeColors[s] || B}34`
-                        }}
-                      >
-                        <PinIcon size={11} />
-                        <span>{s}</span>
-                      </span>
-                    ))}
+                    {sedesList.map(s => {
+                      const st = sedeTokens[s] || { color: "var(--blue-text)", bg: "var(--light-blue)", border: "rgba(59, 130, 246, 0.28)" };
+                      return (
+                        <span
+                          key={s}
+                          className="badge-sede"
+                          style={{
+                            background: st.bg,
+                            color: st.color,
+                            border: `1px solid ${st.border}`
+                          }}
+                        >
+                          <PinIcon size={11} />
+                          <span>{s}</span>
+                        </span>
+                      );
+                    })}
                     {(p.cursos || []).slice(0, 3).map(c => (
                       <span
                         key={c}
@@ -939,7 +947,7 @@ export const Home = ({
             <button
               className="btn btn-blue"
               style={{ padding: "13px 28px", fontSize: 14.5, fontWeight: 800, borderRadius: 999 }}
-              onClick={() => setVisibleCount(v => v + 15)}
+              onClick={() => setPagination({ key: filterKey, count: visibleCount + 15 })}
             >
               ⬇️ Mostrar más profesores ({filtered.length - visibleCount} restantes)
             </button>

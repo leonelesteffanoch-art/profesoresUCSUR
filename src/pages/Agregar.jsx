@@ -2,8 +2,8 @@ import { Link } from "react-router-dom";
 import { FACULTADES, FAC_COLOR, B, OR, CRIT, CRIT_LABEL, CRIT_ICON, FACULTADES_FORM, SEMESTRES, SEDES } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { Stars } from "../components/UI/Stars.jsx";
-import { UsersIcon, PlusIcon, BookIcon, PinIcon, SparklesIcon, CloseIcon } from "../components/UI/Icons.jsx";
-import { similarity, courseSimilarity, validateCourseInput, ratingColor, ratingLabel, normalizeText, resolveCanonicalCourse, capitalizeName } from "../utils/helpers.js";
+import { UsersIcon, PlusIcon, BookIcon, PinIcon, SparklesIcon, CloseIcon, CheckIcon, SearchIcon } from "../components/UI/Icons.jsx";
+import { similarity, courseSimilarity, validateCourseInput, ratingColor, ratingLabel, normalizeText, resolveCanonicalCourse, capitalizeName, shortFaculty, avg } from "../utils/helpers.js";
 
 const CourseAssistFeedback = ({ value, onSelect, cursosGlobal, activeColor = B }) => {
   const trimmed = value.trim();
@@ -107,17 +107,14 @@ export const Agregar = ({
         <div className="page-hero-grid" aria-hidden="true" />
         <div className="page-hero-beam" aria-hidden="true" />
         <div className="page-hero-inner">
-          <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 4 }}>
-            <div style={{ width: 48, height: 48, borderRadius: 14, background: "rgba(255,255,255,0.14)", border: "1px solid rgba(255,255,255,0.22)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fde68a", flexShrink: 0 }}>
-              <UsersIcon size={22} />
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <h1 className="page-hero-title" style={{ marginBottom: 4 }}>Agregar Profesor o Curso</h1>
-              <p className="page-hero-subtitle">
-                Ayuda a mantener actualizada la guía colaborativa de docentes de la Científica del Sur.
-              </p>
-            </div>
+          <div className="page-hero-eyebrow">
+            <UsersIcon size={13} style={{ color: "#fde68a" }} />
+            <span>Contribuir a la guía</span>
           </div>
+          <h1 className="page-hero-title">Agregar Profesor o Curso</h1>
+          <p className="page-hero-subtitle">
+            Ayuda a mantener actualizada la guía colaborativa de docentes de la Científica del Sur.
+          </p>
 
           {/* Selector de Modo Principal */}
           <div className="mode-switch-grid">
@@ -169,17 +166,21 @@ export const Agregar = ({
             </div>
 
             <div>
-              <label style={{ fontSize: 13, fontWeight: 800, color: "var(--text-dark)", display: "block", marginBottom: 6 }}>
-                Nombre y apellidos del profesor <span style={{ color: OR }}>*</span>
+              <label htmlFor="add-prof-name" style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dark)", display: "block", marginBottom: 6 }}>
+                Nombre y apellidos del profesor <span style={{ color: "var(--orange-text)" }}>*</span>
               </label>
               <input
+                id="add-prof-name"
                 className="input"
                 value={addProf.nombre}
                 onChange={e => setAddProf(p => ({ ...p, nombre: e.target.value }))}
-                placeholder="Ej. Juan Carlos Pérez García (sin Dr. ni Ing.)"
+                placeholder="Ej. Juan Carlos Pérez García"
                 autoComplete="off"
                 style={{ borderColor: exactOrHighDuplicate ? "#ef4444" : undefined }}
               />
+              <div style={{ fontSize: 11.5, color: "var(--text-light)", marginTop: 5, fontWeight: 500 }}>
+                Sin títulos académicos (Dr., Mg., Ing., Lic.).
+              </div>
 
               {/* Validador Inteligente Anti-Duplicados en Tiempo Real */}
               {sugerencias.length > 0 && (
@@ -252,16 +253,16 @@ export const Agregar = ({
             </div>
 
             <div>
-              <label style={{ fontSize: 13, fontWeight: 800, color: "var(--text-dark)", display: "block", marginBottom: 8 }}>
+              <label style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dark)", display: "block", marginBottom: 8 }}>
                 Facultad(es) donde enseña <span style={{ fontWeight: 500, color: "var(--text-light)", fontSize: 12 }}>(puedes marcar varias)</span>
               </label>
-              <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+              <div className="faculty-picker-grid">
                 {FACULTADES.filter(f => f !== "Todas").map(f => {
                   const facs = addProf.facultades || [addProf.facultad];
                   const isSelected = facs.includes(f);
                   const accent = FAC_COLOR[f] || B;
                   return (
-                    <button key={f} type="button" className="choice-pill" aria-pressed={isSelected} onClick={() => {
+                    <button key={f} type="button" className="faculty-picker-btn" title={f} aria-pressed={isSelected} onClick={() => {
                       if (isSelected) {
                         const newFacs = facs.filter(x => x !== f);
                         if (newFacs.length > 0) setAddProf(p => ({ ...p, facultades: newFacs, facultad: newFacs[0] }));
@@ -276,8 +277,8 @@ export const Agregar = ({
                       borderColor: isSelected ? accent : "var(--border-color)",
                       boxShadow: isSelected ? `0 4px 12px ${accent}38` : "none"
                     }}>
-                      {!isSelected && <span style={{ width: 7, height: 7, borderRadius: "50%", background: accent, flexShrink: 0 }} />}
-                      <span>{f}</span>
+                      {isSelected ? <CheckIcon size={12} /> : <span style={{ width: 7, height: 7, borderRadius: "50%", background: accent, flexShrink: 0 }} />}
+                      <span className="faculty-picker-label">{shortFaculty(f)}</span>
                     </button>
                   );
                 })}
@@ -381,9 +382,29 @@ export const Agregar = ({
 
             {addProf.incluirResena ? (
               <>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, color: "var(--text-muted)", marginBottom: 10, letterSpacing: 0.4, textTransform: "uppercase" }}>
-                  Califica los 4 criterios <span style={{ color: "var(--orange-text)" }}>*</span>
-                </div>
+                {(() => {
+                  const ratedVals = CRIT.map(c => Number(addProf[c] || 0)).filter(v => v > 0);
+                  const liveAvg = ratedVals.length === CRIT.length ? avg(ratedVals) : 0;
+                  return (
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+                      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.4, textTransform: "uppercase" }}>
+                        Califica los 4 criterios <span style={{ color: "var(--orange-text)" }}>*</span>
+                      </div>
+                      <span
+                        className="pill font-mono tabular-nums"
+                        style={{
+                          fontSize: 11,
+                          padding: "3px 9px",
+                          background: liveAvg > 0 ? `${ratingColor(liveAvg)}1a` : "var(--surface-subtle)",
+                          color: liveAvg > 0 ? ratingColor(liveAvg) : "var(--text-light)",
+                          border: `1px solid ${liveAvg > 0 ? `${ratingColor(liveAvg)}40` : "var(--border-color)"}`
+                        }}
+                      >
+                        {liveAvg > 0 ? `Promedio: ${liveAvg.toFixed(1)} ★` : `${ratedVals.length}/4 criterios`}
+                      </span>
+                    </div>
+                  );
+                })()}
                 <div className="crit-input-grid" style={{ marginBottom: 18 }}>
                   {CRIT.map(c => (
                     <div key={c} className={`crit-box${addProf[c] > 0 ? " active" : ""}`} style={{ padding: "12px 14px" }}>
@@ -425,11 +446,18 @@ export const Agregar = ({
                   </select>
                 </div>
 
-                <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-light)", marginBottom: 8, letterSpacing: 0.4 }}>TU COMENTARIO <span style={{ color: OR }}>*</span></div>
-                <textarea className="textarea" style={{ fontSize: 14, padding: 12, minHeight: 95 }} value={addProf.texto} onChange={e => { if (e.target.value.length <= 500) setAddProf(prev => ({ ...prev, texto: e.target.value })); }} placeholder="¿Cómo explica? ¿Qué tal sus exámenes y trato con los alumnos?" maxLength={500} />
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-                  <span className="tabular-nums" style={{ fontSize: 11, color: addProf.texto.length >= 450 ? "var(--danger-text)" : "var(--text-light)", fontWeight: 600 }}>{addProf.texto.length} / 500</span>
-                  {addProf.texto.length < 20 && addProf.texto.length > 0 && <span style={{ fontSize: 11, color: OR, fontWeight: 700 }}>Mínimo 20 caracteres</span>}
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, color: "var(--text-muted)", marginBottom: 8, letterSpacing: 0.4, textTransform: "uppercase" }}>Tu comentario <span style={{ color: "var(--orange-text)" }}>*</span></div>
+                <textarea className="textarea" style={{ fontSize: 14, padding: 13, minHeight: 98 }} value={addProf.texto} onChange={e => { if (e.target.value.length <= 500) setAddProf(prev => ({ ...prev, texto: e.target.value })); }} placeholder="¿Cómo explica? ¿Qué tal sus exámenes y trato con los alumnos?" maxLength={500} />
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
+                  <span className="font-mono tabular-nums" style={{ fontSize: 11.5, color: addProf.texto.length >= 450 ? "var(--danger-text)" : "var(--text-light)", fontWeight: 600 }}>{addProf.texto.length} / 500</span>
+                  {addProf.texto.length > 0 && addProf.texto.length < 20 && (
+                    <span style={{ fontSize: 11.5, color: "var(--orange-text)", fontWeight: 700 }}>Faltan {20 - addProf.texto.length} caracteres</span>
+                  )}
+                  {addProf.texto.length >= 20 && (
+                    <span style={{ fontSize: 11.5, color: "var(--green-text)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <CheckIcon size={12} /> Comentario listo
+                    </span>
+                  )}
                 </div>
               </>
             ) : (
@@ -455,12 +483,28 @@ export const Agregar = ({
       {addMode === "curso" && (
         <div className="card card-pad fade-in" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div>
-            <label style={{ fontSize: 14, fontWeight: 800, color: "var(--text-dark)", display: "block", marginBottom: 8 }}>
+            <label htmlFor="assign-prof-search" style={{ fontSize: 14, fontWeight: 700, color: "var(--text-dark)", display: "block", marginBottom: 8 }}>
               1. Busca y selecciona al profesor existente
             </label>
-            <input className="input" placeholder="🔍 Escribe el nombre o apellido del profesor..." autoComplete="off"
-              value={addProfSel ? addProfSel.nombre : addProf.nombre}
-              onChange={e => { setAddProf(p => ({ ...p, nombre: e.target.value })); setAddProfSel(null); }} />
+            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+              <span style={{ position: "absolute", left: 13, color: "var(--text-light)", pointerEvents: "none", display: "flex", alignItems: "center" }}>
+                <SearchIcon size={15} />
+              </span>
+              <input id="assign-prof-search" className="input" placeholder="Escribe el nombre o apellido del profesor..." autoComplete="off"
+                style={{ paddingLeft: 38, paddingRight: (addProfSel || addProf.nombre) ? 36 : 14 }}
+                value={addProfSel ? addProfSel.nombre : addProf.nombre}
+                onChange={e => { setAddProf(p => ({ ...p, nombre: e.target.value })); setAddProfSel(null); }} />
+              {(addProfSel || addProf.nombre) && (
+                <button
+                  type="button"
+                  aria-label="Limpiar búsqueda de profesor"
+                  onClick={() => { setAddProfSel(null); setAddProf(p => ({ ...p, nombre: "" })); }}
+                  style={{ position: "absolute", right: 10, width: 24, height: 24, borderRadius: "50%", border: "none", background: "var(--ghost-bg)", color: "var(--text-muted)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                >
+                  <CloseIcon size={12} />
+                </button>
+              )}
+            </div>
             {!addProfSel && addProf.nombre.trim().length >= 2 && (
               <div style={{ marginTop: 8, border: "1.5px solid var(--border-color)", borderRadius: 14, overflow: "hidden", background: "var(--card-bg)", boxShadow: "var(--shadow-md)" }}>
                 {profesores
@@ -557,12 +601,12 @@ export const Agregar = ({
                   <label style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dark)", display: "block", marginBottom: 8, marginTop: 16 }}>
                     Añadir Nuevas Facultades <span style={{ fontWeight: 500, color: "var(--text-light)" }}>(Opcional)</span>
                   </label>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <div className="faculty-picker-grid">
                     {FACULTADES.filter(f => f !== "Todas" && !(addProfSel.facultades || [addProfSel.facultad]).includes(f)).map(f => {
                       const isSelected = addCursoFac.includes(f);
                       const c = FAC_COLOR[f] || B;
                       return (
-                        <button key={f} type="button" className="choice-pill" aria-pressed={isSelected} onClick={() => {
+                        <button key={f} type="button" className="faculty-picker-btn" title={f} aria-pressed={isSelected} onClick={() => {
                           if (isSelected) setAddCursoFac(addCursoFac.filter(x => x !== f));
                           else setAddCursoFac([...addCursoFac, f]);
                         }}
@@ -572,8 +616,8 @@ export const Agregar = ({
                           borderColor: isSelected ? c : "var(--border-color)",
                           boxShadow: isSelected ? `0 4px 12px ${c}38` : "none"
                         }}>
-                          {!isSelected && <span style={{ width: 7, height: 7, borderRadius: "50%", background: c, flexShrink: 0 }} />}
-                          <span>{f}</span>
+                          {isSelected ? <CheckIcon size={12} /> : <span style={{ width: 7, height: 7, borderRadius: "50%", background: c, flexShrink: 0 }} />}
+                          <span className="faculty-picker-label">{shortFaculty(f)}</span>
                         </button>
                       );
                     })}

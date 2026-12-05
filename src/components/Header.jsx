@@ -2,6 +2,15 @@ import { useState, useEffect } from "react";
 import { OR } from "../constants.js";
 import { ThemeToggle } from "./UI/ThemeToggle.jsx";
 import { BrandLogo } from "./UI/BrandLogo.jsx";
+import {
+  HomeIcon,
+  TrophyIcon,
+  BallotIcon,
+  PlusIcon,
+  LightbulbIcon,
+  SettingsIcon,
+  CloseIcon,
+} from "./UI/Icons.jsx";
 
 export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -31,12 +40,20 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const isHeroOverlay = page === "home" && !isScrolled;
 
   const links = [
-    ["home", "🏠", "Inicio"],
-    ["ranking", "🏆", "Ranking"],
-    ["solicitudes", "🗳️", "Secciones Adicionales"],
-    ["agregar", "➕", "Agregar Profesor"],
-    ["feedback", "💡", "Sugerencias"],
-    ["admin", "⚙️", "Admin"]
+    ["home", HomeIcon, "Inicio"],
+    ["ranking", TrophyIcon, "Ranking"],
+    ["solicitudes", BallotIcon, "Secciones Adicionales"],
+    ["agregar", PlusIcon, "Agregar Profesor"],
+    ["feedback", LightbulbIcon, "Sugerencias"],
+    ["admin", SettingsIcon, "Admin"]
+  ];
+
+  const mobileTabs = [
+    ["home", HomeIcon, "Inicio"],
+    ["ranking", TrophyIcon, "Ranking"],
+    ["solicitudes", BallotIcon, "Secciones"],
+    ["agregar", PlusIcon, "Agregar"],
+    ["feedback", LightbulbIcon, "Sugerir"]
   ];
 
   const handleNav = (p) => {
@@ -82,7 +99,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
 
           {/* Desktop nav */}
           <nav className="desktop-nav" aria-label="Navegación principal">
-            {links.map(([p, icon, label]) => {
+            {links.map(([p, IconComp, label]) => {
               const isActive = page === p;
               const isFeedback = p === "feedback";
               const isAdmin = p === "admin";
@@ -94,7 +111,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
                   onClick={() => handleNav(p)}
                   aria-current={isActive ? "page" : undefined}
                 >
-                  <span>{icon}</span>
+                  <IconComp size={15} />
                   <span>{label}</span>
                 </button>
               );
@@ -120,49 +137,51 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingBottom: 14, borderBottom: "1px solid var(--border-color)" }}>
           <BrandLogo size="sm" variant={darkMode ? "light" : "dark"} showSubtitle={false} />
           <button
+            type="button"
             onClick={() => setMenuOpen(false)}
-            style={{ background: "var(--ghost-bg)", border: "1px solid var(--border-color)", borderRadius: 10, width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, cursor: "pointer", color: "var(--text-muted)", fontWeight: 700 }}
+            style={{ background: "var(--ghost-bg)", border: "1px solid var(--border-color)", borderRadius: 10, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--text-muted)" }}
             aria-label="Cerrar menú"
           >
-            ✕
+            <CloseIcon size={16} />
           </button>
         </div>
 
-        {links.map(([p, icon, label]) => {
+        {links.map(([p, IconComp, label]) => {
           const isActive = page === p;
           const isFeedback = p === "feedback";
           return (
-            <div
+            <button
               key={p}
+              type="button"
               className={`mobile-nav-link${isActive ? " active" : ""}`}
               onClick={() => handleNav(p)}
-              style={
-                isFeedback
-                  ? {
-                      background: isActive ? OR : "rgba(232, 119, 34, 0.14)",
-                      border: `1px solid rgba(232, 119, 34, 0.35)`,
-                      color: isActive ? "#fff" : OR,
-                      fontWeight: 800,
-                      marginTop: 6
-                    }
-                  : {}
-              }
+              style={{
+                width: "100%",
+                border: isFeedback ? "1px solid rgba(232, 119, 34, 0.35)" : "1px solid transparent",
+                background: isFeedback ? (isActive ? OR : "rgba(232, 119, 34, 0.14)") : undefined,
+                color: isFeedback ? (isActive ? "#fff" : "var(--orange-text)") : undefined,
+                fontWeight: isFeedback ? 800 : undefined,
+                marginTop: isFeedback ? 6 : 0,
+                fontFamily: "inherit",
+                textAlign: "left"
+              }}
             >
-              <span style={{ fontSize: 19 }}>{icon}</span>
+              <IconComp size={18} />
               <span style={isFeedback && isActive ? { color: "#fff" } : {}}>{label}</span>
-            </div>
+            </button>
           );
         })}
 
         <div style={{ marginTop: "auto", paddingTop: 20, borderTop: "1px solid var(--border-color)" }}>
-          <div
+          <button
+            type="button"
             className="mobile-nav-link"
             onClick={() => setDarkMode((d) => !d)}
-            style={{ color: "var(--text-muted)" }}
+            style={{ width: "100%", border: "none", background: "transparent", color: "var(--text-muted)", fontFamily: "inherit", textAlign: "left" }}
           >
-            <span style={{ fontSize: 19 }}>{darkMode ? "☀️" : "🌙"}</span>
+            <span style={{ fontSize: 18 }}>{darkMode ? "☀️" : "🌙"}</span>
             <span>{darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}</span>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -175,36 +194,31 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
           transform: hidden ? "translateY(150%)" : "translateY(0)"
         }}
       >
-        {[
-          ["home", "🏠", "Inicio"],
-          ["ranking", "🏆", "Ranking"],
-          ["solicitudes", "🗳️", "Secciones"],
-          ["agregar", "➕", "Agregar"],
-          ["feedback", "💡", "Sugerir"]
-        ].map(([p, icon, label]) => {
+        {mobileTabs.map(([p, IconComp, label]) => {
           const isActive = page === p;
           const isFeedback = p === "feedback";
           return (
-            <div
+            <button
               key={p}
+              type="button"
               className={`bottom-nav-item${isActive ? " active" : ""}`}
               onClick={() => navigate(p === "home" ? "/" : `/${p}`)}
-              style={
-                isFeedback
-                  ? {
-                      background: isActive ? OR : "transparent",
-                      color: isActive ? "#fff" : OR,
-                      position: "relative"
-                    }
-                  : {}
-              }
+              aria-current={isActive ? "page" : undefined}
+              style={{
+                border: "none",
+                background: isFeedback ? (isActive ? OR : "transparent") : undefined,
+                color: isFeedback ? (isActive ? "#fff" : "var(--orange-text)") : undefined,
+                position: "relative",
+                fontFamily: "inherit"
+              }}
             >
               {isFeedback && !isActive && (
                 <span
+                  aria-hidden="true"
                   style={{
                     position: "absolute",
-                    top: 5,
-                    right: "24%",
+                    top: 6,
+                    right: "25%",
                     width: 6,
                     height: 6,
                     borderRadius: "50%",
@@ -213,11 +227,11 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
                   }}
                 />
               )}
-              <span style={{ fontSize: 18, marginBottom: 0, lineHeight: 1 }}>{icon}</span>
+              <IconComp size={19} />
               <span
                 style={{
-                  fontSize: 10,
-                  fontWeight: 800,
+                  fontSize: 10.5,
+                  fontWeight: 700,
                   color: "inherit",
                   whiteSpace: "nowrap",
                   textAlign: "center",
@@ -226,7 +240,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
               >
                 {label}
               </span>
-            </div>
+            </button>
           );
         })}
       </nav>

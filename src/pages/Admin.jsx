@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { doc, deleteDoc, updateDoc } from "firebase/firestore";
 import { db, auth } from "../services/firebase.js";
@@ -75,16 +75,13 @@ export default function Admin({
   const [ordenResena, setOrdenResena] = useState("recientes");
 
   // Paginación Admin
-  const [visibleAdminProfCount, setVisibleAdminProfCount] = useState(25);
-  const [visibleResenasCount, setVisibleResenasCount] = useState(25);
+  const adminProfFilterKey = `${busquedaAdmin}|${facFiltroAdmin}|${sedeFiltroAdmin}|${quickFilterProf}|${ordenProfAdmin}`;
+  const [adminProfPagination, setAdminProfPagination] = useState({ key: adminProfFilterKey, count: 25 });
+  const visibleAdminProfCount = adminProfPagination.key === adminProfFilterKey ? adminProfPagination.count : 25;
 
-  useEffect(() => {
-    setVisibleAdminProfCount(25);
-  }, [busquedaAdmin, facFiltroAdmin, sedeFiltroAdmin, quickFilterProf, ordenProfAdmin]);
-
-  useEffect(() => {
-    setVisibleResenasCount(25);
-  }, [busquedaResena, facFiltroResena, ordenResena]);
+  const resenasFilterKey = `${busquedaResena}|${facFiltroResena}|${ordenResena}`;
+  const [resenasPagination, setResenasPagination] = useState({ key: resenasFilterKey, count: 25 });
+  const visibleResenasCount = resenasPagination.key === resenasFilterKey ? resenasPagination.count : 25;
 
   // Fusión y división de cursos
   const [fusionarCursoMalo, setFusionarCursoMalo] = useState("");
@@ -110,7 +107,7 @@ export default function Admin({
   const ignoreCoursePair = (pairId) => {
     setIgnoredCoursePairs(prev => {
       const next = [...new Set([...prev, pairId])];
-      try { localStorage.setItem("rmp_ignored_course_pairs", JSON.stringify(next)); } catch {}
+      try { localStorage.setItem("rmp_ignored_course_pairs", JSON.stringify(next)); } catch (err) { console.warn("No se pudo guardar pares ignorados:", err); }
       return next;
     });
     showToast("👌 Sugerencia ignorada para futuras revisiones.");
@@ -118,7 +115,7 @@ export default function Admin({
 
   const resetIgnoredCoursePairs = () => {
     setIgnoredCoursePairs([]);
-    try { localStorage.removeItem("rmp_ignored_course_pairs"); } catch {}
+    try { localStorage.removeItem("rmp_ignored_course_pairs"); } catch (err) { console.warn("No se pudo limpiar pares ignorados:", err); }
     showToast("🔄 Pares ignorados restablecidos.");
   };
 
@@ -350,6 +347,7 @@ export default function Admin({
       setAdminEmail("");
       setAdminPass("");
     } catch (e) {
+      console.error("Error al iniciar sesión admin:", e);
       showToast("❌ Correo o contraseña incorrectos.");
     } finally {
       setAdminLoading(false);
@@ -366,6 +364,7 @@ export default function Admin({
       if (relatedReports.length === 0) await updateDoc(doc(db, "reportes", rep.id), { estado: "borrada" });
       showToast("🗑️ Reseña eliminada (Reporte archivado).");
     } catch (e) {
+      console.error("Error al eliminar reporte:", e);
       showToast("❌ Error al eliminar.");
     }
   };
@@ -379,6 +378,7 @@ export default function Admin({
       if (relatedReports.length === 0) await updateDoc(doc(db, "reportes", rep.id), { estado: "ignorada" });
       showToast("✅ Reporte descartado (Archivado).");
     } catch (e) {
+      console.error("Error al descartar reporte:", e);
       showToast("❌ Error al descartar.");
     }
   };
@@ -387,7 +387,10 @@ export default function Admin({
     try {
       await deleteDoc(doc(db, "reportes", id));
       showToast("🗑️ Reporte eliminado permanentemente.");
-    } catch (e) { showToast("❌ Error al eliminar."); }
+    } catch (e) {
+      console.error("Error al destruir reporte:", e);
+      showToast("❌ Error al eliminar.");
+    }
   };
 
   if (!adminUser) {
@@ -1423,7 +1426,7 @@ export default function Admin({
                 <button 
                   className="btn btn-blue" 
                   style={{ padding: "12px 26px", fontSize: 14, fontWeight: 800, borderRadius: 999 }}
-                  onClick={() => setVisibleAdminProfCount(v => v + 25)}
+                  onClick={() => setAdminProfPagination({ key: adminProfFilterKey, count: visibleAdminProfCount + 25 })}
                 >
                   ⬇️ Mostrar más profesores ({filteredProfesores.length - visibleAdminProfCount} restantes)
                 </button>
@@ -1507,7 +1510,7 @@ export default function Admin({
                     <button 
                       className="btn btn-blue" 
                       style={{ padding: "12px 26px", fontSize: 14, fontWeight: 800, borderRadius: 999 }}
-                      onClick={() => setVisibleResenasCount(v => v + 25)}
+                      onClick={() => setResenasPagination({ key: resenasFilterKey, count: visibleResenasCount + 25 })}
                     >
                       ⬇️ Mostrar más reseñas ({filteredResenas.length - visibleResenasCount} restantes)
                     </button>
@@ -1666,7 +1669,10 @@ export default function Admin({
                               try {
                                 await deleteDoc(doc(db, "solicitudes", sol.id));
                                 showToast("✅ Solicitud resuelta.");
-                              } catch (e) { showToast("❌ Error al eliminar."); }
+                              } catch (e) {
+                                console.error("Error al resolver solicitud:", e);
+                                showToast("❌ Error al eliminar.");
+                              }
                             }
                           }}
                         >

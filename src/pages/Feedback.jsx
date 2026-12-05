@@ -79,27 +79,13 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
             </p>
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              gap: 13,
-              alignItems: "center",
-              flex: "1 1 240px",
-              maxWidth: 320,
-              background: "rgba(255,255,255,0.11)",
-              backdropFilter: "blur(12px)",
-              WebkitBackdropFilter: "blur(12px)",
-              padding: "14px 18px",
-              borderRadius: 16,
-              border: "1px solid rgba(255,255,255,0.2)"
-            }}
-          >
-            <span style={{ width: 40, height: 40, borderRadius: 12, background: "rgba(74, 222, 128, 0.16)", color: "#86efac", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, border: "1px solid rgba(134, 239, 172, 0.3)" }}>
-              <ShieldIcon size={20} />
+          <div className="feedback-hero-trust">
+            <span style={{ width: 34, height: 34, borderRadius: 10, background: "rgba(74, 222, 128, 0.16)", color: "#86efac", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, border: "1px solid rgba(134, 239, 172, 0.3)" }}>
+              <ShieldIcon size={18} />
             </span>
-            <div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "#fff" }}>100% Anónimo</div>
-              <div style={{ fontSize: 12, color: "rgba(226, 232, 240, 0.85)", marginTop: 2 }}>Sin registros ni correos obligatorios</div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: 14.5, fontWeight: 700, color: "#fff" }}>100% Anónimo</div>
+              <div style={{ fontSize: 12, color: "rgba(226, 232, 240, 0.85)", marginTop: 1 }}>Sin registros ni correos obligatorios</div>
             </div>
           </div>
         </div>
@@ -156,11 +142,16 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
                         onClick={() => setCategoria(cat.id)}
                         className={`cat-select-card${active ? " active" : ""}`}
                       >
-                        <div style={{ fontSize: 13.5, fontWeight: 700, color: active ? "var(--blue-text)" : "var(--text-dark)", display: "flex", alignItems: "center", gap: 7 }}>
+                        {active && (
+                          <span style={{ position: "absolute", top: 9, right: 9, color: "var(--blue-text)", display: "inline-flex" }}>
+                            <CheckIcon size={13} />
+                          </span>
+                        )}
+                        <div style={{ fontSize: 13, fontWeight: 700, color: active ? "var(--blue-text)" : "var(--text-dark)", display: "flex", alignItems: "center", gap: 6, paddingRight: active ? 16 : 0 }}>
                           <span style={{ color: active ? "var(--blue-text)" : "var(--text-muted)", display: "inline-flex" }}>{cat.icon}</span>
                           <span>{cat.label}</span>
                         </div>
-                        <div style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 3, lineHeight: 1.35 }}>{cat.desc}</div>
+                        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3, lineHeight: 1.35 }}>{cat.desc}</div>
                       </button>
                     );
                   })}
@@ -196,6 +187,11 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
                     onChange={(e) => setMensaje(e.target.value)}
                     style={{ padding: 14, minHeight: 118, fontSize: 14 }}
                   />
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 5 }}>
+                    <span className="font-mono tabular-nums" style={{ fontSize: 11, color: "var(--text-light)", fontWeight: 600 }}>
+                      {mensaje.length} caracteres
+                    </span>
+                  </div>
                 </div>
 
                 <div style={{ marginBottom: 18 }}>
@@ -212,12 +208,12 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
                       letterSpacing: 0.5
                     }}
                   >
-                    Contacto <span style={{ fontFamily: "var(--font-body)", fontWeight: 500, textTransform: "none" }}>(opcional, por si necesitas respuesta directa)</span>
+                    Contacto <span style={{ fontFamily: "var(--font-body)", fontWeight: 500, textTransform: "none" }}>(opcional, privado)</span>
                   </label>
                   <input
                     id="feedback-contact"
                     className="input"
-                    placeholder="Instagram, correo o WhatsApp (nunca se publica)"
+                    placeholder="Instagram, correo o WhatsApp"
                     value={contacto}
                     onChange={(e) => setContacto(e.target.value)}
                     style={{ padding: "12px 14px", fontSize: 14 }}
@@ -288,12 +284,14 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
                     key={f.id}
                     className="card card-pad fade-in"
                     style={{
-                      borderLeft: `4px solid ${B}`,
+                      position: "relative",
+                      overflow: "hidden",
                       display: "flex",
                       flexDirection: "column",
                       gap: 14
                     }}
                   >
+                    <div className="prof-card-accent-bar" style={{ background: `linear-gradient(90deg, ${B}, #38bdf8)` }} />
                     {/* Pregunta del estudiante */}
                     <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                       <div

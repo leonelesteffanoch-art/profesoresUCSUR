@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate as useRouterNav } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { FACULTADES_FORM, FAC_COLOR, FAC_EMOJI, B, OR, CRIT, CRIT_LABEL, CRIT_ICON, SEMESTRES } from "../constants.js";
@@ -26,15 +26,11 @@ import {
   ShieldIcon,
   ArrowDownIcon,
   CloseIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
 } from "../components/UI/Icons.jsx";
-import { formatFecha, avg, ratingColor, ratingLabel } from "../utils/helpers.js";
-
-const normText = (str) =>
-  (str || "")
-    .toString()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+import { formatFechaCorta, avg, ratingColor, ratingLabel, normalizeText, shortFaculty } from "../utils/helpers.js";
 
 export const Perfil = ({
   profesores,
@@ -63,19 +59,25 @@ export const Perfil = ({
 }) => {
   const routerNav = useRouterNav();
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [optInfoState, setOptInfoState] = useState({ profId: selProf?.id, open: false });
+  const showOptionalInfo = optInfoState.profId === selProf?.id ? optInfoState.open : false;
+  const setShowOptionalInfo = (val) => {
+    setOptInfoState(prev => {
+      const curr = prev.profId === selProf?.id ? prev.open : false;
+      const next = typeof val === "function" ? val(curr) : val;
+      return { profId: selProf?.id, open: next };
+    });
+  };
   const [showRecommend, setShowRecommend] = useState(false);
   const [recFacultad, setRecFacultad] = useState("");
   const [revSearch, setRevSearch] = useState("");
   const [revSort, setRevSort] = useState("recientes");
   const [visibleReviews, setVisibleReviews] = useState(10);
 
-  useEffect(() => {
-    setRevSearch("");
-    setRevSort("recientes");
-    setVisibleReviews(10);
-    setShowReviewForm(false);
-    setShowRecommend(false);
-  }, [selProf?.id]);
+  const openReviewFormAndScroll = () => {
+    setShowReviewForm(true);
+    setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 60);
+  };
 
   const reviewMetrics = useMemo(() => {
     const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
@@ -95,7 +97,7 @@ export const Perfil = ({
   }, [allR]);
 
   const filteredReviews = useMemo(() => {
-    const q = normText(revSearch.trim());
+    const q = normalizeText(revSearch.trim());
     const indexed = allR.map((r, originalIdx) => ({
       ...r,
       _idx: originalIdx,
@@ -104,7 +106,7 @@ export const Perfil = ({
 
     const matched = q
       ? indexed.filter((r) =>
-          normText(`${r.texto || ""} ${r.curso || ""} ${r.carrera || ""} ${r.facultadAlumno || ""} ${r.semestre || ""} ciclo ${r.ciclo || ""}`).includes(q)
+          normalizeText(`${r.texto || ""} ${r.curso || ""} ${r.carrera || ""} ${r.facultadAlumno || ""} ${r.semestre || ""} ciclo ${r.ciclo || ""}`).includes(q)
         )
       : indexed;
 
@@ -161,12 +163,12 @@ export const Perfil = ({
 
       {/* Barra superior de acciones */}
       <div className="perfil-topbar">
-        <button type="button" className="btn btn-ghost" onClick={() => routerNav(-1)} style={{ fontSize: 13, padding: "9px 16px" }}>
+        <button type="button" className="btn btn-ghost" onClick={() => routerNav(-1)} style={{ fontSize: 13, padding: "9px 14px" }}>
           <ArrowLeftIcon size={15} />
           <span>Volver</span>
         </button>
 
-        <div style={{ display: "flex", gap: 8, marginLeft: "auto", flexWrap: "wrap" }}>
+        <div className="perfil-topbar-actions">
           {toggleSaveProf && (
             <button
               type="button"
@@ -175,14 +177,14 @@ export const Perfil = ({
               onClick={() => toggleSaveProf(selProf.id, selProf.nombre)}
               style={{
                 fontSize: 13,
-                padding: "9px 15px",
+                padding: "9px 14px",
                 background: isSaved ? "rgba(232, 119, 34, 0.14)" : "var(--card-bg)",
                 color: isSaved ? "var(--orange-text)" : "var(--text-dark)",
                 border: `1.5px solid ${isSaved ? "rgba(232, 119, 34, 0.45)" : "var(--border-color)"}`,
               }}
             >
               <BookmarkIcon size={15} filled={isSaved} />
-              <span>{isSaved ? "Guardado" : "Guardar profe"}</span>
+              <span>{isSaved ? "Guardado" : "Guardar"}</span>
             </button>
           )}
 
@@ -191,7 +193,7 @@ export const Perfil = ({
             className="btn btn-whatsapp"
             style={{
               fontSize: 13,
-              padding: "9px 16px"
+              padding: "9px 14px"
             }}
             onClick={(e) => {
               e.preventDefault();
@@ -338,86 +340,116 @@ export const Perfil = ({
             <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.62, marginTop: 12 }}>{selProf.bio}</p>
           )}
 
-          {/* Acciones colaborativas */}
+          {/* Acciones rápidas: Calificar (principal) + colaborativas (secundarias) */}
           <div style={{ marginTop: 18, paddingTop: 15, borderTop: "1px dashed var(--border-color)" }}>
-            {!showRecommend ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, fontWeight: 700, color: "var(--text-light)", textTransform: "uppercase", letterSpacing: 0.6 }}>
-                  ¿Falta un curso o facultad en este perfil?
-                </div>
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <button
+                type="button"
+                className="btn btn-orange"
+                onClick={openReviewFormAndScroll}
+                style={{ width: "100%", fontSize: 14, padding: "12px 16px" }}
+              >
+                <PenIcon size={15} />
+                <span>Calificar a {selProf.nombre.split(" ")[0]}</span>
+              </button>
+
+              {!showRecommend ? (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button
                     type="button"
-                    className="btn btn-blue"
+                    className="btn btn-ghost"
                     onClick={() => navigate("agregar", selProf)}
-                    style={{ flex: "1 1 180px", fontSize: 13.5, padding: "11px 16px" }}
+                    style={{ flex: "1 1 150px", fontSize: 13, padding: "10px 14px", minHeight: 40 }}
                   >
-                    <PlusIcon size={15} />
-                    <span>Añadir o sugerir curso</span>
+                    <PlusIcon size={14} />
+                    <span>Añadir curso</span>
                   </button>
                   {availableFaculties.length > 0 && (
                     <button
                       type="button"
-                      className="btn btn-orange"
+                      className="btn btn-ghost"
                       onClick={() => setShowRecommend(true)}
-                      style={{ flex: "1 1 180px", fontSize: 13.5, padding: "11px 16px" }}
+                      style={{ flex: "1 1 150px", fontSize: 13, padding: "10px 14px", minHeight: 40 }}
                     >
-                      <LightbulbIcon size={15} />
-                      <span>Sugerir otra facultad</span>
+                      <LightbulbIcon size={14} />
+                      <span>Sugerir facultad</span>
                     </button>
                   )}
                 </div>
-              </div>
-            ) : (
-              <div
-                style={{
-                  display: "flex",
-                  gap: 8,
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  background: "var(--card-bg)",
-                  padding: "10px 12px",
-                  borderRadius: 14,
-                  border: "1.5px solid var(--primary-blue)",
-                }}
-              >
-                <select
-                  className="input"
-                  style={{ padding: "9px 12px", fontSize: 13.5, flex: 1, minWidth: 170 }}
-                  value={recFacultad}
-                  onChange={(e) => setRecFacultad(e.target.value)}
-                >
-                  <option value="">Seleccionar otra facultad...</option>
-                  {availableFaculties.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="btn btn-blue"
-                  disabled={!recFacultad}
-                  style={{ padding: "9px 16px", fontSize: 13.5 }}
-                  onClick={() => {
-                    recomendarFacultad(selProf.id, recFacultad);
-                    setRecFacultad("");
-                    setShowRecommend(false);
+              ) : (
+                <div
+                  className="fade-in"
+                  style={{
+                    background: "var(--card-bg)",
+                    padding: "14px",
+                    borderRadius: 15,
+                    border: "1.5px solid var(--primary-blue)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 11,
                   }}
                 >
-                  Enviar sugerencia
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  aria-label="Cancelar sugerencia"
-                  style={{ padding: "9px 12px", fontSize: 13.5 }}
-                  onClick={() => setShowRecommend(false)}
-                >
-                  <CloseIcon size={14} />
-                </button>
-              </div>
-            )}
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--text-dark)" }}>
+                      Elige una facultad para sugerir:
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      aria-label="Cancelar sugerencia"
+                      style={{ padding: "5px 9px", fontSize: 12, minHeight: 30 }}
+                      onClick={() => {
+                        setShowRecommend(false);
+                        setRecFacultad("");
+                      }}
+                    >
+                      <CloseIcon size={13} />
+                    </button>
+                  </div>
+
+                  <div className="faculty-picker-grid">
+                    {availableFaculties.map((f) => {
+                      const active = recFacultad === f;
+                      const accent = FAC_COLOR[f] || B;
+                      return (
+                        <button
+                          key={f}
+                          type="button"
+                          className="faculty-picker-btn"
+                          title={f}
+                          aria-pressed={active}
+                          onClick={() => setRecFacultad(active ? "" : f)}
+                          style={{
+                            background: active ? accent : "var(--surface-subtle)",
+                            color: active ? "#fff" : "var(--text-medium)",
+                            borderColor: active ? accent : "var(--border-color)",
+                            boxShadow: active ? `0 4px 12px ${accent}38` : "none",
+                          }}
+                        >
+                          {active ? <CheckIcon size={12} /> : <span style={{ width: 7, height: 7, borderRadius: "50%", background: accent, flexShrink: 0 }} />}
+                          <span className="faculty-picker-label">{shortFaculty(f)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-blue"
+                    disabled={!recFacultad}
+                    style={{ width: "100%", padding: "10px 14px", fontSize: 13.5 }}
+                    onClick={() => {
+                      recomendarFacultad(selProf.id, recFacultad);
+                      setRecFacultad("");
+                      setShowRecommend(false);
+                    }}
+                  >
+                    <CheckIcon size={14} />
+                    <span>{recFacultad ? `Sugerir ${shortFaculty(recFacultad)}` : "Selecciona una facultad"}</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -596,13 +628,33 @@ export const Perfil = ({
             </div>
           </div>
 
-          <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             {/* SECCIÓN 1: CRITERIOS */}
             <div style={{ background: "var(--surface-subtle)", padding: 18, borderRadius: 16, border: "1px solid var(--border-color)" }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 700, color: "var(--text-dark)", marginBottom: 14, letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 9, textTransform: "uppercase" }}>
-                <span className="step-number step-number--orange">01</span>
-                <span>Califica estos criterios</span>
-              </div>
+              {(() => {
+                const ratedVals = CRIT.map((c) => Number(form[c] || 0)).filter((v) => v > 0);
+                const liveAvg = ratedVals.length === CRIT.length ? avg(ratedVals) : 0;
+                return (
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 700, color: "var(--text-dark)", letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 9, textTransform: "uppercase" }}>
+                      <span className="step-number step-number--orange">01</span>
+                      <span>Califica estos criterios</span>
+                    </div>
+                    <span
+                      className="pill font-mono tabular-nums"
+                      style={{
+                        fontSize: 11.5,
+                        padding: "3px 10px",
+                        background: liveAvg > 0 ? `${ratingColor(liveAvg)}1a` : "var(--card-bg)",
+                        color: liveAvg > 0 ? ratingColor(liveAvg) : "var(--text-light)",
+                        border: `1px solid ${liveAvg > 0 ? `${ratingColor(liveAvg)}40` : "var(--border-color)"}`,
+                      }}
+                    >
+                      {liveAvg > 0 ? `Promedio: ${liveAvg.toFixed(1)} ★` : `${ratedVals.length}/4 criterios`}
+                    </span>
+                  </div>
+                );
+              })()}
               <div className="crit-input-grid">
                 {CRIT.map((c) => (
                   <div key={c} className={`crit-box${form[c] > 0 ? " active" : ""}`} style={{ background: "var(--card-bg)" }}>
@@ -620,135 +672,15 @@ export const Perfil = ({
               </div>
             </div>
 
-            {/* SECCIÓN 2: INFORMACIÓN */}
+            {/* SECCIÓN 2: OPINIÓN (directa para calificar en pocos toques) */}
             <div style={{ background: "var(--surface-subtle)", padding: 18, borderRadius: 16, border: "1px solid var(--border-color)" }}>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 700, color: "var(--text-dark)", marginBottom: 14, letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 9, textTransform: "uppercase" }}>
-                <span className="step-number step-number--muted">02</span>
-                <span>Tu información <span style={{ fontFamily: "var(--font-body)", fontWeight: 500, color: "var(--text-muted)", textTransform: "none" }}>(opcional)</span></span>
-              </div>
-              <div style={{ marginBottom: 16 }}>
-                <label htmlFor="review-curso-select" style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>
-                  Curso llevado
-                </label>
-                <select
-                  id="review-curso-select"
-                  className="input"
-                  style={{ padding: "11px 14px", fontSize: 14, cursor: profCourses.length > 0 ? "pointer" : "not-allowed" }}
-                  value={effectiveCurso}
-                  onChange={(e) => setForm((prev) => ({ ...prev, curso: e.target.value }))}
-                  disabled={profCourses.length === 0}
-                >
-                  <option value="">No especificar / General</option>
-                  {profCourses.map((c) => (
-                    <option key={c} value={c}>
-                      {c.trim()}
-                    </option>
-                  ))}
-                </select>
-                {profCourses.length === 0 && (
-                  <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.45 }}>
-                    Este profesor aún no tiene cursos registrados. Puedes publicar tu reseña de forma general.
-                  </p>
-                )}
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 16 }}>
-                <div>
-                  <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>Tu facultad</label>
-                  <select
-                    className="input"
-                    style={{ padding: "11px 14px", fontSize: 14, cursor: "pointer" }}
-                    value={form.facultadAlumno}
-                    onChange={(e) => setForm((prev) => ({ ...prev, facultadAlumno: e.target.value, carrera: "" }))}
-                  >
-                    <option value="">Selecciona tu facultad</option>
-                    {FACULTADES_FORM.map((f) => (
-                      <option key={f} value={f}>
-                        {f}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>Tu carrera</label>
-                  <select
-                    className="input"
-                    style={{ padding: "11px 14px", fontSize: 14, cursor: "pointer" }}
-                    value={form.carrera}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      const matchFac = Object.keys(carreras || {}).find((fac) => carreras[fac].includes(val));
-                      setForm((prev) => ({
-                        ...prev,
-                        carrera: val,
-                        ...(matchFac && !prev.facultadAlumno ? { facultadAlumno: matchFac } : {}),
-                      }));
-                    }}
-                    disabled={carrerasForm.length === 0}
-                  >
-                    <option value="">Selecciona tu carrera</option>
-                    {carrerasForm.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div style={{ marginBottom: 16 }}>
-                <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 8, fontWeight: 700 }}>Ciclo cursado</label>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
-                    const active = form.ciclo === String(n);
-                    return (
-                      <button
-                        type="button"
-                        key={n}
-                        aria-pressed={active}
-                        onClick={() => setForm((prev) => ({ ...prev, ciclo: prev.ciclo === String(n) ? "" : String(n) }))}
-                        className="choice-pill font-mono"
-                        style={{
-                          minWidth: 40,
-                          minHeight: 40,
-                          padding: "0 12px",
-                          background: active ? "var(--primary-blue)" : "var(--card-bg)",
-                          color: active ? "#fff" : "var(--text-medium)",
-                          borderColor: active ? "var(--primary-blue)" : "var(--border-color)",
-                          boxShadow: active ? "0 4px 12px rgba(21, 96, 170, 0.25)" : "none"
-                        }}
-                      >
-                        {n}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div>
-                <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>Semestre cursado</label>
-                <select
-                  className="input"
-                  style={{ padding: "11px 14px", fontSize: 14, cursor: "pointer" }}
-                  value={form.semestre || ""}
-                  onChange={(e) => setForm((prev) => ({ ...prev, semestre: e.target.value }))}
-                >
-                  <option value="">No especificar</option>
-                  {SEMESTRES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* SECCIÓN 3: OPINIÓN */}
-            <div style={{ background: "var(--surface-subtle)", padding: 18, borderRadius: 16, border: "1px solid var(--border-color)" }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 700, color: "var(--text-dark)", marginBottom: 14, letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 9, textTransform: "uppercase" }}>
-                <span className="step-number step-number--orange">03</span>
+                <span className="step-number step-number--orange">02</span>
                 <span>Tu opinión</span>
               </div>
               <textarea
                 className="textarea"
-                style={{ fontSize: 14.5, padding: 16, minHeight: 120 }}
+                style={{ fontSize: 14.5, padding: 15, minHeight: 118 }}
                 value={form.texto}
                 onChange={(e) => {
                   if (e.target.value.length <= 500) setForm((prev) => ({ ...prev, texto: e.target.value }));
@@ -760,11 +692,168 @@ export const Perfil = ({
                 <span className="font-mono tabular-nums" style={{ fontSize: 12, color: form.texto.length >= 450 ? "var(--danger-text)" : "var(--text-light)", fontWeight: 600 }}>
                   {form.texto.length} / 500
                 </span>
-                {form.texto.length < 20 && form.texto.length > 0 && (
-                  <span style={{ fontSize: 12, color: "var(--orange-text)", fontWeight: 600 }}>Mínimo 20 caracteres</span>
+                {form.texto.length > 0 && form.texto.length < 20 && (
+                  <span style={{ fontSize: 12, color: "var(--orange-text)", fontWeight: 700 }}>Faltan {20 - form.texto.length} caracteres</span>
+                )}
+                {form.texto.length >= 20 && (
+                  <span style={{ fontSize: 12, color: "var(--green-text)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    <CheckIcon size={13} /> Comentario listo
+                  </span>
                 )}
               </div>
             </div>
+
+            {/* SECCIÓN 3: INFORMACIÓN OPCIONAL (colapsada por defecto) */}
+            {(() => {
+              const optionalCount = [effectiveCurso, form.facultadAlumno, form.carrera, form.ciclo, form.semestre].filter(Boolean).length;
+              return (
+                <div>
+                  <button
+                    type="button"
+                    className="accordion-toggle-btn"
+                    aria-expanded={showOptionalInfo}
+                    onClick={() => setShowOptionalInfo((v) => !v)}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                      <span className="step-number step-number--muted">03</span>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--text-dark)" }}>
+                          Datos opcionales{" "}
+                          <span style={{ fontWeight: 500, color: "var(--text-muted)", fontSize: 12.5 }}>
+                            (curso, facultad, ciclo)
+                          </span>
+                        </div>
+                        {optionalCount > 0 && (
+                          <div style={{ fontSize: 11.5, color: "var(--blue-text)", fontWeight: 700, marginTop: 2 }}>
+                            {optionalCount} {optionalCount === 1 ? "dato seleccionado" : "datos seleccionados"}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <span style={{ color: "var(--text-muted)", display: "inline-flex", flexShrink: 0 }}>
+                      {showOptionalInfo ? <ChevronUpIcon size={17} /> : <ChevronDownIcon size={17} />}
+                    </span>
+                  </button>
+
+                  {showOptionalInfo && (
+                    <div className="fade-in" style={{ background: "var(--surface-subtle)", padding: 18, borderRadius: 16, border: "1px solid var(--border-color)", marginTop: 10 }}>
+                      <div style={{ marginBottom: 16 }}>
+                        <label htmlFor="review-curso-select" style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>
+                          Curso llevado
+                        </label>
+                        <select
+                          id="review-curso-select"
+                          className="input"
+                          style={{ padding: "11px 14px", fontSize: 14, cursor: profCourses.length > 0 ? "pointer" : "not-allowed" }}
+                          value={effectiveCurso}
+                          onChange={(e) => setForm((prev) => ({ ...prev, curso: e.target.value }))}
+                          disabled={profCourses.length === 0}
+                        >
+                          <option value="">No especificar / General</option>
+                          {profCourses.map((c) => (
+                            <option key={c} value={c}>
+                              {c.trim()}
+                            </option>
+                          ))}
+                        </select>
+                        {profCourses.length === 0 && (
+                          <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.45 }}>
+                            Este profesor aún no tiene cursos registrados. Puedes publicar tu reseña de forma general.
+                          </p>
+                        )}
+                      </div>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 16 }}>
+                        <div>
+                          <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>Tu facultad</label>
+                          <select
+                            className="input"
+                            style={{ padding: "11px 14px", fontSize: 14, cursor: "pointer" }}
+                            value={form.facultadAlumno}
+                            onChange={(e) => setForm((prev) => ({ ...prev, facultadAlumno: e.target.value, carrera: "" }))}
+                          >
+                            <option value="">Selecciona tu facultad</option>
+                            {FACULTADES_FORM.map((f) => (
+                              <option key={f} value={f}>
+                                {f}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>Tu carrera</label>
+                          <select
+                            className="input"
+                            style={{ padding: "11px 14px", fontSize: 14, cursor: "pointer" }}
+                            value={form.carrera}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const matchFac = Object.keys(carreras || {}).find((fac) => carreras[fac].includes(val));
+                              setForm((prev) => ({
+                                ...prev,
+                                carrera: val,
+                                ...(matchFac && !prev.facultadAlumno ? { facultadAlumno: matchFac } : {}),
+                              }));
+                            }}
+                            disabled={carrerasForm.length === 0}
+                          >
+                            <option value="">Selecciona tu carrera</option>
+                            {carrerasForm.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                      <div style={{ marginBottom: 16 }}>
+                        <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 8, fontWeight: 700 }}>Ciclo cursado</label>
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+                            const active = form.ciclo === String(n);
+                            return (
+                              <button
+                                type="button"
+                                key={n}
+                                aria-pressed={active}
+                                onClick={() => setForm((prev) => ({ ...prev, ciclo: prev.ciclo === String(n) ? "" : String(n) }))}
+                                className="choice-pill font-mono"
+                                style={{
+                                  minWidth: 40,
+                                  minHeight: 40,
+                                  padding: "0 12px",
+                                  background: active ? "var(--primary-blue)" : "var(--card-bg)",
+                                  color: active ? "#fff" : "var(--text-medium)",
+                                  borderColor: active ? "var(--primary-blue)" : "var(--border-color)",
+                                  boxShadow: active ? "0 4px 12px rgba(21, 96, 170, 0.25)" : "none"
+                                }}
+                              >
+                                {n}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <div>
+                        <label style={{ fontSize: 13, color: "var(--text-dark)", display: "block", marginBottom: 6, fontWeight: 700 }}>Semestre cursado</label>
+                        <select
+                          className="input"
+                          style={{ padding: "11px 14px", fontSize: 14, cursor: "pointer" }}
+                          value={form.semestre || ""}
+                          onChange={(e) => setForm((prev) => ({ ...prev, semestre: e.target.value }))}
+                        >
+                          <option value="">No especificar</option>
+                          {SEMESTRES.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {formErr && (
               <div
@@ -933,7 +1022,7 @@ export const Perfil = ({
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
                     <span className="pill" style={{ background: "var(--surface-subtle)", border: "1px solid var(--border-color)", fontSize: 11, color: "var(--text-muted)", padding: "3px 9px" }}>
                       <ClockIcon size={11} />
-                      <span>{formatFecha(r.createdAt)}</span>
+                      <span>{formatFechaCorta(r.createdAt)}</span>
                     </span>
                     {typeof r.curso === "string" && r.curso.trim() && (
                       <span className="pill review-course-badge" title={r.curso.trim()}>
@@ -985,7 +1074,7 @@ export const Perfil = ({
               ))}
             </div>
 
-            <p style={{ fontSize: 15, color: "var(--text-dark)", lineHeight: 1.72, whiteSpace: "pre-line" }}>{r.texto}</p>
+            <p className="review-body-text">{r.texto}</p>
 
             <Divider />
 

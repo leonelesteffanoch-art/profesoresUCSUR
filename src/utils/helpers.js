@@ -434,6 +434,16 @@ export const initials = n => {
   return n.split(" ").map(x => x[0]).slice(0, 2).join("");
 };
 
+export const shortFaculty = fac => {
+  if (!fac) return "";
+  if (fac === "Cursos Básicos y Generales") return "Cursos Básicos";
+  if (fac === "Ciencias de la Ingenieria") return "Ingeniería";
+  return fac
+    .replace(/^Ciencias de la\s+/i, "")
+    .replace(/^Ciencias\s+/i, "")
+    .trim();
+};
+
 export const ratingColor = r => r >= 4.5 ? "#059669" : r >= 3.5 ? "#1560AA" : r >= 2.5 ? "#E87722" : "#DC2626";
 
 export const ratingLabel = r => r >= 4.5 ? "Excelente" : r >= 3.5 ? "Bueno" : r >= 2.5 ? "Regular" : "Deficiente";
@@ -668,6 +678,17 @@ export const formatFecha = d => {
   if (diff < 86400) return `Hace ${Math.floor(diff / 3600)}h`;
   return date.toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric" }) +
     " · " + date.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+};
+
+export const formatFechaCorta = d => {
+  if (!d) return "";
+  const date = d?.toDate ? d.toDate() : new Date(d);
+  const ahora = new Date();
+  const diff = (ahora - date) / 1000;
+  if (diff < 60) return "Hace un momento";
+  if (diff < 3600) return `Hace ${Math.floor(diff / 60)} min`;
+  if (diff < 86400) return `Hace ${Math.floor(diff / 3600)}h`;
+  return date.toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric" });
 };
 
 export const formatFechaExacta = d => {

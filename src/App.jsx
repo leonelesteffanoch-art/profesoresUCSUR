@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from "react";
 import { Routes, Route, useNavigate, useParams, useLocation } from "react-router-dom";
 import { collection, addDoc, doc, updateDoc, deleteDoc, getDocs, onSnapshot, query, orderBy, serverTimestamp, increment, writeBatch, deleteField, where } from "firebase/firestore";
 import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import { db, auth, COL_RESENAS } from "./services/firebase.js";
 import { FORM_EMPTY, ADD_EMPTY, FRASES_INICIO, CRIT } from "./constants.js";
-import { calcRating, similarity, capitalizeName, normalizeText, formatCourseName, normalizeCourseKey, resolveCanonicalCourse, validateCourseInput } from "./utils/helpers.js";
+import { calcRating, similarity, capitalizeName, normalizeCourseKey, resolveCanonicalCourse, validateCourseInput } from "./utils/helpers.js";
 
 import "./index.css";
 import { Header } from "./components/Header.jsx";
@@ -25,7 +25,7 @@ function PerfilRoute(props) {
   return <PerfilRouteContent key={profId} profId={profId} {...props} />;
 }
 
-function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, formRef, recomendarFacultad, navigate, savedIds, toggleSaveProf, setRankCursoFiltro }) {
+function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, formRef, recomendarFacultad, savedIds, toggleSaveProf, setRankCursoFiltro }) {
   const nav = useNavigate();
   const [form, setForm] = useState(FORM_EMPTY);
   const [formErr, setFormErr] = useState("");
@@ -85,7 +85,10 @@ function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras,
       await updateDoc(doc(db, "profesores", profId), { rating: calcRating(updatedR), totalReseñas: updatedR.length });
       setForm(FORM_EMPTY); setFormErr("");
       showToast("✅ ¡Reseña publicada de forma anónima!");
-    } catch (e) { showToast("❌ Error al publicar. Verifica tu conexión."); }
+    } catch (e) {
+      console.error("Error al publicar reseña:", e);
+      showToast("❌ Error al publicar. Verifica tu conexión.");
+    }
   };
 
   const toggleUtil = async (pId, resId, tipo) => {
@@ -96,7 +99,10 @@ function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras,
       const nuevos = { ...votados, [resId]: tipo };
       setVotados(nuevos);
       localStorage.setItem("rmp_votes", JSON.stringify(nuevos));
-    } catch (e) { showToast("❌ Error al registrar tu voto."); }
+    } catch (e) {
+      console.error("Error al registrar voto:", e);
+      showToast("❌ Error al registrar tu voto.");
+    }
   };
 
   const reportarResena = async (pId, resId, texto, profNombre) => {
@@ -111,7 +117,10 @@ function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras,
       setReportadosLocal(nuevosRep);
       localStorage.setItem("rmp_reported", JSON.stringify(nuevosRep));
       showToast("⚠️ Reseña reportada. La revisaremos pronto.");
-    } catch (e) { showToast("❌ Error al enviar el reporte. Verifica tu conexión."); }
+    } catch (e) {
+      console.error("Error al enviar reporte:", e);
+      showToast("❌ Error al enviar el reporte. Verifica tu conexión.");
+    }
   };
 
   if (!selProf) {
@@ -179,6 +188,7 @@ export default function App() {
   const [addCursoSede, setAddCursoSede] = useState([]);
   const [addCursoFac, setAddCursoFac] = useState([]);
   const [toast, setToast] = useState(null);
+  const showToast = useCallback(msg => setToast(msg), []);
   const [rankTab, setRankTab] = useState(() => sessionStorage.getItem("rankTab") || "top");
   const [rankCursoFiltro, setRankCursoFiltro] = useState(() => sessionStorage.getItem("rankCurso") || "");
   const [loading, setLoading] = useState(true);
@@ -186,10 +196,14 @@ export default function App() {
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPass, setAdminPass] = useState("");
   const [adminLoading, setAdminLoading] = useState(false);
-  const [reportes, setReportes] = useState([]);
+  const [reportesState, setReportesState] = useState({ uid: null, items: [] });
   const [noticias, setNoticias] = useState([]);
   const [feedbacks, setFeedbacks] = useState([]);
-  const [fraseInicio, setFraseInicio] = useState(FRASES_INICIO[0]);
+  const [fraseSeed] = useState(() => Math.floor(Math.random() * FRASES_INICIO.length));
+  const fraseInicio = useMemo(() => {
+    const keyHash = (location.key || "").split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    return FRASES_INICIO[(fraseSeed + keyHash) % FRASES_INICIO.length];
+  }, [fraseSeed, location.key]);
   const [editCursoProf, setEditCursoProf] = useState(null);
   const [editCursoVal, setEditCursoVal] = useState("");
   const [todasResenas, setTodasResenas] = useState([]);
@@ -217,11 +231,11 @@ export default function App() {
     setSavedIds(prev => {
       const exists = prev.includes(profId);
       const next = exists ? prev.filter(id => id !== profId) : [...prev, profId];
-      try { localStorage.setItem("rmp_saved_profs", JSON.stringify(next)); } catch {}
+      try { localStorage.setItem("rmp_saved_profs", JSON.stringify(next)); } catch (err) { console.warn("No se pudo guardar profesores favoritos:", err); }
       showToast(exists ? `🔖 Quitaste a ${profNombre || "profesor"} de tu lista` : `🔖 Guardaste a ${profNombre || "profesor"} en tu lista`);
       return next;
     });
-  }, []);
+  }, [showToast]);
 
   const [votados, setVotados] = useState(() => {
     try { return JSON.parse(localStorage.getItem("rmp_votes") || "{}"); }
@@ -311,15 +325,18 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (!adminUser) {
-      setReportes([]);
-      return;
-    }
+    if (!adminUser) return;
+    const uid = adminUser.uid;
     const unsub = onSnapshot(collection(db, "reportes"), snap => {
-      setReportes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      setReportesState({ uid, items: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
     });
     return () => unsub();
   }, [adminUser]);
+
+  const reportes = useMemo(
+    () => (adminUser && reportesState.uid === adminUser.uid ? reportesState.items : []),
+    [adminUser, reportesState]
+  );
 
   useEffect(() => {
     const q = query(collection(db, "noticias"), orderBy("createdAt", "desc"));
@@ -366,11 +383,8 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Randomize phrase on home visits
+  // Scroll to top on route changes
   useEffect(() => {
-    if (location.pathname === "/") {
-      setFraseInicio(FRASES_INICIO[Math.floor(Math.random() * FRASES_INICIO.length)]);
-    }
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
@@ -379,8 +393,6 @@ export default function App() {
     sessionStorage.setItem("rankTab", rankTab);
     sessionStorage.setItem("rankCurso", rankCursoFiltro);
   }, [rankTab, rankCursoFiltro]);
-
-  const showToast = useCallback(msg => setToast(msg), []);
 
   // Universal navigate function that maps old page names to routes
   const navigate = useCallback((p, prof = null) => {
@@ -506,7 +518,10 @@ export default function App() {
       await updateDoc(doc(db, "profesores", addProfSel.id), updates);
       showToast(`✅ Curso "${newCurso}" agregado a ${addProfSel.nombre}`);
       setTimeout(() => nav("/"), 1200);
-    } catch (e) { showToast("❌ Error al agregar el curso."); }
+    } catch (e) {
+      console.error("Error al agregar el curso:", e);
+      showToast("❌ Error al agregar el curso.");
+    }
   };
 
   const editarProfesor = async (id, nombre, bio, sede, alerta = "", facultades = [], sedes = []) => {
@@ -526,6 +541,7 @@ export default function App() {
       await updateDoc(doc(db, "profesores", id), updates);
       showToast("✅ Profesor actualizado.");
     } catch (e) {
+      console.error("Error al editar el profesor:", e);
       showToast("❌ Error al editar el profesor.");
     }
   };
@@ -538,6 +554,7 @@ export default function App() {
       localStorage.setItem(`rec_fac_${id}_${facultad}`, "true");
       showToast(`✅ Sugerencia para ${facultad} enviada.`);
     } catch (e) {
+      console.error("Error al enviar la sugerencia de facultad:", e);
       showToast("❌ Error al enviar la sugerencia.");
     }
   };
@@ -552,6 +569,7 @@ export default function App() {
       });
       showToast(`✅ Facultad ${facultad} agregada a ${prof.nombre}.`);
     } catch (e) {
+      console.error("Error al aplicar sugerencia de facultad:", e);
       showToast("❌ Error al aplicar sugerencia.");
     }
   };
@@ -563,6 +581,7 @@ export default function App() {
       });
       showToast("✅ Sugerencia rechazada.");
     } catch (e) {
+      console.error("Error al rechazar sugerencia de facultad:", e);
       showToast("❌ Error al rechazar sugerencia.");
     }
   };
@@ -574,6 +593,7 @@ export default function App() {
       });
       showToast("✅ Sugerencias limpiadas.");
     } catch (e) {
+      console.error("Error al limpiar sugerencias:", e);
       showToast("❌ Error al limpiar sugerencias.");
     }
   };
@@ -583,7 +603,10 @@ export default function App() {
     try {
       await updateDoc(doc(db, "profesores", prof.id), { cursos: (prof.cursos || []).filter(c => c !== curso) });
       showToast("✅ Curso eliminado.");
-    } catch (e) { showToast("❌ Error al eliminar el curso."); }
+    } catch (e) {
+      console.error("Error al eliminar el curso:", e);
+      showToast("❌ Error al eliminar el curso.");
+    }
   };
 
   const adminAgregarCurso = async (prof) => {
@@ -602,7 +625,10 @@ export default function App() {
       await updateDoc(doc(db, "profesores", prof.id), { cursos: [...(prof.cursos || []), newCurso] });
       setEditCursoProf(null); setEditCursoVal("");
       showToast(`✅ Curso "${newCurso}" agregado.`);
-    } catch (e) { showToast("❌ Error al agregar el curso."); }
+    } catch (e) {
+      console.error("Error al agregar el curso (admin):", e);
+      showToast("❌ Error al agregar el curso.");
+    }
   };
 
   const eliminarProfesor = async (p) => {
@@ -612,7 +638,10 @@ export default function App() {
       for (const r of rSnap.docs) await deleteDoc(doc(db, "profesores", p.id, COL_RESENAS, r.id));
       await deleteDoc(doc(db, "profesores", p.id));
       showToast(`🗑️ ${p.nombre} eliminado.`);
-    } catch (e) { showToast("❌ Error al eliminar."); }
+    } catch (e) {
+      console.error("Error al eliminar profesor:", e);
+      showToast("❌ Error al eliminar.");
+    }
   };
 
   const fusionarCursosGlobal = async (cursoMalo, cursoBueno, skipConfirm = false) => {
@@ -756,7 +785,10 @@ export default function App() {
       setTodasResenas(prev => prev.filter(x => x.id !== r.id));
       setProfesores(prev => prev.map(x => x.id === profObj.id ? { ...x, rating: newRating, totalReseñas: remaining.length } : x));
       showToast("🗑️ Reseña eliminada.");
-    } catch (e) { showToast("❌ Error al eliminar."); }
+    } catch (e) {
+      console.error("Error al eliminar reseña:", e);
+      showToast("❌ Error al eliminar.");
+    }
   };
 
   const fusionarProfesores = async (profEliminar, profDestino) => {
@@ -821,6 +853,7 @@ export default function App() {
       await addDoc(collection(db, "noticias"), { titulo, contenido, imagenUrl: imagenUrl || "", link: link || "", createdAt: serverTimestamp() });
       showToast("✅ Noticia publicada.");
     } catch (e) {
+      console.error("Error al publicar noticia:", e);
       showToast("❌ Error al publicar noticia.");
     }
   };
@@ -831,6 +864,7 @@ export default function App() {
       await deleteDoc(doc(db, "noticias", id));
       showToast("🗑️ Noticia eliminada.");
     } catch (e) {
+      console.error("Error al eliminar noticia:", e);
       showToast("❌ Error al eliminar noticia.");
     }
   };
@@ -840,6 +874,7 @@ export default function App() {
       await addDoc(collection(db, "feedbacks"), { ...formFeedback, createdAt: serverTimestamp() });
       showToast("✅ ¡Gracias por tu sugerencia!");
     } catch (e) {
+      console.error("Error al enviar feedback:", e);
       showToast("❌ Error al enviar. Verifica tu conexión.");
     }
   };
@@ -848,21 +883,30 @@ export default function App() {
     try {
       await updateDoc(doc(db, "feedbacks", id), { estado: "archivado" });
       showToast("📦 Sugerencia archivada.");
-    } catch (e) { showToast("❌ Error."); }
+    } catch (e) {
+      console.error("Error al archivar feedback:", e);
+      showToast("❌ Error.");
+    }
   };
 
   const destruirFeedback = async (id) => {
     try {
       await deleteDoc(doc(db, "feedbacks", id));
       showToast("🗑️ Sugerencia eliminada permanentemente.");
-    } catch (e) { showToast("❌ Error."); }
+    } catch (e) {
+      console.error("Error al eliminar feedback:", e);
+      showToast("❌ Error.");
+    }
   };
 
   const responderFeedback = async (id, respuesta) => {
     try {
       await updateDoc(doc(db, "feedbacks", id), { respuesta, esPublico: true, respondidoAt: serverTimestamp() });
       showToast("💬 Respuesta publicada en el inicio.");
-    } catch (e) { showToast("❌ Error al publicar."); }
+    } catch (e) {
+      console.error("Error al publicar respuesta de feedback:", e);
+      showToast("❌ Error al publicar.");
+    }
   };
 
   const crearSolicitud = async (curso, sede, contactoData) => {
@@ -888,7 +932,10 @@ export default function App() {
       setVotadosSol(nuevos);
       localStorage.setItem("rmp_votes_sol", JSON.stringify(nuevos));
       showToast(`✅ Solicitud para ${curso} creada con tu voto.`);
-    } catch (e) { showToast("❌ Error al crear solicitud."); }
+    } catch (e) {
+      console.error("Error al crear solicitud:", e);
+      showToast("❌ Error al crear solicitud.");
+    }
   };
 
   const votarSolicitud = async (id, contactoData) => {
@@ -911,7 +958,10 @@ export default function App() {
       setVotadosSol(nuevos);
       localStorage.setItem("rmp_votes_sol", JSON.stringify(nuevos));
       showToast("🔥 ¡Voto registrado!");
-    } catch (e) { showToast("❌ Error al votar."); }
+    } catch (e) {
+      console.error("Error al votar solicitud:", e);
+      showToast("❌ Error al votar.");
+    }
   };
 
   return (
@@ -1001,7 +1051,6 @@ export default function App() {
               reportadosLocal={reportadosLocal} setReportadosLocal={setReportadosLocal}
               votados={votados} setVotados={setVotados}
               formRef={formRef} recomendarFacultad={recomendarFacultad}
-              navigate={navigate}
               savedIds={savedIds}
               toggleSaveProf={toggleSaveProf}
               setRankCursoFiltro={setRankCursoFiltro}
