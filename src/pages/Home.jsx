@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, Fragment } from "react";
+import { useState, useEffect, useRef, useMemo, useDeferredValue, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { FACULTADES, FAC_COLOR, FAC_EMOJI, B, OR, SEDES } from "../constants.js";
 import { Link } from "react-router-dom";
@@ -17,7 +17,6 @@ import {
   TrophyIcon,
   PlusIcon,
   ArrowDownIcon,
-  SparklesIcon,
   PinIcon,
   BookIcon,
   CrownIcon,
@@ -40,7 +39,7 @@ export const Home = ({
   loading,
   navigate,
   noticias,
-  solicitudes,
+  solicitudesCount = 0,
   savedIds = []
 }) => {
   const [currentNewsIdx, setCurrentNewsIdx] = useState(0);
@@ -71,20 +70,27 @@ export const Home = ({
     return () => clearInterval(interval);
   }, [noticias, newsHovered]);
 
-  const filtered = profesores
-    .filter(p => !onlySaved || savedIds.includes(p.id))
-    .filter(p => normalizeText(p.nombre).includes(normalizeText(busqueda)) || p.cursos?.some(c => normalizeText(c).includes(normalizeText(busqueda))))
-    .filter(p => facFiltro === "Todas" || p.facultades?.includes(facFiltro))
-    .filter(p => sedeFiltro.length === 0 || p.sedes?.some(s => sedeFiltro.includes(s)))
-    .sort((a, b) => {
-      if (sortBy === "alfabetico") return a.nombre.localeCompare(b.nombre);
-      if (sortBy === "aleatorio") return (b._randomOrder || 0) - (a._randomOrder || 0);
-      if (sortBy === "rating") return (b.rating || 0) - (a.rating || 0);
-      return (b.totalReseñas || 0) - (a.totalReseñas || 0);
-    });
+  const deferredBusqueda = useDeferredValue(busqueda);
 
-  const totalResenas = profesores.reduce((t, p) => t + (p.totalReseñas || 0), 0);
-  const profesoresNuevos = profesores.filter(p => (p.totalReseñas || 0) === 0);
+  const filtered = useMemo(() => {
+    const q = normalizeText(deferredBusqueda);
+    return profesores
+      .filter(p => !onlySaved || savedIds.includes(p.id))
+      .filter(p => !q || (p._searchText ? p._searchText.includes(q) : (normalizeText(p.nombre).includes(q) || p.cursos?.some(c => normalizeText(c).includes(q)))))
+      .filter(p => facFiltro === "Todas" || p.facultades?.includes(facFiltro))
+      .filter(p => sedeFiltro.length === 0 || p.sedes?.some(s => sedeFiltro.includes(s)))
+      .sort((a, b) => {
+        if (sortBy === "alfabetico") return a.nombre.localeCompare(b.nombre);
+        if (sortBy === "aleatorio") return (b._randomOrder || 0) - (a._randomOrder || 0);
+        if (sortBy === "rating") return (b.rating || 0) - (a.rating || 0);
+        return (b.totalReseñas || 0) - (a.totalReseñas || 0);
+      });
+  }, [profesores, onlySaved, savedIds, deferredBusqueda, facFiltro, sedeFiltro, sortBy]);
+
+  const totalResenas = useMemo(
+    () => profesores.reduce((t, p) => t + (p.totalReseñas || 0), 0),
+    [profesores]
+  );
   const activeFilterCount = (facFiltro !== "Todas" ? 1 : 0) + sedeFiltro.length + (onlySaved ? 1 : 0);
   const isSearchEmpty = !busqueda && activeFilterCount === 0;
 
@@ -191,7 +197,7 @@ export const Home = ({
               { id: "profesores", n: profesores.length, l: "profesores", icon: <UsersIcon />, accent: "#7dd3fc" },
               { id: "resenas", n: totalResenas, l: "reseñas", icon: <MessageIcon size={17} />, accent: "#fdba74" },
               { id: "facultades", n: FACULTADES.length - 1, l: "facultades", icon: <BuildingIcon />, accent: "#a5b4fc" },
-              { id: "solicitudes", n: solicitudes?.length || 0, l: "secciones pedidas", icon: <BallotIcon />, accent: "#86efac" }
+              { id: "solicitudes", n: solicitudesCount, l: "secciones pedidas", icon: <BallotIcon />, accent: "#86efac" }
             ].map(s => (
               <button
                 key={s.l}
@@ -229,8 +235,6 @@ export const Home = ({
         className="home-search-sticky"
         style={{
           background: "var(--glass-sticky)",
-          backdropFilter: "blur(18px)",
-          WebkitBackdropFilter: "blur(18px)",
           borderBottom: "1px solid var(--border-color)",
           padding: "11px 0",
           boxShadow: "var(--shadow-md)",
@@ -653,61 +657,6 @@ export const Home = ({
       </div>
 
       <div className="home-container" style={{ marginTop: 26, paddingBottom: 86 }}>
-        {/* Carrusel de Nuevos Profesores */}
-        {isSearchEmpty && profesoresNuevos.length > 0 && (
-          <div style={{ marginBottom: 30 }}>
-            <h3 style={{ fontSize: 17, fontWeight: 700, color: "var(--text-dark)", display: "flex", alignItems: "center", gap: 8, margin: "0 0 14px 0", flexWrap: "wrap" }}>
-              <span style={{ width: 28, height: 28, borderRadius: 9, background: "rgba(245, 158, 11, 0.14)", color: "var(--amber-text)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-                <SparklesIcon size={15} />
-              </span>
-              <span>Recién agregados</span>
-              <span style={{ color: "var(--text-light)", fontSize: 12.5, fontWeight: 600, fontFamily: "var(--font-body)" }}>¡Sé el primero en calificarlos!</span>
-            </h3>
-            <div className="custom-scrollbar" style={{ display: "flex", gap: 14, overflowX: "auto", paddingBottom: 12, scrollSnapType: "x mandatory" }}>
-              {profesoresNuevos.map(p => {
-                const accent = FAC_COLOR[p.facultad] || B;
-                return (
-                  <Link
-                    key={p.id}
-                    to={`/profesor/${p.id}`}
-                    className="card card-hover fade-in"
-                    style={{ width: 284, flexShrink: 0, padding: "18px", display: "flex", flexDirection: "column", gap: 12, textDecoration: "none", scrollSnapAlign: "start", position: "relative", overflow: "hidden" }}
-                  >
-                    <div className="prof-card-accent-bar" style={{ background: `linear-gradient(90deg, ${accent}, ${accent}45)` }} />
-                    <div style={{ display: "flex", alignItems: "center", gap: 12, paddingTop: 2 }}>
-                      <Avatar name={p.nombre} fac={p.facultad} size={46} />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 15, color: "var(--text-dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.nombre}</div>
-                        <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
-                          <span style={{ width: 7, height: 7, borderRadius: "50%", background: accent, flexShrink: 0 }} />
-                          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{p.facultad}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {(p.cursos || []).slice(0, 2).map(c => (
-                        <span key={c} className="badge-course" title={c}>
-                          <BookIcon size={12} style={{ color: "var(--text-light)" }} />
-                          <span className="badge-course-text">{c}</span>
-                        </span>
-                      ))}
-                      {(p.cursos || []).length > 2 && (
-                        <span className="badge-more">
-                          +{p.cursos.length - 2}
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ marginTop: "auto", paddingTop: 11, borderTop: "1px solid var(--border-color)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <span style={{ color: "var(--blue-text)", fontSize: 12.5, fontWeight: 700 }}>Dejar primera reseña</span>
-                      <span style={{ color: "var(--blue-text)", fontSize: 13, fontWeight: 700 }}>→</span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         {/* Contador de resultados cuando se busca, filtra o ve guardados */}
         {!loading && (!isSearchEmpty || sortBy !== "aleatorio") && (
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: onlySaved ? 10 : 14, flexWrap: "wrap", gap: 8 }}>
@@ -846,7 +795,7 @@ export const Home = ({
                 >
                   {/* Barra y halo de acento superior por facultad */}
                   <div className="prof-card-accent-bar" style={{ background: `linear-gradient(90deg, ${accent}, ${accent}45)` }} />
-                  <div className="prof-card-glow" style={{ background: accent }} aria-hidden="true" />
+                  <div className="prof-card-glow" style={{ background: `radial-gradient(circle, ${accent} 0%, transparent 70%)` }} aria-hidden="true" />
 
                   {/* Fila Superior: Avatar, Nombre/Facultad, Rating */}
                   <div style={{ display: "flex", alignItems: "flex-start", gap: 13, position: "relative", zIndex: 1 }}>

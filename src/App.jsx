@@ -4,7 +4,13 @@ import { collection, addDoc, doc, updateDoc, deleteDoc, getDocs, onSnapshot, que
 import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import { db, auth, COL_RESENAS } from "./services/firebase.js";
 import { FORM_EMPTY, ADD_EMPTY, FRASES_INICIO, TITULOS_INICIO, CRIT } from "./constants.js";
-import { calcRating, similarity, capitalizeName, normalizeCourseKey, resolveCanonicalCourse, validateCourseInput } from "./utils/helpers.js";
+import { calcRating, similarity, capitalizeName, normalizeText, normalizeCourseKey, resolveCanonicalCourse, validateCourseInput } from "./utils/helpers.js";
+import {
+  CACHE_TTL_MS,
+  fetchCollectionCached,
+  fetchDocCached,
+  invalidateCache,
+} from "./utils/firestoreCache.js";
 
 import "./index.css";
 import { Header } from "./components/Header.jsx";
@@ -12,12 +18,39 @@ import { Footer } from "./components/Footer.jsx";
 import { Toast } from "./components/UI/Toast.jsx";
 import { ScrollToTop } from "./components/UI/ScrollToTop.jsx";
 import { Home } from "./pages/Home.jsx";
-import { Ranking } from "./pages/Ranking.jsx";
-import { Agregar } from "./pages/Agregar.jsx";
-import { Perfil } from "./pages/Perfil.jsx";
-import { Feedback } from "./pages/Feedback.jsx";
-import { Solicitudes } from "./pages/Solicitudes.jsx";
+const Ranking = lazy(() => import("./pages/Ranking.jsx").then(m => ({ default: m.Ranking })));
+const Agregar = lazy(() => import("./pages/Agregar.jsx").then(m => ({ default: m.Agregar })));
+const Perfil = lazy(() => import("./pages/Perfil.jsx").then(m => ({ default: m.Perfil })));
+const Feedback = lazy(() => import("./pages/Feedback.jsx").then(m => ({ default: m.Feedback })));
+const Solicitudes = lazy(() => import("./pages/Solicitudes.jsx").then(m => ({ default: m.Solicitudes })));
 const Admin = lazy(() => import("./pages/Admin.jsx"));
+
+function mapProfesorDoc(id, data, existingRandomOrder) {
+  const facultades = Array.isArray(data.facultad)
+    ? data.facultad
+    : Array.isArray(data.facultades)
+      ? data.facultades
+      : [data.facultad].filter(Boolean);
+  let parsedSedes = [];
+  if (data.sedes && Array.isArray(data.sedes)) {
+    parsedSedes = data.sedes;
+  } else if (data.sede) {
+    parsedSedes = [data.sede];
+  }
+  const cursos = Array.isArray(data.cursos) ? data.cursos : [];
+
+  return {
+    id,
+    _randomOrder: existingRandomOrder ?? Math.random(),
+    ...data,
+    cursos,
+    facultad: facultades[0] || "",
+    facultades,
+    sede: parsedSedes[0] || "",
+    sedes: parsedSedes,
+    _searchText: normalizeText(`${data.nombre || ""} | ${cursos.join(" | ")}`),
+  };
+}
 
 // Wrapper that resolves profesor from URL param and resets form state cleanly on profId change
 function PerfilRoute(props) {
@@ -25,7 +58,7 @@ function PerfilRoute(props) {
   return <PerfilRouteContent key={profId} profId={profId} {...props} />;
 }
 
-function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, formRef, recomendarFacultad, savedIds, toggleSaveProf, setRankCursoFiltro }) {
+function PerfilRouteContent({ profId, profesores, setProfesores, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, formRef, recomendarFacultad, savedIds, toggleSaveProf, setRankCursoFiltro }) {
   const nav = useNavigate();
   const [form, setForm] = useState(FORM_EMPTY);
   const [formErr, setFormErr] = useState("");
@@ -49,14 +82,21 @@ function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras,
 
   const effectiveCurso = form.curso && profCourses.includes(form.curso) ? form.curso : "";
 
-  // Subscribe to reviews for this professor
+  // Fetch reviews for this professor using 5-min Firestore cache
   useEffect(() => {
     if (!profId) return;
+    let cancelled = false;
     const q = query(collection(db, "profesores", profId, COL_RESENAS), orderBy("createdAt", "desc"));
-    const unsub = onSnapshot(q, snap => {
-      setResenas(prev => ({ ...prev, [profId]: snap.docs.map(d => ({ id: d.id, ...d.data() })) }));
-    });
-    return () => unsub();
+    fetchCollectionCached(`resenas_${profId}`, q, CACHE_TTL_MS)
+      .then(snap => {
+        if (!cancelled) {
+          setResenas(prev => ({ ...prev, [profId]: snap.docs.map(d => ({ id: d.id, ...d.data() })) }));
+        }
+      })
+      .catch(e => {
+        console.error("Error al cargar reseñas del profesor:", e);
+      });
+    return () => { cancelled = true; };
   }, [profId, setResenas]);
 
   const allR = resenas[profId] || [];
@@ -80,9 +120,14 @@ function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras,
         ...(effectiveCurso ? { curso: effectiveCurso } : {}),
         util: 0, noUtil: 0, createdAt: serverTimestamp()
       };
-      await addDoc(collection(db, "profesores", profId, COL_RESENAS), r);
-      const updatedR = [r, ...allR];
-      await updateDoc(doc(db, "profesores", profId), { rating: calcRating(updatedR), totalReseñas: updatedR.length });
+      const docRef = await addDoc(collection(db, "profesores", profId, COL_RESENAS), r);
+      const localResena = { id: docRef.id, ...r, createdAt: new Date() };
+      const updatedR = [localResena, ...allR];
+      const newRating = calcRating(updatedR);
+      await updateDoc(doc(db, "profesores", profId), { rating: newRating, totalReseñas: updatedR.length });
+      setResenas(prev => ({ ...prev, [profId]: updatedR }));
+      setProfesores(prev => prev.map(p => p.id === profId ? { ...p, rating: newRating, totalReseñas: updatedR.length } : p));
+      invalidateCache(`resenas_${profId}`, "profesores");
       setForm(FORM_EMPTY); setFormErr("");
       showToast("✅ ¡Reseña publicada de forma anónima!");
       return true;
@@ -98,6 +143,11 @@ function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras,
     const r = resenas[pId]?.find(x => x.id === resId); if (!r) return;
     try {
       await updateDoc(doc(db, "profesores", pId, COL_RESENAS, resId), { [tipo]: increment(1) });
+      setResenas(prev => ({
+        ...prev,
+        [pId]: (prev[pId] || []).map(x => x.id === resId ? { ...x, [tipo]: (x[tipo] || 0) + 1 } : x),
+      }));
+      invalidateCache(`resenas_${pId}`);
       const nuevos = { ...votados, [resId]: tipo };
       setVotados(nuevos);
       localStorage.setItem("rmp_votes", JSON.stringify(nuevos));
@@ -215,6 +265,7 @@ export default function App() {
   const [editCursoVal, setEditCursoVal] = useState("");
   const [todasResenas, setTodasResenas] = useState([]);
   const [solicitudes, setSolicitudes] = useState([]);
+  const carrerasLoadedRef = useRef(false);
   
   // Dark mode
   const [darkMode, setDarkMode] = useState(() => {
@@ -262,38 +313,46 @@ export default function App() {
   const formRef = useRef();
 
   useEffect(() => {
-    const unsub = onSnapshot(collection(db, "profesores"), snap => {
-      setProfesores(snap.docs.map(d => {
-        const data = d.data();
-        const facultades = Array.isArray(data.facultad) ? data.facultad : [data.facultad].filter(Boolean);
-        let parsedSedes = [];
-        if (data.sedes && Array.isArray(data.sedes)) {
-          parsedSedes = data.sedes;
-        } else if (data.sede) {
-          parsedSedes = [data.sede];
+    if (adminUser) {
+      const unsub = onSnapshot(collection(db, "profesores"), snap => {
+        setProfesores(snap.docs.map(d => mapProfesorDoc(d.id, d.data())));
+        setLoading(false);
+      });
+      return () => unsub();
+    }
+
+    let cancelled = false;
+    fetchCollectionCached("profesores", collection(db, "profesores"), CACHE_TTL_MS)
+      .then(snap => {
+        if (!cancelled) {
+          setProfesores(snap.docs.map(d => mapProfesorDoc(d.id, d.data())));
+          setLoading(false);
         }
-        
-        return { 
-          id: d.id, 
-          _randomOrder: Math.random(), 
-          ...data,
-          facultad: facultades[0] || "",
-          facultades: facultades,
-          sede: parsedSedes[0] || "",
-          sedes: parsedSedes
-        };
-      }));
-      setLoading(false);
-    });
-    return () => unsub();
-  }, []);
+      })
+      .catch(e => {
+        console.error("Error al cargar profesores:", e);
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [adminUser]);
+
+  const needsCarreras = location.pathname.startsWith("/agregar") || location.pathname.startsWith("/profesor/");
 
   useEffect(() => {
-    const unsub = onSnapshot(doc(db, "config", "carreras"), snap => {
-      if (snap.exists()) setCarreras(snap.data());
-    });
-    return () => unsub();
-  }, []);
+    if (!needsCarreras || carrerasLoadedRef.current) return;
+    let cancelled = false;
+    fetchDocCached("carreras", doc(db, "config", "carreras"), CACHE_TTL_MS)
+      .then(snap => {
+        if (!cancelled && snap.exists()) {
+          carrerasLoadedRef.current = true;
+          setCarreras(snap.data());
+        }
+      })
+      .catch(e => {
+        console.error("Error al cargar carreras:", e);
+      });
+    return () => { cancelled = true; };
+  }, [needsCarreras]);
 
   const cargarTodasLasResenas = async () => {
     if (!adminUser || profesores.length === 0) return false;
@@ -347,35 +406,69 @@ export default function App() {
 
   useEffect(() => {
     const q = query(collection(db, "noticias"), orderBy("createdAt", "desc"));
-    const unsub = onSnapshot(q, snap => {
-      setNoticias(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
-    return () => unsub();
-  }, []);
+    if (adminUser) {
+      const unsub = onSnapshot(q, snap => {
+        setNoticias(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      });
+      return () => unsub();
+    }
+
+    if (location.pathname !== "/") return;
+    let cancelled = false;
+    fetchCollectionCached("noticias", q, CACHE_TTL_MS)
+      .then(snap => {
+        if (!cancelled) setNoticias(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      })
+      .catch(e => {
+        console.error("Error al cargar noticias:", e);
+      });
+    return () => { cancelled = true; };
+  }, [adminUser, location.pathname]);
+
+  const needsFullSolicitudes = Boolean(adminUser) || location.pathname.startsWith("/solicitudes");
 
   useEffect(() => {
-    const unsub = onSnapshot(collection(db, "solicitudes"), snap => {
-      setSolicitudes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
-    return () => unsub();
-  }, []);
+    if (needsFullSolicitudes) {
+      const unsub = onSnapshot(collection(db, "solicitudes"), snap => {
+        setSolicitudes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      });
+      return () => unsub();
+    }
+
+    if (location.pathname !== "/") return;
+    let cancelled = false;
+    fetchCollectionCached("solicitudes", collection(db, "solicitudes"), CACHE_TTL_MS)
+      .then(snap => {
+        if (!cancelled) setSolicitudes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      })
+      .catch(e => {
+        console.warn("No se pudieron cargar solicitudes:", e);
+      });
+    return () => { cancelled = true; };
+  }, [needsFullSolicitudes, location.pathname]);
 
   useEffect(() => {
-    if (!adminUser) {
-      // Usuarios normales solo ven respuestas públicas
-      const q = query(collection(db, "feedbacks"), where("esPublico", "==", true));
+    if (adminUser) {
+      // Admin ve todo en tiempo real
+      const q = query(collection(db, "feedbacks"), orderBy("createdAt", "desc"));
       const unsub = onSnapshot(q, snap => {
         setFeedbacks(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       });
       return () => unsub();
     }
-    // Admin ve todo
-    const q = query(collection(db, "feedbacks"), orderBy("createdAt", "desc"));
-    const unsub = onSnapshot(q, snap => {
-      setFeedbacks(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
-    return () => unsub();
-  }, [adminUser]);
+
+    if (!location.pathname.startsWith("/feedback")) return;
+    let cancelled = false;
+    const q = query(collection(db, "feedbacks"), where("esPublico", "==", true));
+    fetchCollectionCached("feedbacks_public", q, CACHE_TTL_MS)
+      .then(snap => {
+        if (!cancelled) setFeedbacks(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      })
+      .catch(e => {
+        console.error("Error al cargar feedbacks:", e);
+      });
+    return () => { cancelled = true; };
+  }, [adminUser, location.pathname]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, user => {
@@ -460,17 +553,18 @@ export default function App() {
       const allGlobal = [...new Set(profesores.flatMap(p => p.cursos || []))];
       const canonicalCurso = resolveCanonicalCourse(addProf.curso, allGlobal);
 
-      const profRef = await addDoc(collection(db, "profesores"), { 
-        nombre: capitalizeName(addProf.nombre.trim()), 
-        facultad: addProf.facultades ? addProf.facultades : [addProf.facultad], 
-        cursos: [canonicalCurso], 
+      const nuevoProfData = {
+        nombre: capitalizeName(addProf.nombre.trim()),
+        facultad: addProf.facultades ? addProf.facultades : [addProf.facultad],
+        cursos: [canonicalCurso],
         sede: addProf.sedes ? addProf.sedes[0] : addProf.sede,
         sedes: addProf.sedes ? addProf.sedes : [addProf.sede].filter(Boolean),
-        bio: addProf.bio.trim() || "Profesor de la Universidad Científica del Sur.", 
-        rating: initialRating, 
-        totalReseñas: hasReview ? 1 : 0, 
-        createdAt: serverTimestamp() 
-      });
+        bio: addProf.bio.trim() || "Profesor de la Universidad Científica del Sur.",
+        rating: initialRating,
+        totalReseñas: hasReview ? 1 : 0,
+        createdAt: serverTimestamp()
+      };
+      const profRef = await addDoc(collection(db, "profesores"), nuevoProfData);
 
       if (hasReview) {
         await addDoc(collection(db, "profesores", profRef.id, COL_RESENAS), {
@@ -485,6 +579,8 @@ export default function App() {
         });
       }
 
+      setProfesores(prev => [mapProfesorDoc(profRef.id, { ...nuevoProfData, createdAt: new Date() }), ...prev]);
+      invalidateCache("profesores", `resenas_${profRef.id}`);
       showToast(hasReview ? "✅ ¡Profesor agregado con tu primera reseña!" : "✅ ¡Profesor registrado exitosamente!");
       setTimeout(() => nav("/"), 1200);
     } catch (e) { 
@@ -523,6 +619,8 @@ export default function App() {
       }
       
       await updateDoc(doc(db, "profesores", addProfSel.id), updates);
+      setProfesores(prev => prev.map(p => p.id === addProfSel.id ? mapProfesorDoc(p.id, { ...p, ...updates }, p._randomOrder) : p));
+      invalidateCache("profesores");
       showToast(`✅ Curso "${newCurso}" agregado a ${addProfSel.nombre}`);
       setTimeout(() => nav("/"), 1200);
     } catch (e) {
@@ -546,6 +644,7 @@ export default function App() {
         updates.sede = sede;
       }
       await updateDoc(doc(db, "profesores", id), updates);
+      invalidateCache("profesores");
       showToast("✅ Profesor actualizado.");
     } catch (e) {
       console.error("Error al editar el profesor:", e);
@@ -559,6 +658,7 @@ export default function App() {
         [`recomendacionesFacultad.${facultad}`]: increment(1)
       });
       localStorage.setItem(`rec_fac_${id}_${facultad}`, "true");
+      invalidateCache("profesores");
       showToast(`✅ Sugerencia para ${facultad} enviada.`);
     } catch (e) {
       console.error("Error al enviar la sugerencia de facultad:", e);
@@ -574,6 +674,7 @@ export default function App() {
         facultad: combinedFacs[0],
         [`recomendacionesFacultad.${facultad}`]: deleteField()
       });
+      invalidateCache("profesores");
       showToast(`✅ Facultad ${facultad} agregada a ${prof.nombre}.`);
     } catch (e) {
       console.error("Error al aplicar sugerencia de facultad:", e);
@@ -586,6 +687,7 @@ export default function App() {
       await updateDoc(doc(db, "profesores", profId), {
         [`recomendacionesFacultad.${facultad}`]: deleteField()
       });
+      invalidateCache("profesores");
       showToast("✅ Sugerencia rechazada.");
     } catch (e) {
       console.error("Error al rechazar sugerencia de facultad:", e);
@@ -598,6 +700,7 @@ export default function App() {
       await updateDoc(doc(db, "profesores", profId), {
         recomendacionesFacultad: deleteField()
       });
+      invalidateCache("profesores");
       showToast("✅ Sugerencias limpiadas.");
     } catch (e) {
       console.error("Error al limpiar sugerencias:", e);
@@ -609,6 +712,7 @@ export default function App() {
     if (!window.confirm(`¿Eliminar el curso "${curso}" de ${prof.nombre}?`)) return;
     try {
       await updateDoc(doc(db, "profesores", prof.id), { cursos: (prof.cursos || []).filter(c => c !== curso) });
+      invalidateCache("profesores");
       showToast("✅ Curso eliminado.");
     } catch (e) {
       console.error("Error al eliminar el curso:", e);
@@ -630,6 +734,7 @@ export default function App() {
     }
     try {
       await updateDoc(doc(db, "profesores", prof.id), { cursos: [...(prof.cursos || []), newCurso] });
+      invalidateCache("profesores");
       setEditCursoProf(null); setEditCursoVal("");
       showToast(`✅ Curso "${newCurso}" agregado.`);
     } catch (e) {
@@ -644,6 +749,7 @@ export default function App() {
       const rSnap = await getDocs(collection(db, "profesores", p.id, COL_RESENAS));
       for (const r of rSnap.docs) await deleteDoc(doc(db, "profesores", p.id, COL_RESENAS, r.id));
       await deleteDoc(doc(db, "profesores", p.id));
+      invalidateCache("profesores", `resenas_${p.id}`);
       showToast(`🗑️ ${p.nombre} eliminado.`);
     } catch (e) {
       console.error("Error al eliminar profesor:", e);
@@ -682,6 +788,7 @@ export default function App() {
         batch.update(doc(db, "solicitudes", s.id), { curso: cursoBueno });
       }
       await batch.commit();
+      invalidateCache("profesores", "solicitudes");
       showToast(`✅ "${cursoMalo}" → "${cursoBueno}" en ${profesAfectados.length} profesor(es).`);
       return true;
     } catch (e) {
@@ -723,6 +830,7 @@ export default function App() {
         batch.update(doc(db, "solicitudes", s.id), { curso: reemplazosMap[s.curso] });
       }
       await batch.commit();
+      invalidateCache("profesores", "solicitudes");
       showToast(`🪄 ¡Magia completada! Cursos unificados en ${profesAfectados.length} profesor(es).`);
       return true;
     } catch (e) {
@@ -743,6 +851,7 @@ export default function App() {
         batch.update(doc(db, "profesores", p.id), { cursos: (p.cursos || []).filter(c => c !== cursoBorrar) });
       }
       await batch.commit();
+      invalidateCache("profesores");
       showToast(`🗑️ Curso "${cursoBorrar}" eliminado de ${profesAfectados.length} profesor(es).`);
       return true;
     } catch (e) {
@@ -770,6 +879,7 @@ export default function App() {
         batch.update(doc(db, "profesores", p.id), { cursos: nuevosCursos });
       }
       await batch.commit();
+      invalidateCache("profesores");
       showToast(`✅ "${cursoMalo}" dividido en ${cursosNuevos.length} cursos en ${profesAfectados.length} profesor(es).`);
       return true;
     } catch (e) {
@@ -791,6 +901,7 @@ export default function App() {
       setResenas(prev => ({ ...prev, [profObj.id]: remaining }));
       setTodasResenas(prev => prev.filter(x => x.id !== r.id));
       setProfesores(prev => prev.map(x => x.id === profObj.id ? { ...x, rating: newRating, totalReseñas: remaining.length } : x));
+      invalidateCache("profesores", `resenas_${profObj.id}`);
       showToast("🗑️ Reseña eliminada.");
     } catch (e) {
       console.error("Error al eliminar reseña:", e);
@@ -845,7 +956,7 @@ export default function App() {
       const mergedReviews = destSnap.docs.map(d => d.data());
       const newRating = calcRating(mergedReviews);
       await updateDoc(doc(db, "profesores", profDestino.id), { rating: newRating, totalReseñas: mergedReviews.length });
-      
+      invalidateCache("profesores", `resenas_${profEliminar.id}`, `resenas_${profDestino.id}`);
       showToast(`✅ Profesores fusionados correctamente.`);
       return true;
     } catch (error) {
@@ -858,6 +969,7 @@ export default function App() {
   const crearNoticia = async (titulo, contenido, imagenUrl, link = "") => {
     try {
       await addDoc(collection(db, "noticias"), { titulo, contenido, imagenUrl: imagenUrl || "", link: link || "", createdAt: serverTimestamp() });
+      invalidateCache("noticias");
       showToast("✅ Noticia publicada.");
     } catch (e) {
       console.error("Error al publicar noticia:", e);
@@ -869,6 +981,7 @@ export default function App() {
     if (!window.confirm("¿Seguro que deseas eliminar esta noticia?")) return;
     try {
       await deleteDoc(doc(db, "noticias", id));
+      invalidateCache("noticias");
       showToast("🗑️ Noticia eliminada.");
     } catch (e) {
       console.error("Error al eliminar noticia:", e);
@@ -909,6 +1022,7 @@ export default function App() {
   const responderFeedback = async (id, respuesta) => {
     try {
       await updateDoc(doc(db, "feedbacks", id), { respuesta, esPublico: true, respondidoAt: serverTimestamp() });
+      invalidateCache("feedbacks_public");
       showToast("💬 Respuesta publicada en el inicio.");
     } catch (e) {
       console.error("Error al publicar respuesta de feedback:", e);
@@ -937,6 +1051,7 @@ export default function App() {
       });
       const nuevos = { ...votadosSol, [ref.id]: true };
       setVotadosSol(nuevos);
+      invalidateCache("solicitudes");
       localStorage.setItem("rmp_votes_sol", JSON.stringify(nuevos));
       showToast(`✅ Solicitud para ${curso} creada con tu voto.`);
     } catch (e) {
@@ -976,6 +1091,7 @@ export default function App() {
       <Header page={currentPage} navigate={navigate} darkMode={darkMode} setDarkMode={setDarkMode} />
       
       <main style={{ flex: 1 }}>
+        <Suspense fallback={<div style={{ textAlign: "center", padding: "56px 20px", color: "var(--text-light)", fontWeight: 600 }}>Cargando...</div>}>
         <Routes>
           <Route path="/" element={
             <div className="page-transition">
@@ -990,10 +1106,8 @@ export default function App() {
                 loading={loading}
                 navigate={navigate}
                 noticias={noticias}
-                feedbacks={feedbacks}
-                solicitudes={solicitudes}
+                solicitudesCount={solicitudes.length}
                 savedIds={savedIds}
-                toggleSaveProf={toggleSaveProf}
               />
             </div>
           } />
@@ -1004,7 +1118,6 @@ export default function App() {
                 profesores={profesores}
                 rankTab={rankTab} setRankTab={setRankTab}
                 rankCursoFiltro={rankCursoFiltro} setRankCursoFiltro={setRankCursoFiltro}
-                navigate={navigate}
               />
             </div>
           } />
@@ -1052,6 +1165,7 @@ export default function App() {
           <Route path="/profesor/:profId" element={
             <PerfilRoute 
               profesores={profesores}
+              setProfesores={setProfesores}
               resenas={resenas} setResenas={setResenas}
               carreras={carreras}
               showToast={showToast}
@@ -1115,6 +1229,7 @@ export default function App() {
             </div>
           } />
         </Routes>
+        </Suspense>
       </main>
 
       <ScrollToTop />

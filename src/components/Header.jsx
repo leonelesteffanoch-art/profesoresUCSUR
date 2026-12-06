@@ -19,8 +19,9 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
 
   useEffect(() => {
     let lastScroll = window.scrollY;
+    let ticking = false;
 
-    const handleScroll = () => {
+    const updateScrollState = () => {
       const currentScroll = window.scrollY;
       setIsScrolled(currentScroll > 24);
       if (currentScroll <= 60) {
@@ -31,6 +32,14 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
         setHidden(false);
       }
       lastScroll = currentScroll;
+      ticking = false;
+    };
+
+    const handleScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateScrollState);
+      }
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
