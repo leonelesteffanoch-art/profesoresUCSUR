@@ -3,7 +3,7 @@ import { Routes, Route, useNavigate, useParams, useLocation } from "react-router
 import { collection, addDoc, doc, updateDoc, deleteDoc, getDocs, onSnapshot, query, orderBy, serverTimestamp, increment, writeBatch, deleteField, where } from "firebase/firestore";
 import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import { db, auth, COL_RESENAS } from "./services/firebase.js";
-import { FORM_EMPTY, ADD_EMPTY, FRASES_INICIO, CRIT } from "./constants.js";
+import { FORM_EMPTY, ADD_EMPTY, FRASES_INICIO, TITULOS_INICIO, CRIT } from "./constants.js";
 import { calcRating, similarity, capitalizeName, normalizeCourseKey, resolveCanonicalCourse, validateCourseInput } from "./utils/helpers.js";
 
 import "./index.css";
@@ -204,6 +204,11 @@ export default function App() {
     const keyHash = (location.key || "").split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
     return FRASES_INICIO[(fraseSeed + keyHash) % FRASES_INICIO.length];
   }, [fraseSeed, location.key]);
+  const [tituloSeed] = useState(() => Math.floor(Math.random() * TITULOS_INICIO.length));
+  const tituloInicio = useMemo(() => {
+    const keyHash = (location.key || "").split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    return TITULOS_INICIO[(tituloSeed + keyHash) % TITULOS_INICIO.length];
+  }, [tituloSeed, location.key]);
   const [editCursoProf, setEditCursoProf] = useState(null);
   const [editCursoVal, setEditCursoVal] = useState("");
   const [todasResenas, setTodasResenas] = useState([]);
@@ -973,6 +978,7 @@ export default function App() {
           <Route path="/" element={
             <div className="page-transition">
               <Home 
+                tituloInicio={tituloInicio}
                 fraseInicio={fraseInicio}
                 busqueda={busqueda} setBusqueda={setBusqueda}
                 profesores={profesores}

@@ -37,6 +37,19 @@ export const CRIT_ICON = { claridad: "💡", puntualidad: "⏰", trato: "🤝", 
 export const FORM_EMPTY = { texto: "", claridad: 0, puntualidad: 0, trato: 0, examenes: 0, facultadAlumno: "", carrera: "", ciclo: "", semestre: "", curso: "" };
 export const ADD_EMPTY = { nombre: "", facultad: "Ciencias de la Ingenieria", curso: "", bio: "", sede: "Villa", ...FORM_EMPTY, incluirResena: true };
 
+export const TITULOS_INICIO = [
+  { lead: "¿Qué profesor", accent: "te tocó este ciclo?" },
+  { lead: "Arma tu horario", accent: "sin sorpresas" },
+  { lead: "Elige a tus profes", accent: "con ventaja" },
+  { lead: "¿Con quién llevas", accent: "este ciclo?" },
+  { lead: "Conoce a tu profe", accent: "antes de elegir" },
+  { lead: "Tu matrícula", accent: "en modo experto" },
+  { lead: "Encuentra a los", accent: "mejores profes" },
+  { lead: "¿Te conviene", accent: "llevar con ese profe?" },
+  { lead: "Reseñas reales", accent: "de tu propia facu" },
+  { lead: "Que no te sorprenda", accent: "este nuevo ciclo" }
+];
+
 export const FRASES_INICIO = [
   "Opiniones reales de estudiantes de la Científica del Sur.",
   "Descubre quiénes son los mejores profes este ciclo.",

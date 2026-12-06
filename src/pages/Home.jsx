@@ -26,6 +26,7 @@ import {
 import { formatFechaExacta, normalizeText } from "../utils/helpers.js";
 
 export const Home = ({
+  tituloInicio = { lead: "¿Qué profesor", accent: "te tocó este ciclo?" },
   fraseInicio,
   busqueda,
   setBusqueda,
@@ -131,7 +132,8 @@ export const Home = ({
           </div>
 
           <h1 className="hero-title">
-            ¿Qué profesor <span className="hero-title-accent">te tocó este ciclo?</span>
+            {tituloInicio.lead}{" "}
+            <span className="hero-title-accent">{tituloInicio.accent}</span>
           </h1>
           <p className="hero-subtitle">
             {fraseInicio}
