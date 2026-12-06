@@ -201,31 +201,12 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
             <button
               key={p}
               type="button"
-              className={`bottom-nav-item${isActive ? " active" : ""}`}
+              className={`bottom-nav-item${isActive ? " active" : ""}${isFeedback ? " bottom-nav-item--feedback" : ""}`}
               onClick={() => navigate(p === "home" ? "/" : `/${p}`)}
               aria-current={isActive ? "page" : undefined}
-              style={{
-                border: "none",
-                background: isFeedback ? (isActive ? OR : "transparent") : undefined,
-                color: isFeedback ? (isActive ? "#fff" : "var(--orange-text)") : undefined,
-                position: "relative",
-                fontFamily: "inherit"
-              }}
             >
               {isFeedback && !isActive && (
-                <span
-                  aria-hidden="true"
-                  style={{
-                    position: "absolute",
-                    top: 6,
-                    right: "25%",
-                    width: 6,
-                    height: 6,
-                    borderRadius: "50%",
-                    background: OR,
-                    boxShadow: `0 0 6px ${OR}`
-                  }}
-                />
+                <span aria-hidden="true" className="bottom-nav-dot" />
               )}
               <IconComp size={19} />
               <span
