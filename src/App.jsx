@@ -67,7 +67,7 @@ function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras,
   const submitResena = async () => {
     if (!form.texto.trim() || CRIT.some(c => form[c] === 0)) {
       setFormErr("Completa todos los criterios y escribe un comentario.");
-      return;
+      return false;
     }
     try {
       const r = {
@@ -85,9 +85,11 @@ function PerfilRouteContent({ profId, profesores, resenas, setResenas, carreras,
       await updateDoc(doc(db, "profesores", profId), { rating: calcRating(updatedR), totalReseñas: updatedR.length });
       setForm(FORM_EMPTY); setFormErr("");
       showToast("✅ ¡Reseña publicada de forma anónima!");
+      return true;
     } catch (e) {
       console.error("Error al publicar reseña:", e);
       showToast("❌ Error al publicar. Verifica tu conexión.");
+      return false;
     }
   };
 

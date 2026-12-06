@@ -59,6 +59,9 @@ export const Perfil = ({
 }) => {
   const routerNav = useRouterNav();
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [publishedProfId, setPublishedProfId] = useState(null);
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const reviewPublished = publishedProfId === selProf?.id;
   const [optInfoState, setOptInfoState] = useState({ profId: selProf?.id, open: false });
   const showOptionalInfo = optInfoState.profId === selProf?.id ? optInfoState.open : false;
   const setShowOptionalInfo = (val) => {
@@ -75,6 +78,7 @@ export const Perfil = ({
   const [visibleReviews, setVisibleReviews] = useState(10);
 
   const openReviewFormAndScroll = () => {
+    setPublishedProfId(null);
     setShowReviewForm(true);
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 60);
   };
@@ -566,6 +570,7 @@ export const Perfil = ({
         type="button"
         className="perfil-cta-banner"
         onClick={() => {
+          setPublishedProfId(null);
           setShowReviewForm((prev) => !prev);
           setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
         }}
@@ -611,6 +616,72 @@ export const Perfil = ({
           {showReviewForm ? "Cerrar ✕" : "Calificar ahora ↓"}
         </div>
       </button>
+
+      {/* Mensaje post-reseña con loop de compartido por WhatsApp */}
+      {reviewPublished && !showReviewForm && (
+        <div
+          className="card card-pad fade-in"
+          style={{
+            marginBottom: 24,
+            border: "1.5px solid rgba(16, 185, 129, 0.38)",
+            background: "linear-gradient(135deg, rgba(16, 185, 129, 0.09) 0%, rgba(22, 163, 74, 0.04) 100%)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 13, flex: "1 1 240px", minWidth: 0 }}>
+              <div
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 12,
+                  background: "rgba(16, 185, 129, 0.16)",
+                  border: "1px solid rgba(16, 185, 129, 0.34)",
+                  color: "var(--green-text)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <CheckIcon size={20} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 17, color: "var(--text-dark)", marginBottom: 4 }}>
+                  ¡Gracias por publicar tu reseña anónima!
+                </div>
+                <p style={{ fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.5, margin: 0 }}>
+                  Comparte el perfil de {selProf.nombre} con tus compañeros para ayudarles antes de la matrícula.
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="btn btn-whatsapp"
+                style={{ fontSize: 13.5, padding: "10px 16px" }}
+                onClick={() => {
+                  const text = `Acabo de dejar una reseña anónima de ${selProf.nombre} en ProfesoresUCSUR 👀 Mira sus opiniones antes de matricularte 👇\n${window.location.href}`;
+                  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+                }}
+              >
+                <WhatsAppIcon size={16} />
+                <span>Compartir por WhatsApp</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                aria-label="Cerrar mensaje"
+                style={{ fontSize: 13, padding: "10px 12px" }}
+                onClick={() => setPublishedProfId(null)}
+              >
+                <CloseIcon size={14} />
+                <span>Cerrar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Formulario de reseña */}
       {showReviewForm && (
@@ -875,7 +946,9 @@ export const Perfil = ({
             <button
               type="button"
               className="btn-cta"
-              onClick={() => {
+              disabled={submittingReview}
+              onClick={async () => {
+                if (submittingReview) return;
                 if (CRIT.some((c) => form[c] === 0)) {
                   setFormErr("Califica todos los criterios primero.");
                   return;
@@ -885,13 +958,21 @@ export const Perfil = ({
                   return;
                 }
                 setFormErr("");
-                submitResena();
-                setShowReviewForm(false);
+                setSubmittingReview(true);
+                try {
+                  const ok = await submitResena();
+                  if (ok) {
+                    setShowReviewForm(false);
+                    setPublishedProfId(selProf.id);
+                  }
+                } finally {
+                  setSubmittingReview(false);
+                }
               }}
               style={{ width: "100%", fontSize: 15.5, padding: 16, marginTop: 4, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
             >
               <ShieldIcon size={17} />
-              <span>Publicar reseña anónima</span>
+              <span>{submittingReview ? "Publicando..." : "Publicar reseña anónima"}</span>
             </button>
           </div>
         </div>
