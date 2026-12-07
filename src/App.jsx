@@ -84,17 +84,18 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
 
   const effectiveCurso = form.curso && profCourses.includes(form.curso) ? form.curso : "";
 
-  // Fetch reviews for this professor using 5-min Firestore cache
+  // Fetch reviews for this professor using 5-min Firestore cache (stale-while-revalidate)
   useEffect(() => {
     if (!profId) return;
     let cancelled = false;
     const q = query(collection(db, "profesores", profId, COL_RESENAS), orderBy("createdAt", "desc"));
-    fetchCollectionCached(`resenas_${profId}`, q, CACHE_TTL_MS)
-      .then(snap => {
-        if (!cancelled) {
-          setResenas(prev => ({ ...prev, [profId]: snap.docs.map(d => ({ id: d.id, ...d.data() })) }));
-        }
-      })
+    const applySnap = (snap) => {
+      if (!cancelled) {
+        setResenas(prev => ({ ...prev, [profId]: snap.docs.map(d => ({ id: d.id, ...d.data() })) }));
+      }
+    };
+    fetchCollectionCached(`resenas_${profId}`, q, CACHE_TTL_MS, { onRevalidate: applySnap })
+      .then(applySnap)
       .catch(e => {
         console.error("Error al cargar reseñas del profesor:", e);
       });
@@ -391,13 +392,14 @@ export default function App() {
     }
 
     let cancelled = false;
-    fetchCollectionCached("profesores", collection(db, "profesores"), CACHE_TTL_MS)
-      .then(snap => {
-        if (!cancelled) {
-          setProfesores(snap.docs.map(d => mapProfesorDoc(d.id, d.data())));
-          setLoading(false);
-        }
-      })
+    const applyProfesoresSnap = (snap) => {
+      if (!cancelled) {
+        setProfesores(snap.docs.map(d => mapProfesorDoc(d.id, d.data())));
+        setLoading(false);
+      }
+    };
+    fetchCollectionCached("profesores", collection(db, "profesores"), CACHE_TTL_MS, { onRevalidate: applyProfesoresSnap })
+      .then(applyProfesoresSnap)
       .catch(e => {
         console.error("Error al cargar profesores:", e);
         if (!cancelled) setLoading(false);
@@ -410,13 +412,14 @@ export default function App() {
   useEffect(() => {
     if (!needsCarreras || carrerasLoadedRef.current) return;
     let cancelled = false;
-    fetchDocCached("carreras", doc(db, "config", "carreras"), CACHE_TTL_MS)
-      .then(snap => {
-        if (!cancelled && snap.exists()) {
-          carrerasLoadedRef.current = true;
-          setCarreras(snap.data());
-        }
-      })
+    const applyCarrerasSnap = (snap) => {
+      if (!cancelled && snap.exists()) {
+        carrerasLoadedRef.current = true;
+        setCarreras(snap.data());
+      }
+    };
+    fetchDocCached("carreras", doc(db, "config", "carreras"), CACHE_TTL_MS, { onRevalidate: applyCarrerasSnap })
+      .then(applyCarrerasSnap)
       .catch(e => {
         console.error("Error al cargar carreras:", e);
       });
@@ -484,10 +487,11 @@ export default function App() {
 
     if (location.pathname !== "/") return;
     let cancelled = false;
-    fetchCollectionCached("noticias", q, CACHE_TTL_MS)
-      .then(snap => {
-        if (!cancelled) setNoticias(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      })
+    const applyNoticiasSnap = (snap) => {
+      if (!cancelled) setNoticias(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    };
+    fetchCollectionCached("noticias", q, CACHE_TTL_MS, { onRevalidate: applyNoticiasSnap })
+      .then(applyNoticiasSnap)
       .catch(e => {
         console.error("Error al cargar noticias:", e);
       });
@@ -506,10 +510,11 @@ export default function App() {
 
     if (location.pathname !== "/") return;
     let cancelled = false;
-    fetchCollectionCached("solicitudes", collection(db, "solicitudes"), CACHE_TTL_MS)
-      .then(snap => {
-        if (!cancelled) setSolicitudes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      })
+    const applySolicitudesSnap = (snap) => {
+      if (!cancelled) setSolicitudes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    };
+    fetchCollectionCached("solicitudes", collection(db, "solicitudes"), CACHE_TTL_MS, { onRevalidate: applySolicitudesSnap })
+      .then(applySolicitudesSnap)
       .catch(e => {
         console.warn("No se pudieron cargar solicitudes:", e);
       });
@@ -529,10 +534,11 @@ export default function App() {
     if (!location.pathname.startsWith("/feedback")) return;
     let cancelled = false;
     const q = query(collection(db, "feedbacks"), where("esPublico", "==", true));
-    fetchCollectionCached("feedbacks_public", q, CACHE_TTL_MS)
-      .then(snap => {
-        if (!cancelled) setFeedbacks(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      })
+    const applyFeedbacksSnap = (snap) => {
+      if (!cancelled) setFeedbacks(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    };
+    fetchCollectionCached("feedbacks_public", q, CACHE_TTL_MS, { onRevalidate: applyFeedbacksSnap })
+      .then(applyFeedbacksSnap)
       .catch(e => {
         console.error("Error al cargar feedbacks:", e);
       });
@@ -552,9 +558,9 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Scroll to top on route changes
+  // Scroll to top immediately on route changes
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [location.pathname]);
 
   // Persist ranking filters

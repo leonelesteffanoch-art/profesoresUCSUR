@@ -32,21 +32,29 @@ export const Ranking = ({
       .filter((p) => !cursoFiltro || p.cursos?.includes(cursoFiltro));
   }, [profesores, facFiltro, cursoFiltro]);
 
-  const withR = profesoresFiltrados.filter((p) => p.totalReseñas > 0);
+  const { withR, top, worst, popular, maxR, podio } = useMemo(() => {
+    const withReviews = profesoresFiltrados.filter((p) => p.totalReseñas > 0);
+    const avgAll = withReviews.length ? withReviews.reduce((sum, p) => sum + p.rating, 0) / withReviews.length : 0;
+    const minConfidence = 3;
+    const bayesianRating = (p) => {
+      const v = p.totalReseñas || 0;
+      return (v * p.rating + minConfidence * avgAll) / (v + minConfidence);
+    };
 
-  const C = withR.length ? withR.reduce((sum, p) => sum + p.rating, 0) / withR.length : 0;
-  const m = 3; // Minimum reviews needed to be confident
-  const bayesianRating = (p) => {
-    const v = p.totalReseñas || 0;
-    return (v * p.rating + m * C) / (v + m);
-  };
+    const sortedTop = [...withReviews].sort((a, b) => bayesianRating(b) - bayesianRating(a));
+    const sortedWorst = [...withReviews.filter((p) => !p.enMemoria)].sort((a, b) => bayesianRating(a) - bayesianRating(b));
+    const sortedPopular = [...profesoresFiltrados].sort((a, b) => (b.totalReseñas || 0) - (a.totalReseñas || 0));
+    const maxReviews = Math.max(...profesoresFiltrados.map((p) => p.totalReseñas || 0), 1);
 
-  const top = [...withR].sort((a, b) => bayesianRating(b) - bayesianRating(a));
-  const worst = [...withR.filter((p) => !p.enMemoria)].sort((a, b) => bayesianRating(a) - bayesianRating(b));
-  const popular = [...profesoresFiltrados].sort((a, b) => (b.totalReseñas || 0) - (a.totalReseñas || 0));
-
-  const maxR = Math.max(...profesoresFiltrados.map((p) => p.totalReseñas || 0), 1);
-  const podio = top.slice(0, 3);
+    return {
+      withR: withReviews,
+      top: sortedTop,
+      worst: sortedWorst,
+      popular: sortedPopular,
+      maxR: maxReviews,
+      podio: sortedTop.slice(0, 3),
+    };
+  }, [profesoresFiltrados]);
   const ord = [1, 0, 2];
 
   const shortName = (nombre) => {

@@ -28,17 +28,32 @@ function writeMeta(key, value) {
   }
 }
 
-export async function fetchCollectionCached(key, queryRef, ttlMs = CACHE_TTL_MS) {
+export async function fetchCollectionCached(key, queryRef, ttlMs = CACHE_TTL_MS, options = {}) {
   const meta = readMeta(key);
-  if (meta && typeof meta.ts === "number" && Date.now() - meta.ts < ttlMs) {
-    try {
-      const cachedSnap = await getDocsFromCache(queryRef);
-      if (!cachedSnap.empty || meta.empty === true) {
-        return cachedSnap;
-      }
-    } catch (err) {
-      console.warn(`Caché IndexedDB no disponible para ${key}:`, err);
-    }
+  const isFresh = Boolean(meta && typeof meta.ts === "number" && Date.now() - meta.ts < ttlMs);
+
+  let cachedSnap = null;
+  try {
+    cachedSnap = await getDocsFromCache(queryRef);
+  } catch (err) {
+    console.warn(`Caché IndexedDB no disponible para ${key}:`, err);
+  }
+
+  if (isFresh && cachedSnap && (!cachedSnap.empty || meta.empty === true)) {
+    return cachedSnap;
+  }
+
+  if (cachedSnap && !cachedSnap.empty && typeof options.onRevalidate === "function") {
+    getDocs(queryRef)
+      .then((freshSnap) => {
+        writeMeta(key, { ts: Date.now(), empty: freshSnap.empty });
+        options.onRevalidate(freshSnap);
+      })
+      .catch((err) => {
+        console.warn(`Revalidación en segundo plano omitida para ${key}:`, err?.code || err);
+        writeMeta(key, { ts: Date.now() - ttlMs + 60_000, empty: false });
+      });
+    return cachedSnap;
   }
 
   let timerId;
@@ -62,43 +77,50 @@ export async function fetchCollectionCached(key, queryRef, ttlMs = CACHE_TTL_MS)
       return raceResult;
     }
 
-    try {
-      const cachedSnap = await getDocsFromCache(queryRef);
-      if (!cachedSnap.empty) {
-        writeMeta(key, { ts: Date.now() - ttlMs + 60_000, empty: false });
-        return cachedSnap;
-      }
-    } catch (cacheErr) {
-      console.warn(`No se pudo leer respaldo en caché para ${key}:`, cacheErr);
+    if (cachedSnap && !cachedSnap.empty) {
+      writeMeta(key, { ts: Date.now() - ttlMs + 60_000, empty: false });
+      return cachedSnap;
     }
 
     return await serverPromise;
   } catch (err) {
     clearTimeout(timerId);
-    try {
-      const cachedSnap = await getDocsFromCache(queryRef);
-      if (!cachedSnap.empty || err?.code === "resource-exhausted") {
-        console.warn(`Usando respaldo local para ${key}:`, err?.code || err);
-        return cachedSnap;
-      }
-    } catch (cacheErr) {
-      console.warn(`Fallo respaldo en caché para ${key}:`, cacheErr);
+    if (cachedSnap && (!cachedSnap.empty || err?.code === "resource-exhausted")) {
+      console.warn(`Usando respaldo local para ${key}:`, err?.code || err);
+      return cachedSnap;
     }
     throw err;
   }
 }
 
-export async function fetchDocCached(key, docRef, ttlMs = CACHE_TTL_MS) {
+export async function fetchDocCached(key, docRef, ttlMs = CACHE_TTL_MS, options = {}) {
   const meta = readMeta(key);
-  if (meta && typeof meta.ts === "number" && Date.now() - meta.ts < ttlMs) {
-    try {
-      const cachedSnap = await getDocFromCache(docRef);
-      if (cachedSnap.exists()) {
-        return cachedSnap;
-      }
-    } catch (err) {
-      console.warn(`Caché IndexedDB no disponible para doc ${key}:`, err);
-    }
+  const isFresh = Boolean(meta && typeof meta.ts === "number" && Date.now() - meta.ts < ttlMs);
+
+  let cachedSnap = null;
+  try {
+    cachedSnap = await getDocFromCache(docRef);
+  } catch (err) {
+    console.warn(`Caché IndexedDB no disponible para doc ${key}:`, err);
+  }
+
+  if (isFresh && cachedSnap && cachedSnap.exists()) {
+    return cachedSnap;
+  }
+
+  if (cachedSnap && cachedSnap.exists() && typeof options.onRevalidate === "function") {
+    getDoc(docRef)
+      .then((freshSnap) => {
+        if (freshSnap.exists()) {
+          writeMeta(key, { ts: Date.now() });
+          options.onRevalidate(freshSnap);
+        }
+      })
+      .catch((err) => {
+        console.warn(`Revalidación en segundo plano omitida para doc ${key}:`, err?.code || err);
+        writeMeta(key, { ts: Date.now() - ttlMs + 60_000 });
+      });
+    return cachedSnap;
   }
 
   let timerId;
@@ -123,27 +145,17 @@ export async function fetchDocCached(key, docRef, ttlMs = CACHE_TTL_MS) {
       return raceResult;
     }
 
-    try {
-      const cachedSnap = await getDocFromCache(docRef);
-      if (cachedSnap.exists()) {
-        writeMeta(key, { ts: Date.now() - ttlMs + 60_000 });
-        return cachedSnap;
-      }
-    } catch (cacheErr) {
-      console.warn(`No se pudo leer respaldo en caché para doc ${key}:`, cacheErr);
+    if (cachedSnap && cachedSnap.exists()) {
+      writeMeta(key, { ts: Date.now() - ttlMs + 60_000 });
+      return cachedSnap;
     }
 
     return await serverPromise;
   } catch (err) {
     clearTimeout(timerId);
-    try {
-      const cachedSnap = await getDocFromCache(docRef);
-      if (cachedSnap.exists() || err?.code === "resource-exhausted") {
-        console.warn(`Usando respaldo local para doc ${key}:`, err?.code || err);
-        return cachedSnap;
-      }
-    } catch (cacheErr) {
-      console.warn(`Fallo respaldo en caché para doc ${key}:`, cacheErr);
+    if (cachedSnap && (cachedSnap.exists() || err?.code === "resource-exhausted")) {
+      console.warn(`Usando respaldo local para doc ${key}:`, err?.code || err);
+      return cachedSnap;
     }
     throw err;
   }

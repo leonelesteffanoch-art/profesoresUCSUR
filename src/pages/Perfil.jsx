@@ -143,6 +143,29 @@ export const Perfil = ({
     return matched;
   }, [allR, revSearch, revSort]);
 
+  const courseRanks = useMemo(() => {
+    const ranks = {};
+    if (!selProf || !profesores || (selProf.totalReseñas || 0) === 0 || !Array.isArray(selProf.cursos)) {
+      return ranks;
+    }
+    const selCursos = new Set(selProf.cursos);
+    const byCourse = {};
+    for (const p of profesores) {
+      if ((p.totalReseñas || 0) === 0 || !Array.isArray(p.cursos)) continue;
+      for (const c of p.cursos) {
+        if (!selCursos.has(c)) continue;
+        if (!byCourse[c]) byCourse[c] = [];
+        byCourse[c].push(p);
+      }
+    }
+    for (const [c, list] of Object.entries(byCourse)) {
+      list.sort((a, b) => b.rating - a.rating);
+      const idx = list.findIndex((p) => p.id === selProf.id);
+      if (idx !== -1 && idx < 5) ranks[c] = idx + 1;
+    }
+    return ranks;
+  }, [profesores, selProf]);
+
   if (!selProf) return null;
 
   const profCourses = Array.isArray(profCoursesProp)
@@ -167,14 +190,6 @@ export const Perfil = ({
       !(selProf.facultades || [selProf.facultad]).includes(f) &&
       localStorage.getItem(`rec_fac_${selProf.id}_${f}`) !== "true"
   );
-
-  const getCourseRank = (curso) => {
-    if (!profesores || (selProf.totalReseñas || 0) === 0) return null;
-    const teaching = profesores.filter((p) => (p.cursos || []).includes(curso) && (p.totalReseñas || 0) > 0);
-    teaching.sort((a, b) => b.rating - a.rating);
-    const idx = teaching.findIndex((p) => p.id === selProf.id);
-    return idx !== -1 && idx < 5 ? idx + 1 : null;
-  };
 
   const shownReviews = filteredReviews.slice(0, visibleReviews);
 
@@ -394,7 +409,7 @@ export const Perfil = ({
           {(selProf.cursos || []).length > 0 && (
             <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginBottom: selProf.bio ? 14 : 0 }}>
               {selProf.cursos.map((c) => {
-                const rank = getCourseRank(c);
+                const rank = courseRanks[c] || null;
                 return (
                   <button
                     key={c}

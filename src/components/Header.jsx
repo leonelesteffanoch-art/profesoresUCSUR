@@ -91,7 +91,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
           position: "sticky",
           top: 0,
           zIndex: 100,
-          transition: "background 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease, backdrop-filter 0.28s ease"
+          transition: "background 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease"
         }}
       >
         <div className="site-header-inner">
@@ -211,7 +211,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
               key={p}
               type="button"
               className={`bottom-nav-item${isActive ? " active" : ""}${isFeedback ? " bottom-nav-item--feedback" : ""}`}
-              onClick={() => navigate(p === "home" ? "/" : `/${p}`)}
+              onClick={() => navigate(p)}
               aria-current={isActive ? "page" : undefined}
             >
               {isFeedback && !isActive && (

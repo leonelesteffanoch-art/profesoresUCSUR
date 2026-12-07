@@ -790,10 +790,7 @@ export const Home = ({
 
                 <Link
                   to={`/profesor/${p.id}`}
-                  className={`card card-hover prof-card fade-in${isMemorial ? " prof-card--memorial" : ""}`}
-                  style={{
-                    animationDelay: `${Math.min(i, 10) * 0.025}s`
-                  }}
+                  className={`card card-hover prof-card${isMemorial ? " prof-card--memorial" : ""}`}
                 >
                   {/* Barra y halo de acento superior por facultad */}
                   <div
