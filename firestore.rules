@@ -184,7 +184,7 @@ service cloud.firestore {
                           'rating', 'totalReseñas', 'cursos', 'sede', 'sedes', 'facultad', 'facultades', 'recomendacionesFacultad', 'velas'
                         ])
                         && (!('rating' in request.resource.data) || (request.resource.data.rating is number && request.resource.data.rating >= 0 && request.resource.data.rating <= 5))
-                        && (!('totalReseñas' in request.resource.data) || (request.resource.data.totalReseñas is number && request.resource.data.totalReseñas >= 0))
+                        && (!('totalReseñas' in request.resource.data) || (request.resource.data['totalReseñas'] is number && request.resource.data['totalReseñas'] >= 0))
                         && (!('velas' in request.resource.data) || (request.resource.data.velas is number && request.resource.data.velas >= 0))
                         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['velas']) || ('velas' in request.resource.data && request.resource.data.velas is number && request.resource.data.velas >= 0)));
       
