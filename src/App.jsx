@@ -20,11 +20,11 @@ import { ScrollToTop } from "./components/UI/ScrollToTop.jsx";
 import { ErrorBoundary } from "./components/UI/ErrorBoundary.jsx";
 import { lazyWithRetry } from "./utils/lazyWithRetry.js";
 import { Home } from "./pages/Home.jsx";
+import { Ranking } from "./pages/Ranking.jsx";
+import { Agregar } from "./pages/Agregar.jsx";
 import { Perfil } from "./pages/Perfil.jsx";
-const Ranking = lazyWithRetry(() => import("./pages/Ranking.jsx").then(m => ({ default: m.Ranking })));
-const Agregar = lazyWithRetry(() => import("./pages/Agregar.jsx").then(m => ({ default: m.Agregar })));
-const Feedback = lazyWithRetry(() => import("./pages/Feedback.jsx").then(m => ({ default: m.Feedback })));
-const Solicitudes = lazyWithRetry(() => import("./pages/Solicitudes.jsx").then(m => ({ default: m.Solicitudes })));
+import { Feedback } from "./pages/Feedback.jsx";
+import { Solicitudes } from "./pages/Solicitudes.jsx";
 const Admin = lazyWithRetry(() => import("./pages/Admin.jsx"));
 
 function mapProfesorDoc(id, data, existingRandomOrder) {
@@ -1168,7 +1168,6 @@ export default function App() {
       
       <main style={{ flex: 1 }}>
         <ErrorBoundary key={location.pathname} onGoHome={() => nav("/")}>
-        <Suspense fallback={<div style={{ textAlign: "center", padding: "56px 20px", color: "var(--text-light)", fontWeight: 600 }}>Cargando...</div>}>
         <Routes>
           <Route path="/" element={
             <div className="page-transition">
@@ -1309,7 +1308,6 @@ export default function App() {
             </div>
           } />
         </Routes>
-        </Suspense>
         </ErrorBoundary>
       </main>
 
