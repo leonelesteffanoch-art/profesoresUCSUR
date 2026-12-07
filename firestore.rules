@@ -1,25 +1,45 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model (focus: profesores/{profId}/resenas/{resenaId})
+// Assumed Data Model (focus: profesores/{profId} & profesores/{profId}/resenas/{resenaId})
 // ===============================================================
+//
+// Collection: profesores/{profId}
+//   - Memorial fields (admin-only create/update):
+//     - enMemoria: boolean (optional, true enables guestbook tributes)
+//     - mensajeHomenaje: string (optional, admin-managed)
+//     - fechasHomenaje: string (optional, admin-managed)
+//   - velas: number (optional, >= 0; incrementable by logged users on update)
 //
 // Collection: profesores/{profId}/resenas/{resenaId}
 // Document ID: auto-generated (or preserved during admin merge)
-// Fields:
-//   - texto: string (required, 1..500 chars)
-//   - criterios: map (required, exact keys: claridad, puntualidad, trato, examenes; each number 1..5)
-//   - facultadAlumno: string (optional, <= 120 chars)
-//   - carrera: string (optional, <= 120 chars)
-//   - ciclo: string (optional, <= 10 chars)
-//   - semestre: string (optional, <= 30 chars)
-//   - curso: string (optional; if omitted or '', general review; if non-empty, <= 120 chars and must exist in parent profesores/{profId}.cursos)
-//   - util: number (required on create: 0; incrementable by logged users on update, >= 0)
-//   - noUtil: number (required on create: 0; incrementable by logged users on update, >= 0)
-//   - createdAt: timestamp (required on create == request.time; immutable for non-admins)
+// Non-admin creation supports two mutually exclusive variants:
+//   1) Regular review (no 'tipo' field):
+//      - texto: string (required, 1..500 chars)
+//      - criterios: map (required, exact keys: claridad, puntualidad, trato, examenes; each number 1..5)
+//      - facultadAlumno: string (optional, <= 120 chars)
+//      - carrera: string (optional, <= 120 chars)
+//      - ciclo: string (optional, <= 10 chars)
+//      - semestre: string (optional, <= 30 chars)
+//      - curso: string (optional; if omitted or '', general review; if non-empty, <= 120 chars and must exist in parent profesores/{profId}.cursos)
+//      - util: number (required on create: 0; incrementable by logged users on update, >= 0)
+//      - noUtil: number (required on create: 0; incrementable by logged users on update, >= 0)
+//      - createdAt: timestamp (required on create == request.time; immutable for non-admins)
+//   2) Memorial guestbook tribute (tipo == 'homenaje', requires parent profesores/{profId}.enMemoria == true):
+//      - tipo: string (required, 'homenaje')
+//      - texto: string (required, 1..500 chars)
+//      - criterios: omitted/disallowed on non-admin create (conditional field)
+//      - facultadAlumno: string (optional, <= 120 chars)
+//      - carrera: string (optional, <= 120 chars)
+//      - ciclo: string (optional, <= 10 chars)
+//      - semestre: string (optional, <= 30 chars)
+//      - curso: string (optional; if omitted or '', general tribute; if non-empty, <= 120 chars and must exist in parent profesores/{profId}.cursos)
+//      - util: number (required on create: 0; incrementable by logged users on update, >= 0)
+//      - noUtil: number (required on create: 0; incrementable by logged users on update, >= 0)
+//      - createdAt: timestamp (required on create == request.time; immutable for non-admins)
 //   - Admin-only merge metadata (profNombre, profFac via fusionarProfesores): allowed only for isAdmin()
 //
-// All other collections (/profesores, /reportes, /config/carreras, /noticias, /solicitudes, /feedbacks)
+// All other collections (/reportes, /config/carreras, /noticias, /solicitudes, /feedbacks)
 // keep their existing rules intact.
 // ===============================================================
 
@@ -106,6 +126,40 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    // Verifica que el profesor padre exista y tenga enMemoria == true
+    function profDataIsEnMemoria(profId) {
+      let profData = get(/databases/$(database)/documents/profesores/$(profId)).data;
+      return 'enMemoria' in profData && profData.enMemoria == true;
+    }
+
+    function profIsEnMemoria(profId) {
+      return exists(/databases/$(database)/documents/profesores/$(profId))
+        && profDataIsEnMemoria(profId);
+    }
+
+    // Validador para mensajes de homenaje en modo "En memoria" (sin criterios ni PII/metadata extra)
+    function isValidHomenajeCreate(profId) {
+      let data = request.resource.data;
+      return data.keys().hasAll(['tipo', 'texto', 'util', 'noUtil', 'createdAt'])
+        && data.keys().hasOnly([
+          'tipo', 'texto', 'facultadAlumno', 'carrera', 'ciclo', 'semestre',
+          'curso', 'util', 'noUtil', 'createdAt'
+        ])
+        && data.tipo == 'homenaje'
+        && data.texto is string
+        && data.texto.size() >= 1
+        && data.texto.size() <= 500
+        && isValidOptionalString(data, 'facultadAlumno', 120)
+        && isValidOptionalString(data, 'carrera', 120)
+        && isValidOptionalString(data, 'ciclo', 10)
+        && isValidOptionalString(data, 'semestre', 30)
+        && data.util == 0
+        && data.noUtil == 0
+        && data.createdAt == request.time
+        && profIsEnMemoria(profId)
+        && isValidResenaCurso(data, profId);
+    }
+
     // Validador para votos ('util', 'noUtil') manteniendo compatibilidad con reseñas antiguas sin 'curso'
     function isValidResenaVoteUpdate() {
       let data = request.resource.data;
@@ -117,24 +171,28 @@ service cloud.firestore {
 
     match /profesores/{profId} {
       allow read: if true;
-      allow create: if isLogged() 
-                    && request.resource.data.nombre is string 
-                    && request.resource.data.nombre.size() > 0;
+      allow create: if isAdmin()
+                    || (isLogged()
+                        && request.resource.data.nombre is string
+                        && request.resource.data.nombre.size() > 0
+                        && !request.resource.data.keys().hasAny(['enMemoria', 'mensajeHomenaje', 'fechasHomenaje']));
       
-      // Permitir actualizar solo si es admin, o si solo se cambian campos permitidos por alumnos (rating, totalReseñas, cursos, sede/sedes, facultad/facultades, recomendacionesFacultad)
+      // Permitir actualizar solo si es admin, o si solo se cambian campos permitidos por alumnos (rating, totalReseñas, cursos, sede/sedes, facultad/facultades, recomendacionesFacultad, velas)
       allow update: if isAdmin() 
                     || (isLogged() 
                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-                          'rating', 'totalReseñas', 'cursos', 'sede', 'sedes', 'facultad', 'facultades', 'recomendacionesFacultad'
+                          'rating', 'totalReseñas', 'cursos', 'sede', 'sedes', 'facultad', 'facultades', 'recomendacionesFacultad', 'velas'
                         ])
                         && (!('rating' in request.resource.data) || (request.resource.data.rating is number && request.resource.data.rating >= 0 && request.resource.data.rating <= 5))
-                        && (!('totalReseñas' in request.resource.data) || (request.resource.data.totalReseñas is number && request.resource.data.totalReseñas >= 0)));
+                        && (!('totalReseñas' in request.resource.data) || (request.resource.data.totalReseñas is number && request.resource.data.totalReseñas >= 0))
+                        && (!('velas' in request.resource.data) || (request.resource.data.velas is number && request.resource.data.velas >= 0))
+                        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['velas']) || ('velas' in request.resource.data && request.resource.data.velas is number && request.resource.data.velas >= 0)));
       
       allow delete: if isAdmin();
 
       match /resenas/{resenaId} {
         allow read: if true;
-        allow create: if isAdmin() || (isLogged() && isValidResenaCreate(profId));
+        allow create: if isAdmin() || (isLogged() && isValidResenaCreate(profId)) || (isLogged() && isValidHomenajeCreate(profId));
         allow update: if isAdmin() || (isLogged() && isValidResenaVoteUpdate());
         allow delete: if isAdmin();
       }

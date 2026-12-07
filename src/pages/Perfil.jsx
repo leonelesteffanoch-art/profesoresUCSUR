@@ -29,8 +29,11 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  CandleIcon,
+  HeartIcon,
+  MemorialEmblem,
 } from "../components/UI/Icons.jsx";
-import { formatFechaCorta, avg, ratingColor, ratingLabel, normalizeText, shortFaculty } from "../utils/helpers.js";
+import { formatFechaCorta, avg, ratingColor, ratingLabel, normalizeText, shortFaculty, isScoredReview } from "../utils/helpers.js";
 
 export const Perfil = ({
   profesores,
@@ -53,6 +56,8 @@ export const Perfil = ({
   reportarResena,
   formRef,
   recomendarFacultad,
+  velasEncendidas = {},
+  encenderVela,
   savedIds = [],
   toggleSaveProf,
   onSelectCourse
@@ -85,9 +90,10 @@ export const Perfil = ({
 
   const reviewMetrics = useMemo(() => {
     const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    const scored = allR.filter(isScoredReview);
     let recommended = 0;
 
-    allR.forEach((r) => {
+    scored.forEach((r) => {
       const score = avg(CRIT.map((c) => Number(r.criterios?.[c] || 0)));
       if (score >= 3.5) recommended += 1;
       const bucket = Math.min(5, Math.max(1, Math.round(score)));
@@ -96,17 +102,22 @@ export const Perfil = ({
 
     return {
       counts,
-      recommendPct: allR.length > 0 ? Math.round((recommended / allR.length) * 100) : 0,
+      scoredCount: scored.length,
+      recommendPct: scored.length > 0 ? Math.round((recommended / scored.length) * 100) : 0,
     };
   }, [allR]);
 
   const filteredReviews = useMemo(() => {
     const q = normalizeText(revSearch.trim());
-    const indexed = allR.map((r, originalIdx) => ({
-      ...r,
-      _idx: originalIdx,
-      _avg: avg(CRIT.map((c) => Number(r.criterios?.[c] || 0))),
-    }));
+    const indexed = allR.map((r, originalIdx) => {
+      const isHomenaje = r.tipo === "homenaje" || !isScoredReview(r);
+      return {
+        ...r,
+        _idx: originalIdx,
+        _isHomenaje: isHomenaje,
+        _avg: isHomenaje ? 0 : avg(CRIT.map((c) => Number(r.criterios?.[c] || 0))),
+      };
+    });
 
     const matched = q
       ? indexed.filter((r) =>
@@ -118,10 +129,16 @@ export const Perfil = ({
       return [...matched].sort((a, b) => (b.util || 0) - (a.util || 0) || a._idx - b._idx);
     }
     if (revSort === "rating_desc") {
-      return [...matched].sort((a, b) => b._avg - a._avg || a._idx - b._idx);
+      return [...matched].sort((a, b) => {
+        if (a._isHomenaje !== b._isHomenaje) return a._isHomenaje ? 1 : -1;
+        return b._avg - a._avg || a._idx - b._idx;
+      });
     }
     if (revSort === "rating_asc") {
-      return [...matched].sort((a, b) => a._avg - b._avg || a._idx - b._idx);
+      return [...matched].sort((a, b) => {
+        if (a._isHomenaje !== b._isHomenaje) return a._isHomenaje ? 1 : -1;
+        return a._avg - b._avg || a._idx - b._idx;
+      });
     }
     return matched;
   }, [allR, revSearch, revSort]);
@@ -135,6 +152,12 @@ export const Perfil = ({
     effectiveCursoProp !== undefined
       ? effectiveCursoProp
       : (form.curso && profCourses.includes(form.curso) ? form.curso : "");
+
+  const isMemorial = Boolean(selProf.enMemoria);
+  const velaEncendida = Boolean(velasEncendidas[selProf.id]);
+  const totalVelas = Number(selProf.velas || 0);
+  const memorialCount = allR.filter((r) => r.tipo === "homenaje" || !isScoredReview(r)).length;
+  const firstName = (selProf.nombre || "docente").split(" ")[0];
 
   const facColor = FAC_COLOR[selProf.facultad] || B;
   const isSaved = savedIds.includes(selProf.id);
@@ -202,7 +225,9 @@ export const Perfil = ({
             onClick={(e) => {
               e.preventDefault();
               const url = window.location.href;
-              const text = `¿Conoces a ${selProf.nombre}? Mira sus reseñas en ProfesoresUCSUR 👇`;
+              const text = isMemorial
+                ? `En memoria de ${selProf.nombre} 🕯️ Mira su homenaje y los mensajes de sus alumnos en ProfesoresUCSUR 👇`
+                : `¿Conoces a ${selProf.nombre}? Mira sus reseñas en ProfesoresUCSUR 👇`;
               window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text + "\n" + url)}`, "_blank");
             }}
           >
@@ -238,24 +263,92 @@ export const Perfil = ({
         </div>
       )}
 
+      {/* Banner conmemorativo en homenaje */}
+      {isMemorial && (
+        <section className="memorial-banner fade-in" aria-label={`Homenaje en memoria de ${selProf.nombre}`}>
+          <div className="memorial-banner-top-bar" aria-hidden="true" />
+          <div className="memorial-banner-inner">
+            <div className="memorial-banner-main">
+              <MemorialEmblem size={70} />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+                  <span className="memorial-pill">
+                    <CandleIcon size={12} lit />
+                    <span>EN MEMORIA · HOMENAJE UCSUR</span>
+                  </span>
+                  {selProf.fechasHomenaje && (
+                    <span className="pill font-mono" style={{ background: "var(--card-bg)", color: "var(--text-medium)", border: "1px solid var(--border-color)", fontSize: 11, padding: "3px 10px" }}>
+                      {selProf.fechasHomenaje}
+                    </span>
+                  )}
+                </div>
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(1.2rem, 2.8vw, 1.5rem)", fontWeight: 700, color: "var(--text-dark)", lineHeight: 1.25, marginBottom: 6 }}>
+                  Siempre en nuestra memoria, {firstName}
+                </h2>
+                <p style={{ fontSize: 14, color: "var(--text-medium)", lineHeight: 1.6, margin: 0 }}>
+                  {selProf.mensajeHomenaje || "En memoria de un gran docente que dejó huella en sus estudiantes de la Universidad Científica del Sur. Gracias por tu vocación, paciencia y enseñanzas."}
+                </p>
+              </div>
+            </div>
+
+            <div className="memorial-banner-actions">
+              <button
+                type="button"
+                className={`memorial-candle-btn${velaEncendida ? " is-lit" : ""}`}
+                disabled={velaEncendida}
+                onClick={() => encenderVela?.(selProf.id)}
+              >
+                <CandleIcon size={17} lit />
+                <span>{velaEncendida ? "Vela encendida ✓" : "Encender una vela"}</span>
+              </button>
+              <div className="font-mono tabular-nums" style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textAlign: "center" }}>
+                {totalVelas === 0
+                  ? "Sé el primero en encender una vela"
+                  : totalVelas === 1
+                  ? "1 alumno lo recuerda"
+                  : `${totalVelas} alumnos lo recuerdan`}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Layout 2 columnas en PC (compacto 1 columna en móvil) */}
       <div className="perfil-layout">
         {/* Columna izquierda sticky: Card principal del profesor */}
-        <div className="card fade-in perfil-sidebar-sticky" style={{ overflow: "hidden", border: `1.5px solid ${facColor}3d` }}>
-        <div style={{ height: 4, background: `linear-gradient(90deg, ${facColor}, ${OR})` }} />
         <div
-          className="card-pad"
+          className={`card fade-in perfil-sidebar-sticky${isMemorial ? " memorial-sidebar-card" : ""}`}
+          style={{ overflow: "hidden", border: isMemorial ? undefined : `1.5px solid ${facColor}3d` }}
+        >
+        <div
           style={{
-            background: `linear-gradient(145deg, ${facColor}1c 0%, rgba(232, 119, 34, 0.06) 100%)`,
+            height: 4,
+            background: isMemorial
+              ? "linear-gradient(90deg, #f59e0b 0%, #f97316 32%, #ec4899 66%, #6366f1 100%)"
+              : `linear-gradient(90deg, ${facColor}, ${OR})`,
+          }}
+        />
+        <div
+          className={`card-pad${isMemorial ? " memorial-sidebar-header" : ""}`}
+          style={{
+            background: isMemorial ? undefined : `linear-gradient(145deg, ${facColor}1c 0%, rgba(232, 119, 34, 0.06) 100%)`,
             borderBottom: "1px solid var(--border-color)",
           }}
         >
           <div style={{ display: "flex", alignItems: "flex-start", gap: 15, flexWrap: "wrap", marginBottom: 16 }}>
             <Avatar name={selProf.nombre} fac={selProf.facultad} size={72} />
             <div style={{ flex: 1, minWidth: 175 }}>
-              <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(1.35rem, 3.6vw, 1.75rem)", fontWeight: 700, color: "var(--text-dark)", lineHeight: 1.18, letterSpacing: "-0.025em", marginBottom: 10 }}>
-                {selProf.nombre}
-              </h1>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(1.35rem, 3.6vw, 1.75rem)", fontWeight: 700, color: "var(--text-dark)", lineHeight: 1.18, letterSpacing: "-0.025em", margin: 0 }}>
+                  {selProf.nombre}
+                </h1>
+                {isMemorial && (
+                  <span className="memorial-pill">
+                    <CandleIcon size={11} lit />
+                    <span>En memoria</span>
+                  </span>
+                )}
+              </div>
 
               <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
                 {(selProf.facultades || [selProf.facultad]).map((f) => {
@@ -344,20 +437,20 @@ export const Perfil = ({
             <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.62, marginTop: 12 }}>{selProf.bio}</p>
           )}
 
-          {/* Acciones rápidas: Calificar (principal) + colaborativas (secundarias) */}
+          {/* Acciones rápidas: Calificar / Homenaje */}
           <div style={{ marginTop: 18, paddingTop: 15, borderTop: "1px dashed var(--border-color)" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <button
                 type="button"
-                className="btn btn-orange"
+                className={isMemorial ? "btn memorial-candle-btn is-lit" : "btn btn-orange"}
                 onClick={openReviewFormAndScroll}
-                style={{ width: "100%", fontSize: 14, padding: "12px 16px" }}
+                style={{ width: "100%", fontSize: 14, padding: "12px 16px", cursor: "pointer" }}
               >
-                <PenIcon size={15} />
-                <span>Calificar a {(selProf.nombre || "docente").split(" ")[0]}</span>
+                {isMemorial ? <HeartIcon size={15} filled /> : <PenIcon size={15} />}
+                <span>{isMemorial ? "Dejar un recuerdo o mensaje" : `Calificar a ${firstName}`}</span>
               </button>
 
-              {!showRecommend ? (
+              {!isMemorial && (!showRecommend ? (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button
                     type="button"
@@ -452,123 +545,153 @@ export const Perfil = ({
                     <span>{recFacultad ? `Sugerir ${shortFaculty(recFacultad)}` : "Selecciona una facultad"}</span>
                   </button>
                 </div>
-              )}
+              ))}
             </div>
           </div>
         </div>
 
         {/* Panel de métricas en 2 columnas */}
         <div className="perfil-metrics-body">
-          <div className="perfil-metrics-grid">
-            {/* Columna izquierda: Score global */}
+          {isMemorial && reviewMetrics.scoredCount === 0 ? (
             <div
               style={{
                 background: "var(--surface-subtle)",
                 borderRadius: 18,
-                padding: "20px 16px",
+                padding: "20px 18px",
                 border: "1px solid var(--border-color)",
                 textAlign: "center",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                gap: 9,
+                gap: 8,
               }}
             >
-              <RatingChip r={globalRating} large />
-              <Stars value={globalRating} size={17} gap={3} />
-              <div className="font-mono tabular-nums" style={{ fontSize: 12.5, color: "var(--text-muted)", fontWeight: 600 }}>
-                {allR.length} {allR.length === 1 ? "reseña" : "reseñas"}
+              <MemorialEmblem size={48} />
+              <div style={{ fontFamily: "var(--font-display)", fontSize: 16, fontWeight: 700, color: "var(--text-dark)" }}>
+                Libro de Homenaje
               </div>
-              {allR.length > 0 && (
-                <div
-                  className="pill font-mono tabular-nums"
-                  style={{
-                    marginTop: 2,
-                    background:
-                      reviewMetrics.recommendPct >= 70
-                        ? "rgba(16, 185, 129, 0.14)"
-                        : reviewMetrics.recommendPct >= 45
-                        ? "rgba(245, 158, 11, 0.14)"
-                        : "var(--danger-bg)",
-                    color:
-                      reviewMetrics.recommendPct >= 70
-                        ? "var(--green-text)"
-                        : reviewMetrics.recommendPct >= 45
-                        ? "var(--amber-text)"
-                        : "var(--danger-text)",
-                    border: "1px solid currentColor",
-                    borderColor:
-                      reviewMetrics.recommendPct >= 70
-                        ? "rgba(16, 185, 129, 0.28)"
-                        : reviewMetrics.recommendPct >= 45
-                        ? "rgba(245, 158, 11, 0.28)"
-                        : "var(--danger-border)",
-                    fontSize: 11.5,
-                    padding: "4px 11px",
-                  }}
-                >
-                  {reviewMetrics.recommendPct}% lo recomienda
-                </div>
-              )}
+              <div className="font-mono tabular-nums" style={{ fontSize: 12.5, color: "var(--text-muted)", fontWeight: 600 }}>
+                {memorialCount} {memorialCount === 1 ? "recuerdo" : "recuerdos"} · {totalVelas} {totalVelas === 1 ? "vela" : "velas"}
+              </div>
             </div>
-
-            {/* Columna derecha: Barras por criterio + distribución */}
-            <div>
-              {CRIT.map((c, i) => (
-                <CritBar key={c} label={CRIT_LABEL[c]} icon={CRIT_ICON[c]} value={critAvg[c]} delay={i * 0.05} />
-              ))}
-
-              {allR.length > 0 && (
-                <div
-                  style={{
-                    marginTop: 16,
-                    paddingTop: 14,
-                    borderTop: "1px dashed var(--border-color)",
-                    display: "grid",
-                    gap: 6,
-                  }}
-                >
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, fontWeight: 700, color: "var(--text-light)", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 2 }}>
-                    Distribución de notas
+          ) : (
+            <div className="perfil-metrics-grid">
+              {/* Columna izquierda: Score global */}
+              <div
+                style={{
+                  background: "var(--surface-subtle)",
+                  borderRadius: 18,
+                  padding: "20px 16px",
+                  border: "1px solid var(--border-color)",
+                  textAlign: "center",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: 9,
+                }}
+              >
+                {isMemorial && (
+                  <span className="memorial-pill" style={{ fontSize: 10 }}>
+                    Legado académico
+                  </span>
+                )}
+                <RatingChip r={globalRating} large />
+                <Stars value={globalRating} size={17} gap={3} />
+                <div className="font-mono tabular-nums" style={{ fontSize: 12.5, color: "var(--text-muted)", fontWeight: 600 }}>
+                  {reviewMetrics.scoredCount} {reviewMetrics.scoredCount === 1 ? "reseña" : "reseñas"}
+                  {isMemorial && memorialCount > 0 ? ` · ${memorialCount} ${memorialCount === 1 ? "recuerdo" : "recuerdos"}` : ""}
+                </div>
+                {reviewMetrics.scoredCount > 0 && (
+                  <div
+                    className="pill font-mono tabular-nums"
+                    style={{
+                      marginTop: 2,
+                      background:
+                        reviewMetrics.recommendPct >= 70
+                          ? "rgba(16, 185, 129, 0.14)"
+                          : reviewMetrics.recommendPct >= 45
+                          ? "rgba(245, 158, 11, 0.14)"
+                          : "var(--danger-bg)",
+                      color:
+                        reviewMetrics.recommendPct >= 70
+                          ? "var(--green-text)"
+                          : reviewMetrics.recommendPct >= 45
+                          ? "var(--amber-text)"
+                          : "var(--danger-text)",
+                      border: "1px solid currentColor",
+                      borderColor:
+                        reviewMetrics.recommendPct >= 70
+                          ? "rgba(16, 185, 129, 0.28)"
+                          : reviewMetrics.recommendPct >= 45
+                          ? "rgba(245, 158, 11, 0.28)"
+                          : "var(--danger-border)",
+                      fontSize: 11.5,
+                      padding: "4px 11px",
+                    }}
+                  >
+                    {reviewMetrics.recommendPct}% lo recomienda
                   </div>
-                  {[5, 4, 3, 2, 1].map((star) => {
-                    const count = reviewMetrics.counts[star];
-                    const pct = Math.round((count / allR.length) * 100);
-                    return (
-                      <div key={star} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span className="font-mono tabular-nums" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--text-muted)", width: 28 }}>
-                          {star}★
-                        </span>
-                        <div style={{ flex: 1, height: 7, background: "var(--surface-subtle)", borderRadius: 99, overflow: "hidden", border: "1px solid var(--border-color)" }}>
-                          <div
-                            style={{
-                              width: `${pct}%`,
-                              height: "100%",
-                              borderRadius: 99,
-                              background: star >= 4 ? "#10b981" : star === 3 ? "#f59e0b" : "#ef4444",
-                              transition: "width 0.4s ease",
-                            }}
-                          />
+                )}
+              </div>
+
+              {/* Columna derecha: Barras por criterio + distribución */}
+              <div>
+                {CRIT.map((c, i) => (
+                  <CritBar key={c} label={CRIT_LABEL[c]} icon={CRIT_ICON[c]} value={critAvg[c]} delay={i * 0.05} />
+                ))}
+
+                {reviewMetrics.scoredCount > 0 && (
+                  <div
+                    style={{
+                      marginTop: 16,
+                      paddingTop: 14,
+                      borderTop: "1px dashed var(--border-color)",
+                      display: "grid",
+                      gap: 6,
+                    }}
+                  >
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, fontWeight: 700, color: "var(--text-light)", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 2 }}>
+                      Distribución de notas
+                    </div>
+                    {[5, 4, 3, 2, 1].map((star) => {
+                      const count = reviewMetrics.counts[star];
+                      const pct = Math.round((count / reviewMetrics.scoredCount) * 100);
+                      return (
+                        <div key={star} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <span className="font-mono tabular-nums" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--text-muted)", width: 28 }}>
+                            {star}★
+                          </span>
+                          <div style={{ flex: 1, height: 7, background: "var(--surface-subtle)", borderRadius: 99, overflow: "hidden", border: "1px solid var(--border-color)" }}>
+                            <div
+                              style={{
+                                width: `${pct}%`,
+                                height: "100%",
+                                borderRadius: 99,
+                                background: star >= 4 ? "#10b981" : star === 3 ? "#f59e0b" : "#ef4444",
+                                transition: "width 0.4s ease",
+                              }}
+                            />
+                          </div>
+                          <span className="font-mono tabular-nums" style={{ fontSize: 11.5, fontWeight: 600, color: "var(--text-muted)", width: 28, textAlign: "right" }}>
+                            {count}
+                          </span>
                         </div>
-                        <span className="font-mono tabular-nums" style={{ fontSize: 11.5, fontWeight: 600, color: "var(--text-muted)", width: 28, textAlign: "right" }}>
-                          {count}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
       {/* Columna derecha: CTA, Formulario y Reseñas */}
       <div style={{ minWidth: 0 }}>
-      {/* CTA Banner: dejar reseña */}
+      {/* CTA Banner: dejar reseña o recuerdo */}
       <button
         type="button"
-        className="perfil-cta-banner"
+        className={`perfil-cta-banner${isMemorial ? " perfil-cta-banner--memorial" : ""}`}
         onClick={() => {
           setPublishedProfId(null);
           setShowReviewForm((prev) => !prev);
@@ -589,21 +712,23 @@ export const Perfil = ({
             flexShrink: 0,
           }}
         >
-          <PenIcon size={21} />
+          {isMemorial ? <HeartIcon size={21} filled /> : <PenIcon size={21} />}
         </div>
         <div style={{ flex: 1, minWidth: 200 }}>
           <div style={{ fontFamily: "var(--font-display)", color: "#fff", fontWeight: 700, fontSize: 17.5, marginBottom: 3 }}>
-            ¿Tuviste a {(selProf.nombre || "este profesor").split(" ")[0]}?
+            {isMemorial ? `¿Tuviste clases con ${firstName}?` : `¿Tuviste a ${(selProf.nombre || "este profesor").split(" ")[0]}?`}
           </div>
           <div style={{ color: "rgba(255,255,255,.92)", fontSize: 13.5, fontWeight: 500 }}>
-            Deja tu reseña 100% anónima y ayuda a otros alumnos en su matrícula.
+            {isMemorial
+              ? "Deja un recuerdo, anécdota o mensaje de agradecimiento en su libro de homenaje."
+              : "Deja tu reseña 100% anónima y ayuda a otros alumnos en su matrícula."}
           </div>
         </div>
         <div
           className="promo-banner-btn"
           style={{
             background: "#fff",
-            color: "#c2410c",
+            color: isMemorial ? "#9d174d" : "#c2410c",
             borderRadius: 12,
             padding: "11px 18px",
             fontFamily: "var(--font-display)",
@@ -613,18 +738,20 @@ export const Perfil = ({
             boxShadow: "0 4px 12px rgba(0,0,0,0.14)",
           }}
         >
-          {showReviewForm ? "Cerrar ✕" : "Calificar ahora ↓"}
+          {showReviewForm ? "Cerrar ✕" : isMemorial ? "Dejar un recuerdo ↓" : "Calificar ahora ↓"}
         </div>
       </button>
 
-      {/* Mensaje post-reseña con loop de compartido por WhatsApp */}
+      {/* Mensaje post-reseña / post-recuerdo con loop de compartido por WhatsApp */}
       {reviewPublished && !showReviewForm && (
         <div
           className="card card-pad fade-in"
           style={{
             marginBottom: 24,
-            border: "1.5px solid rgba(16, 185, 129, 0.38)",
-            background: "linear-gradient(135deg, rgba(16, 185, 129, 0.09) 0%, rgba(22, 163, 74, 0.04) 100%)",
+            border: isMemorial ? "1.5px solid rgba(236, 72, 153, 0.36)" : "1.5px solid rgba(16, 185, 129, 0.38)",
+            background: isMemorial
+              ? "linear-gradient(135deg, rgba(251, 191, 36, 0.1) 0%, rgba(236, 72, 153, 0.06) 100%)"
+              : "linear-gradient(135deg, rgba(16, 185, 129, 0.09) 0%, rgba(22, 163, 74, 0.04) 100%)",
           }}
         >
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
@@ -634,23 +761,25 @@ export const Perfil = ({
                   width: 42,
                   height: 42,
                   borderRadius: 12,
-                  background: "rgba(16, 185, 129, 0.16)",
-                  border: "1px solid rgba(16, 185, 129, 0.34)",
-                  color: "var(--green-text)",
+                  background: isMemorial ? "rgba(236, 72, 153, 0.14)" : "rgba(16, 185, 129, 0.16)",
+                  border: isMemorial ? "1px solid rgba(236, 72, 153, 0.32)" : "1px solid rgba(16, 185, 129, 0.34)",
+                  color: isMemorial ? "#db2777" : "var(--green-text)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   flexShrink: 0,
                 }}
               >
-                <CheckIcon size={20} />
+                {isMemorial ? <HeartIcon size={20} filled /> : <CheckIcon size={20} />}
               </div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 17, color: "var(--text-dark)", marginBottom: 4 }}>
-                  ¡Gracias por publicar tu reseña anónima!
+                  {isMemorial ? "¡Gracias por compartir tu recuerdo!" : "¡Gracias por publicar tu reseña anónima!"}
                 </div>
                 <p style={{ fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.5, margin: 0 }}>
-                  Comparte el perfil de {selProf.nombre} con tus compañeros para ayudarles antes de la matrícula.
+                  {isMemorial
+                    ? `Comparte este espacio de homenaje a ${selProf.nombre} con otros compañeros y exalumnos.`
+                    : `Comparte el perfil de ${selProf.nombre} con tus compañeros para ayudarles antes de la matrícula.`}
                 </p>
               </div>
             </div>
@@ -661,12 +790,14 @@ export const Perfil = ({
                 className="btn btn-whatsapp"
                 style={{ fontSize: 13.5, padding: "10px 16px" }}
                 onClick={() => {
-                  const text = `Acabo de dejar una reseña anónima de ${selProf.nombre} en ProfesoresUCSUR 👀 Mira sus opiniones antes de matricularte 👇\n${window.location.href}`;
+                  const text = isMemorial
+                    ? `Dejé un mensaje en el espacio en memoria de ${selProf.nombre} en ProfesoresUCSUR 🕯️ Si fuiste su alumno, también puedes encender una vela o dejar tu recuerdo 👇\n${window.location.href}`
+                    : `Acabo de dejar una reseña anónima de ${selProf.nombre} en ProfesoresUCSUR 👀 Mira sus opiniones antes de matricularte 👇\n${window.location.href}`;
                   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
                 }}
               >
                 <WhatsAppIcon size={16} />
-                <span>Compartir por WhatsApp</span>
+                <span>{isMemorial ? "Compartir homenaje" : "Compartir por WhatsApp"}</span>
               </button>
               <button
                 type="button"
@@ -683,71 +814,95 @@ export const Perfil = ({
         </div>
       )}
 
-      {/* Formulario de reseña */}
+      {/* Formulario de reseña o Libro de recuerdos */}
       {showReviewForm && (
-        <div ref={formRef} className="card card-pad fade-in" style={{ marginBottom: 24, border: `1.5px solid ${OR}4d`, boxShadow: `0 12px 34px ${OR}18` }}>
+        <div
+          ref={formRef}
+          className="card card-pad fade-in"
+          style={{
+            marginBottom: 24,
+            border: isMemorial ? "1.5px solid rgba(236, 72, 153, 0.36)" : `1.5px solid ${OR}4d`,
+            boxShadow: isMemorial ? "0 12px 34px rgba(236, 72, 153, 0.12)" : `0 12px 34px ${OR}18`,
+          }}
+        >
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 22 }}>
-            <div style={{ background: "rgba(232, 119, 34, 0.14)", color: "var(--orange-text)", borderRadius: 12, width: 42, height: 42, display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(232, 119, 34, 0.3)" }}>
-              <PenIcon size={19} />
+            <div
+              style={{
+                background: isMemorial ? "rgba(236, 72, 153, 0.14)" : "rgba(232, 119, 34, 0.14)",
+                color: isMemorial ? "#db2777" : "var(--orange-text)",
+                borderRadius: 12,
+                width: 42,
+                height: 42,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                border: isMemorial ? "1px solid rgba(236, 72, 153, 0.3)" : "1px solid rgba(232, 119, 34, 0.3)",
+              }}
+            >
+              {isMemorial ? <HeartIcon size={19} filled /> : <PenIcon size={19} />}
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, color: "var(--text-dark)", fontSize: 19 }}>Dejar una reseña anónima</div>
+              <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, color: "var(--text-dark)", fontSize: 19 }}>
+                {isMemorial ? "Libro de recuerdos" : "Dejar una reseña anónima"}
+              </div>
               <div style={{ fontSize: 12.5, color: "var(--text-muted)", fontWeight: 500, marginTop: 2, display: "inline-flex", alignItems: "center", gap: 5 }}>
                 <ShieldIcon size={13} style={{ color: "var(--green-text)" }} />
-                <span>Sin nombre, sin cuenta, 100% privado</span>
+                <span>{isMemorial ? "Mensaje anónimo en su memoria, sin puntaje numérico" : "Sin nombre, sin cuenta, 100% privado"}</span>
               </div>
             </div>
           </div>
 
           <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            {/* SECCIÓN 1: CRITERIOS */}
-            <div style={{ background: "var(--surface-subtle)", padding: 18, borderRadius: 16, border: "1px solid var(--border-color)" }}>
-              {(() => {
-                const ratedVals = CRIT.map((c) => Number(form[c] || 0)).filter((v) => v > 0);
-                const liveAvg = ratedVals.length === CRIT.length ? avg(ratedVals) : 0;
-                return (
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 700, color: "var(--text-dark)", letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 9, textTransform: "uppercase" }}>
-                      <span className="step-number step-number--orange">01</span>
-                      <span>Califica estos criterios</span>
-                    </div>
-                    <span
-                      className="pill font-mono tabular-nums"
-                      style={{
-                        fontSize: 11.5,
-                        padding: "3px 10px",
-                        background: liveAvg > 0 ? `${ratingColor(liveAvg)}1a` : "var(--card-bg)",
-                        color: liveAvg > 0 ? ratingColor(liveAvg) : "var(--text-light)",
-                        border: `1px solid ${liveAvg > 0 ? `${ratingColor(liveAvg)}40` : "var(--border-color)"}`,
-                      }}
-                    >
-                      {liveAvg > 0 ? `Promedio: ${liveAvg.toFixed(1)} ★` : `${ratedVals.length}/4 criterios`}
-                    </span>
-                  </div>
-                );
-              })()}
-              <div className="crit-input-grid">
-                {CRIT.map((c) => (
-                  <div key={c} className={`crit-box${form[c] > 0 ? " active" : ""}`} style={{ background: "var(--card-bg)" }}>
-                    <div style={{ fontSize: 13, color: "var(--text-dark)", marginBottom: 8, fontWeight: 700 }}>
-                      {CRIT_ICON[c]} {CRIT_LABEL[c]}
-                    </div>
-                    <Stars value={form[c]} onChange={(v) => setForm((prev) => ({ ...prev, [c]: v }))} size={22} gap={2} />
-                    {form[c] > 0 && (
-                      <div style={{ fontSize: 12, color: ratingColor(form[c]), fontWeight: 700, marginTop: 6 }}>
-                        {ratingLabel(form[c])}
+            {/* SECCIÓN 1: CRITERIOS (solo en perfiles regulares) */}
+            {!isMemorial && (
+              <div style={{ background: "var(--surface-subtle)", padding: 18, borderRadius: 16, border: "1px solid var(--border-color)" }}>
+                {(() => {
+                  const ratedVals = CRIT.map((c) => Number(form[c] || 0)).filter((v) => v > 0);
+                  const liveAvg = ratedVals.length === CRIT.length ? avg(ratedVals) : 0;
+                  return (
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
+                      <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 700, color: "var(--text-dark)", letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 9, textTransform: "uppercase" }}>
+                        <span className="step-number step-number--orange">01</span>
+                        <span>Califica estos criterios</span>
                       </div>
-                    )}
-                  </div>
-                ))}
+                      <span
+                        className="pill font-mono tabular-nums"
+                        style={{
+                          fontSize: 11.5,
+                          padding: "3px 10px",
+                          background: liveAvg > 0 ? `${ratingColor(liveAvg)}1a` : "var(--card-bg)",
+                          color: liveAvg > 0 ? ratingColor(liveAvg) : "var(--text-light)",
+                          border: `1px solid ${liveAvg > 0 ? `${ratingColor(liveAvg)}40` : "var(--border-color)"}`,
+                        }}
+                      >
+                        {liveAvg > 0 ? `Promedio: ${liveAvg.toFixed(1)} ★` : `${ratedVals.length}/4 criterios`}
+                      </span>
+                    </div>
+                  );
+                })()}
+                <div className="crit-input-grid">
+                  {CRIT.map((c) => (
+                    <div key={c} className={`crit-box${form[c] > 0 ? " active" : ""}`} style={{ background: "var(--card-bg)" }}>
+                      <div style={{ fontSize: 13, color: "var(--text-dark)", marginBottom: 8, fontWeight: 700 }}>
+                        {CRIT_ICON[c]} {CRIT_LABEL[c]}
+                      </div>
+                      <Stars value={form[c]} onChange={(v) => setForm((prev) => ({ ...prev, [c]: v }))} size={22} gap={2} />
+                      {form[c] > 0 && (
+                        <div style={{ fontSize: 12, color: ratingColor(form[c]), fontWeight: 700, marginTop: 6 }}>
+                          {ratingLabel(form[c])}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* SECCIÓN 2: OPINIÓN (directa para calificar en pocos toques) */}
+            {/* SECCIÓN OPINIÓN / RECUERDO */}
             <div style={{ background: "var(--surface-subtle)", padding: 18, borderRadius: 16, border: "1px solid var(--border-color)" }}>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, fontWeight: 700, color: "var(--text-dark)", marginBottom: 14, letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 9, textTransform: "uppercase" }}>
-                <span className="step-number step-number--orange">02</span>
-                <span>Tu opinión</span>
+                <span className="step-number step-number--orange">{isMemorial ? "01" : "02"}</span>
+                <span>{isMemorial ? "Tu recuerdo o mensaje" : "Tu opinión"}</span>
               </div>
               <textarea
                 className="textarea"
@@ -756,25 +911,35 @@ export const Perfil = ({
                 onChange={(e) => {
                   if (e.target.value.length <= 500) setForm((prev) => ({ ...prev, texto: e.target.value }));
                 }}
-                placeholder="Cuéntales a otros alumnos cómo es este profesor: sus clases, su trato, los exámenes..."
+                placeholder={
+                  isMemorial
+                    ? `Escribe una anécdota, enseñanza o mensaje en memoria de ${firstName}...`
+                    : "Cuéntales a otros alumnos cómo es este profesor: sus clases, su trato, los exámenes..."
+                }
                 maxLength={500}
               />
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
                 <span className="font-mono tabular-nums" style={{ fontSize: 12, color: form.texto.length >= 450 ? "var(--danger-text)" : "var(--text-light)", fontWeight: 600 }}>
                   {form.texto.length} / 500
                 </span>
-                {form.texto.length > 0 && form.texto.length < 20 && (
-                  <span style={{ fontSize: 12, color: "var(--orange-text)", fontWeight: 700 }}>Faltan {20 - form.texto.length} caracteres</span>
-                )}
-                {form.texto.length >= 20 && (
-                  <span style={{ fontSize: 12, color: "var(--green-text)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    <CheckIcon size={13} /> Comentario listo
-                  </span>
-                )}
+                {(() => {
+                  const minLen = isMemorial ? 10 : 20;
+                  if (form.texto.length > 0 && form.texto.length < minLen) {
+                    return <span style={{ fontSize: 12, color: "var(--orange-text)", fontWeight: 700 }}>Faltan {minLen - form.texto.length} caracteres</span>;
+                  }
+                  if (form.texto.length >= minLen) {
+                    return (
+                      <span style={{ fontSize: 12, color: "var(--green-text)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <CheckIcon size={13} /> {isMemorial ? "Mensaje listo" : "Comentario listo"}
+                      </span>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
             </div>
 
-            {/* SECCIÓN 3: INFORMACIÓN OPCIONAL (desplegada por defecto) */}
+            {/* SECCIÓN DATOS OPCIONALES */}
             {(() => {
               const optionalCount = [effectiveCurso, form.facultadAlumno, form.carrera, form.ciclo, form.semestre].filter(Boolean).length;
               return (
@@ -786,7 +951,7 @@ export const Perfil = ({
                     onClick={() => setShowOptionalInfo((v) => !v)}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                      <span className="step-number step-number--muted">03</span>
+                      <span className="step-number step-number--muted">{isMemorial ? "02" : "03"}</span>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--text-dark)" }}>
                           Datos opcionales{" "}
@@ -949,12 +1114,17 @@ export const Perfil = ({
               disabled={submittingReview}
               onClick={async () => {
                 if (submittingReview) return;
-                if (CRIT.some((c) => form[c] === 0)) {
+                if (!isMemorial && CRIT.some((c) => form[c] === 0)) {
                   setFormErr("Califica todos los criterios primero.");
                   return;
                 }
-                if (form.texto.length < 20) {
-                  setFormErr("Escribe al menos 20 caracteres en tu opinión.");
+                const minLen = isMemorial ? 10 : 20;
+                if (form.texto.trim().length < minLen) {
+                  setFormErr(
+                    isMemorial
+                      ? "Escribe al menos 10 caracteres en tu recuerdo o mensaje."
+                      : "Escribe al menos 20 caracteres en tu opinión."
+                  );
                   return;
                 }
                 setFormErr("");
@@ -969,19 +1139,37 @@ export const Perfil = ({
                   setSubmittingReview(false);
                 }
               }}
-              style={{ width: "100%", fontSize: 15.5, padding: 16, marginTop: 4, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+              style={{
+                width: "100%",
+                fontSize: 15.5,
+                padding: 16,
+                marginTop: 4,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                ...(isMemorial
+                  ? { background: "linear-gradient(135deg, #d97706 0%, #db2777 55%, #4f46e5 100%)", boxShadow: "0 8px 24px rgba(219, 39, 119, 0.32)" }
+                  : {}),
+              }}
             >
-              <ShieldIcon size={17} />
-              <span>{submittingReview ? "Publicando..." : "Publicar reseña anónima"}</span>
+              {isMemorial ? <HeartIcon size={17} filled /> : <ShieldIcon size={17} />}
+              <span>
+                {submittingReview
+                  ? "Publicando..."
+                  : isMemorial
+                  ? "Publicar recuerdo anónimo"
+                  : "Publicar reseña anónima"}
+              </span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Encabezado y controles de reseñas */}
+      {/* Encabezado y controles de reseñas / recuerdos */}
       <div className="reviews-toolbar">
         <h2 style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 700, color: "var(--heading-blue)" }}>
-          Reseñas{" "}
+          {isMemorial ? "Recuerdos y reseñas" : "Reseñas"}{" "}
           <span className="font-mono tabular-nums" style={{ fontSize: 16, fontWeight: 700 }}>
             ({filteredReviews.length}{filteredReviews.length !== allR.length ? ` de ${allR.length}` : ""})
           </span>
@@ -1038,19 +1226,25 @@ export const Perfil = ({
 
       {allR.length === 0 && (
         <div className="card" style={{ padding: 48, textAlign: "center" }}>
-          <div style={{ fontSize: 50, marginBottom: 14 }}>📝</div>
+          <div style={{ fontSize: 50, marginBottom: 14 }}>{isMemorial ? "🕯️" : "📝"}</div>
           <div style={{ color: "var(--text-muted)", fontSize: 15, marginBottom: 20, fontWeight: 500 }}>
-            ¡Sé el primero en dejar una reseña para este profesor!
+            {isMemorial
+              ? "Sé el primero en dejar un recuerdo o mensaje en su homenaje."
+              : "¡Sé el primero en dejar una reseña para este profesor!"}
           </div>
           <button
             className="btn-cta"
-            style={{ fontSize: 14, padding: "12px 24px" }}
+            style={{
+              fontSize: 14,
+              padding: "12px 24px",
+              ...(isMemorial ? { background: "linear-gradient(135deg, #d97706 0%, #db2777 65%, #4f46e5 100%)" } : {}),
+            }}
             onClick={() => {
               setShowReviewForm(true);
               setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
             }}
           >
-            ✍️ Dejar la primera reseña
+            {isMemorial ? "🤍 Dejar el primer recuerdo" : "✍️ Dejar la primera reseña"}
           </button>
         </div>
       )}
@@ -1069,9 +1263,14 @@ export const Perfil = ({
 
       {shownReviews.map((r, idx) => {
         const rAvg = r._avg;
+        const isHomenaje = r._isHomenaje;
         const yaReportada = !!reportadosLocal[r.id] || reportes.some((x) => x.resId === r.id);
         return (
-          <div key={r.id} className="card fade-in review-card" style={{ animationDelay: `${Math.min(idx, 6) * 0.04}s` }}>
+          <div
+            key={r.id}
+            className={`card fade-in review-card${isHomenaje ? " review-card--memorial" : ""}`}
+            style={{ animationDelay: `${Math.min(idx, 6) * 0.04}s` }}
+          >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14, flexWrap: "wrap", gap: 12 }}>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 12, minWidth: 0, flex: "1 1 200px" }}>
                 <div
@@ -1079,24 +1278,32 @@ export const Perfil = ({
                     width: 40,
                     height: 40,
                     borderRadius: 13,
-                    background: "var(--surface-subtle)",
-                    border: "1px solid var(--border-color)",
-                    color: "var(--text-muted)",
+                    background: isHomenaje ? "rgba(236, 72, 153, 0.12)" : "var(--surface-subtle)",
+                    border: isHomenaje ? "1px solid rgba(236, 72, 153, 0.28)" : "1px solid var(--border-color)",
+                    color: isHomenaje ? "#db2777" : "var(--text-muted)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     flexShrink: 0,
                   }}
                 >
-                  <GraduationCapIcon size={18} />
+                  {isHomenaje ? <HeartIcon size={18} filled /> : <GraduationCapIcon size={18} />}
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: 14.5, fontWeight: 700, color: "var(--text-dark)" }}>
-                    Estudiante anónimo
-                    {r.facultadAlumno && (
-                      <span style={{ fontWeight: 600, color: "var(--text-muted)", fontSize: 12.5 }}>
-                        {" "}
-                        · {r.facultadAlumno.replace("Ciencias de la ", "").replace("Ciencias ", "")}
+                  <div style={{ fontSize: 14.5, fontWeight: 700, color: "var(--text-dark)", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <span>
+                      Estudiante anónimo
+                      {r.facultadAlumno && (
+                        <span style={{ fontWeight: 600, color: "var(--text-muted)", fontSize: 12.5 }}>
+                          {" "}
+                          · {r.facultadAlumno.replace("Ciencias de la ", "").replace("Ciencias ", "")}
+                        </span>
+                      )}
+                    </span>
+                    {isHomenaje && (
+                      <span className="memorial-pill" style={{ fontSize: 10 }}>
+                        <CandleIcon size={10} lit />
+                        <span>Recuerdo en homenaje</span>
                       </span>
                     )}
                   </div>
@@ -1132,28 +1339,30 @@ export const Perfil = ({
                 </div>
               </div>
 
-              <RatingChip r={rAvg} />
+              {!isHomenaje && <RatingChip r={rAvg} />}
             </div>
 
-            <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginBottom: 15 }}>
-              {CRIT.map((c) => (
-                <span
-                  key={c}
-                  className="tabular-nums"
-                  style={{
-                    background: "var(--surface-subtle)",
-                    borderRadius: 9,
-                    padding: "4px 10px",
-                    fontSize: 12,
-                    color: "var(--text-muted)",
-                    fontWeight: 600,
-                    border: "1px solid var(--border-color)",
-                  }}
-                >
-                  {CRIT_ICON[c]} {CRIT_LABEL[c]}: <strong className="font-mono" style={{ color: ratingColor(r.criterios?.[c] || 0) }}>{r.criterios?.[c] || 0}</strong>
-                </span>
-              ))}
-            </div>
+            {!isHomenaje && (
+              <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginBottom: 15 }}>
+                {CRIT.map((c) => (
+                  <span
+                    key={c}
+                    className="tabular-nums"
+                    style={{
+                      background: "var(--surface-subtle)",
+                      borderRadius: 9,
+                      padding: "4px 10px",
+                      fontSize: 12,
+                      color: "var(--text-muted)",
+                      fontWeight: 600,
+                      border: "1px solid var(--border-color)",
+                    }}
+                  >
+                    {CRIT_ICON[c]} {CRIT_LABEL[c]}: <strong className="font-mono" style={{ color: ratingColor(r.criterios?.[c] || 0) }}>{r.criterios?.[c] || 0}</strong>
+                  </span>
+                ))}
+              </div>
+            )}
 
             <p className="review-body-text">{r.texto}</p>
 
@@ -1161,10 +1370,38 @@ export const Perfil = ({
 
             <div className="review-actions-row">
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>¿Te fue útil?</span>
+                <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
+                  {isHomenaje ? "¿Te conmovió este recuerdo?" : "¿Te fue útil?"}
+                </span>
                 {(() => {
                   const voto = votados[r.id];
                   const yaVoto = !!voto;
+                  if (isHomenaje) {
+                    return (
+                      <button
+                        type="button"
+                        className="util-btn font-mono tabular-nums"
+                        onClick={(e) => {
+                          e.currentTarget.classList.add("pop-animation");
+                          const btn = e.currentTarget;
+                          setTimeout(() => btn.classList.remove("pop-animation"), 300);
+                          toggleUtil(selProf.id, r.id, "util");
+                        }}
+                        disabled={yaVoto}
+                        style={
+                          voto === "util"
+                            ? { background: "rgba(236, 72, 153, 0.14)", borderColor: "rgba(236, 72, 153, 0.45)", color: "#db2777", cursor: "default" }
+                            : yaVoto
+                            ? { opacity: 0.45, cursor: "not-allowed" }
+                            : {}
+                        }
+                      >
+                        <HeartIcon size={13} filled={voto === "util"} />
+                        <span>{r.util || 0}</span>
+                        {voto === "util" && <span style={{ fontSize: 11, fontWeight: 700 }}>✓</span>}
+                      </button>
+                    );
+                  }
                   return (
                     <>
                       <button

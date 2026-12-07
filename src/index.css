@@ -2754,6 +2754,210 @@ h1, h2, h3, .font-display {
   animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
+/* =========================================================
+   MEMORIAL / EN MEMORIA (Colorido, cálido y respetuoso)
+   ========================================================= */
+.memorial-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 24px 26px;
+  margin-bottom: 24px;
+  background-color: #fffbf2;
+  background-image:
+    radial-gradient(ellipse 58% 95% at 0% 0%, rgba(251, 191, 36, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 90% at 96% 12%, rgba(244, 63, 94, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 80% at 62% 100%, rgba(99, 102, 241, 0.12) 0%, transparent 65%),
+    linear-gradient(135deg, rgba(255, 251, 235, 0.96) 0%, rgba(255, 247, 249, 0.94) 55%, rgba(238, 242, 255, 0.95) 100%);
+  border: 1.5px solid rgba(245, 158, 11, 0.42);
+  box-shadow: 0 14px 36px rgba(180, 83, 9, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+[data-theme="dark"] .memorial-banner {
+  background-color: #131728;
+  background-image:
+    radial-gradient(ellipse 58% 95% at 0% 0%, rgba(245, 158, 11, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 90% at 96% 12%, rgba(244, 63, 94, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 80% at 62% 100%, rgba(99, 102, 241, 0.18) 0%, transparent 65%),
+    linear-gradient(135deg, rgba(26, 22, 34, 0.94) 0%, rgba(19, 25, 44, 0.95) 100%);
+  border-color: rgba(251, 191, 36, 0.36);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.memorial-banner-top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #f59e0b 0%, #f97316 28%, #ec4899 64%, #6366f1 100%);
+}
+
+.memorial-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.memorial-banner-main {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.memorial-banner-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.memorial-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(244, 63, 94, 0.14));
+  color: #9a3412;
+  border: 1px solid rgba(217, 119, 6, 0.38);
+}
+
+[data-theme="dark"] .memorial-pill {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(244, 63, 94, 0.16));
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.42);
+}
+
+.memorial-candle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 20px;
+  border-radius: 14px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1.5px solid rgba(217, 119, 6, 0.45);
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #92400e;
+  box-shadow: 0 6px 18px rgba(217, 119, 6, 0.18);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.memorial-candle-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(217, 119, 6, 0.28);
+}
+
+.memorial-candle-btn.is-lit {
+  background: linear-gradient(135deg, #f59e0b 0%, #ec4899 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 8px 24px rgba(236, 72, 153, 0.28);
+  cursor: default;
+}
+
+[data-theme="dark"] .memorial-candle-btn {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(236, 72, 153, 0.16));
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.48);
+}
+
+[data-theme="dark"] .memorial-candle-btn.is-lit {
+  background: linear-gradient(135deg, #d97706 0%, #db2777 100%);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.memorial-sidebar-card {
+  border: 1.5px solid rgba(245, 158, 11, 0.42) !important;
+  box-shadow: 0 12px 32px rgba(217, 119, 6, 0.12), var(--shadow-sm) !important;
+}
+
+.memorial-sidebar-header {
+  background:
+    radial-gradient(ellipse 80% 70% at 10% 0%, rgba(251, 191, 36, 0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 70% at 95% 20%, rgba(236, 72, 153, 0.12) 0%, transparent 65%),
+    var(--card-bg);
+}
+
+[data-theme="dark"] .memorial-sidebar-header {
+  background:
+    radial-gradient(ellipse 80% 70% at 10% 0%, rgba(245, 158, 11, 0.16) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 70% at 95% 20%, rgba(236, 72, 153, 0.14) 0%, transparent 65%),
+    var(--card-bg);
+}
+
+.perfil-cta-banner--memorial {
+  background-color: #6d28d9;
+  background-image:
+    radial-gradient(ellipse 55% 85% at 92% 18%, rgba(251, 191, 36, 0.34) 0%, transparent 62%),
+    radial-gradient(ellipse 45% 75% at 12% 90%, rgba(236, 72, 153, 0.28) 0%, transparent 60%),
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(135deg, #9a3412 0%, #be185d 52%, #4f46e5 100%);
+  background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px, 100% 100%;
+  box-shadow: 0 12px 30px rgba(190, 24, 93, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.perfil-cta-banner--memorial:hover {
+  box-shadow: 0 16px 36px rgba(190, 24, 93, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.review-card--memorial {
+  position: relative;
+  border: 1.5px solid rgba(245, 158, 11, 0.34);
+  border-left: 4px solid #ec4899;
+  background:
+    radial-gradient(ellipse 55% 80% at 100% 0%, rgba(251, 191, 36, 0.09) 0%, transparent 60%),
+    var(--card-bg);
+}
+
+[data-theme="dark"] .review-card--memorial {
+  border-color: rgba(251, 191, 36, 0.28);
+  border-left: 4px solid #f472b6;
+  background:
+    radial-gradient(ellipse 55% 80% at 100% 0%, rgba(245, 158, 11, 0.1) 0%, transparent 60%),
+    var(--card-bg);
+}
+
+.prof-card--memorial {
+  border-color: rgba(245, 158, 11, 0.42);
+  background:
+    radial-gradient(ellipse 65% 70% at 100% 0%, rgba(251, 191, 36, 0.11) 0%, transparent 62%),
+    var(--card-bg);
+}
+
+@media (max-width: 700px) {
+  .memorial-banner {
+    padding: 20px 18px;
+  }
+  .memorial-banner-main {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .memorial-banner-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+  .memorial-candle-btn {
+    width: 100%;
+  }
+}
+
 @media (max-width: 900px), (hover: none) {
   body,
   [data-theme="dark"] body {

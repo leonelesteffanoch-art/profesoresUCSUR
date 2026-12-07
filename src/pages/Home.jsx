@@ -21,6 +21,7 @@ import {
   BookIcon,
   CrownIcon,
   WhatsAppIcon,
+  CandleIcon,
 } from "../components/UI/Icons.jsx";
 import { formatFechaExacta, normalizeText } from "../utils/helpers.js";
 
@@ -722,7 +723,8 @@ export const Home = ({
 
           {filtered.slice(0, visibleCount).map((p, i) => {
             const accent = FAC_COLOR[p.facultad] || B;
-            const isTopBadge = (p.rating || 0) >= 4.5 && (p.totalReseñas || 0) >= 5;
+            const isMemorial = Boolean(p.enMemoria);
+            const isTopBadge = !isMemorial && (p.rating || 0) >= 4.5 && (p.totalReseñas || 0) >= 5;
             const sedesList = p.sedes || [p.sede].filter(Boolean);
             const facsList = p.facultades?.slice(0, 2) || [p.facultad].filter(Boolean);
 
@@ -788,13 +790,20 @@ export const Home = ({
 
                 <Link
                   to={`/profesor/${p.id}`}
-                  className="card card-hover prof-card fade-in"
+                  className={`card card-hover prof-card fade-in${isMemorial ? " prof-card--memorial" : ""}`}
                   style={{
                     animationDelay: `${Math.min(i, 10) * 0.025}s`
                   }}
                 >
                   {/* Barra y halo de acento superior por facultad */}
-                  <div className="prof-card-accent-bar" style={{ background: `linear-gradient(90deg, ${accent}, ${accent}45)` }} />
+                  <div
+                    className="prof-card-accent-bar"
+                    style={{
+                      background: isMemorial
+                        ? "linear-gradient(90deg, #f59e0b 0%, #f97316 32%, #ec4899 66%, #6366f1 100%)"
+                        : `linear-gradient(90deg, ${accent}, ${accent}45)`
+                    }}
+                  />
                   <div className="prof-card-glow" style={{ background: `radial-gradient(circle, ${accent} 0%, transparent 70%)` }} aria-hidden="true" />
 
                   {/* Fila Superior: Avatar, Nombre/Facultad, Rating */}
@@ -806,6 +815,12 @@ export const Home = ({
                         <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 16, color: "var(--text-dark)", lineHeight: 1.24 }}>
                           {p.nombre}
                         </span>
+                        {isMemorial && (
+                          <span className="memorial-pill" style={{ fontSize: 10, padding: "2px 7px" }}>
+                            <CandleIcon size={11} lit />
+                            <span>En memoria</span>
+                          </span>
+                        )}
                         {isTopBadge && (
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "var(--font-mono)", fontSize: 10, fontWeight: 700, background: "rgba(245, 158, 11, 0.16)", color: "var(--amber-text)", border: "1px solid rgba(245, 158, 11, 0.35)", padding: "2px 7px", borderRadius: 6 }}>
                             <CrownIcon size={11} />
@@ -881,6 +896,12 @@ export const Home = ({
                     {(p.cursos || []).length > 3 && (
                       <span className="badge-more font-mono">
                         +{p.cursos.length - 3}
+                      </span>
+                    )}
+                    {isMemorial && (p.velas || 0) > 0 && (
+                      <span className="memorial-pill font-mono tabular-nums" style={{ fontSize: 11, padding: "3px 8px" }} title="Alumnos que encendieron una vela">
+                        <CandleIcon size={11} lit />
+                        <span>{p.velas}</span>
                       </span>
                     )}
                     {(!p.cursos || p.cursos.length === 0) && sedesList.length === 0 && (

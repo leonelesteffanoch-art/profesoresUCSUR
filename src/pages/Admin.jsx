@@ -6,7 +6,7 @@ import { B, BD, OR, CRIT, SEDES, FACULTADES, FAC_COLOR, FAC_EMOJI } from "../con
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
 import { BookIcon } from "../components/UI/Icons.jsx";
-import { formatFecha, avg, ratingColor, normalizeText, capitalizeName, formatCourseName, normalizeCourseKey, scoreCourseQuality, resolveCanonicalCourse, courseSimilarity, validateCourseInput } from "../utils/helpers.js";
+import { formatFecha, avg, ratingColor, normalizeText, capitalizeName, formatCourseName, normalizeCourseKey, scoreCourseQuality, resolveCanonicalCourse, courseSimilarity, validateCourseInput, isScoredReview } from "../utils/helpers.js";
 
 export default function Admin({
   adminUser,
@@ -61,6 +61,9 @@ export default function Admin({
   const [editProfDetailsSedes, setEditProfDetailsSedes] = useState([]);
   const [editProfDetailsAlerta, setEditProfDetailsAlerta] = useState("");
   const [editProfDetailsFacultades, setEditProfDetailsFacultades] = useState([]);
+  const [editProfDetailsEnMemoria, setEditProfDetailsEnMemoria] = useState(false);
+  const [editProfDetailsMensajeHomenaje, setEditProfDetailsMensajeHomenaje] = useState("");
+  const [editProfDetailsFechasHomenaje, setEditProfDetailsFechasHomenaje] = useState("");
 
   // Filtros Profesores
   const [busquedaAdmin, setBusquedaAdmin] = useState("");
@@ -305,6 +308,7 @@ export default function Admin({
       if (quickFilterProf === "sugerencias") return p.recomendacionesFacultad && Object.keys(p.recomendacionesFacultad).length > 0;
       if (quickFilterProf === "alertas") return !!p.alerta;
       if (quickFilterProf === "sin_resenas") return (p.totalReseñas || 0) === 0;
+      if (quickFilterProf === "homenaje") return !!p.enMemoria;
       return true;
     })
     .sort((a, b) => {
@@ -321,8 +325,8 @@ export default function Admin({
     .sort((a, b) => {
       if (ordenResena === "recientes") return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
       if (ordenResena === "antiguas") return (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0);
-      const avgA = avg(CRIT.map(c => a.criterios[c]));
-      const avgB = avg(CRIT.map(c => b.criterios[c]));
+      const avgA = isScoredReview(a) ? avg(CRIT.map(c => Number(a.criterios?.[c] || 0))) : -1;
+      const avgB = isScoredReview(b) ? avg(CRIT.map(c => Number(b.criterios?.[c] || 0))) : -1;
       if (ordenResena === "rating_desc") return avgB - avgA;
       if (ordenResena === "rating_asc") return avgA - avgB;
       return 0;
@@ -1236,7 +1240,8 @@ export default function Admin({
                     { id: "todos", label: "Todos" },
                     { id: "sugerencias", label: `💡 Con sugerencias (${profsWithSugerenciasCount})` },
                     { id: "alertas", label: "⚠️ Con alerta" },
-                    { id: "sin_resenas", label: "🆕 Sin reseñas" }
+                    { id: "sin_resenas", label: "🆕 Sin reseñas" },
+                    { id: "homenaje", label: "🕯️ En memoria" }
                   ].map(qf => (
                     <button
                       key={qf.id}
@@ -1324,10 +1329,51 @@ export default function Admin({
                               })}
                             </div>
                           </div>
+                          <div style={{ padding: 12, borderRadius: 12, background: editProfDetailsEnMemoria ? "rgba(245, 158, 11, 0.1)" : "var(--card-bg)", border: `1.5px solid ${editProfDetailsEnMemoria ? "rgba(245, 158, 11, 0.45)" : "var(--border-color)"}`, display: "flex", flexDirection: "column", gap: 8 }}>
+                            <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 12.5, fontWeight: 800, color: "var(--text-dark)" }}>
+                              <input
+                                type="checkbox"
+                                checked={editProfDetailsEnMemoria}
+                                onChange={e => setEditProfDetailsEnMemoria(e.target.checked)}
+                              />
+                              <span>🕯️ Activar Espacio de Homenaje (En memoria)</span>
+                            </label>
+                            {editProfDetailsEnMemoria && (
+                              <>
+                                <input
+                                  className="input"
+                                  value={editProfDetailsFechasHomenaje}
+                                  onChange={e => setEditProfDetailsFechasHomenaje(e.target.value)}
+                                  placeholder="Subtítulo o fecha opcional (ej. Q.E.P.D. · † 2026)"
+                                  style={{ fontSize: 12.5, padding: "8px 11px" }}
+                                />
+                                <textarea
+                                  className="textarea"
+                                  value={editProfDetailsMensajeHomenaje}
+                                  onChange={e => setEditProfDetailsMensajeHomenaje(e.target.value)}
+                                  placeholder="Dedicatoria conmemorativa (opcional; si lo dejas vacío se muestra el mensaje de homenaje por defecto)"
+                                  style={{ fontSize: 12.5, padding: "8px 11px", minHeight: 68 }}
+                                />
+                              </>
+                            )}
+                          </div>
                           <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
                             <button className="btn btn-green" style={{ fontSize: 12.5, padding: "7px 14px" }} onClick={async () => {
                               if (!editProfDetailsNombre.trim()) { showToast("⚠️ Escribe un nombre."); return; }
-                              await editarProfesor(p.id, editProfDetailsNombre, editProfDetailsBio, "", editProfDetailsAlerta, editProfDetailsFacultades, editProfDetailsSedes);
+                              await editarProfesor(
+                                p.id,
+                                editProfDetailsNombre,
+                                editProfDetailsBio,
+                                "",
+                                editProfDetailsAlerta,
+                                editProfDetailsFacultades,
+                                editProfDetailsSedes,
+                                {
+                                  enMemoria: editProfDetailsEnMemoria,
+                                  mensajeHomenaje: editProfDetailsMensajeHomenaje,
+                                  fechasHomenaje: editProfDetailsFechasHomenaje,
+                                }
+                              );
                               setEditProfDetailsId(null);
                             }}>💾 Guardar cambios</button>
                             <button className="btn btn-ghost" style={{ fontSize: 12.5, padding: "7px 14px" }} onClick={() => setEditProfDetailsId(null)}>Cancelar</button>
@@ -1337,6 +1383,11 @@ export default function Admin({
                         <>
                           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                             <span style={{ fontSize: 15.5, fontWeight: 800, color: "var(--text-dark)" }}>{p.nombre}</span>
+                            {p.enMemoria && (
+                              <span className="memorial-pill" style={{ fontSize: 10.5, padding: "2px 8px" }}>
+                                🕯️ En memoria{p.velas ? ` (${p.velas})` : ""}
+                              </span>
+                            )}
                             <button onClick={() => {
                               setEditProfDetailsId(p.id);
                               setEditProfDetailsNombre(p.nombre);
@@ -1344,6 +1395,9 @@ export default function Admin({
                               setEditProfDetailsSedes(p.sedes || [p.sede].filter(Boolean));
                               setEditProfDetailsAlerta(p.alerta || "");
                               setEditProfDetailsFacultades(p.facultades || [p.facultad]);
+                              setEditProfDetailsEnMemoria(Boolean(p.enMemoria));
+                              setEditProfDetailsMensajeHomenaje(p.mensajeHomenaje || "");
+                              setEditProfDetailsFechasHomenaje(p.fechasHomenaje || "");
                             }} className="pill" style={{ background: "var(--ghost-bg)", color: "var(--text-muted)", border: "1px solid var(--border-color)", cursor: "pointer", fontSize: 11 }}>
                               ✏️ Editar
                             </button>
@@ -1475,7 +1529,8 @@ export default function Admin({
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   {filteredResenas.slice(0, visibleResenasCount).map(r => {
-                    const rAvg = avg(CRIT.map(c => r.criterios[c]));
+                    const isHomenaje = !isScoredReview(r);
+                    const rAvg = isHomenaje ? 0 : avg(CRIT.map(c => Number(r.criterios?.[c] || 0)));
                     const prof = profesores.find(p => p.id === r.profId);
                     return (
                       <div key={r.id} className="card" style={{ padding: "16px 20px", display: "flex", gap: 14, alignItems: "flex-start" }}>
@@ -1483,7 +1538,11 @@ export default function Admin({
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6, flexWrap: "wrap" }}>
                             <span style={{ fontSize: 14.5, fontWeight: 800, color: "var(--text-dark)" }}>{r.profNombre}</span>
-                            <span style={{ background: `${ratingColor(rAvg)}18`, color: ratingColor(rAvg), fontWeight: 800, fontSize: 12.5, padding: "3px 9px", borderRadius: 8 }}>★ {rAvg.toFixed(1)}</span>
+                            {isHomenaje ? (
+                              <span className="memorial-pill" style={{ fontSize: 11, padding: "3px 9px" }}>🕯️ Homenaje</span>
+                            ) : (
+                              <span style={{ background: `${ratingColor(rAvg)}18`, color: ratingColor(rAvg), fontWeight: 800, fontSize: 12.5, padding: "3px 9px", borderRadius: 8 }}>★ {rAvg.toFixed(1)}</span>
+                            )}
                             {typeof r.curso === "string" && r.curso.trim() && (
                               <span className="pill review-course-badge" title={r.curso.trim()}>
                                 <BookIcon size={11} style={{ flexShrink: 0 }} />

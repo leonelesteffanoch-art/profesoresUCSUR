@@ -4,7 +4,7 @@ import { collection, addDoc, doc, updateDoc, deleteDoc, getDocs, onSnapshot, que
 import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import { db, auth, COL_RESENAS } from "./services/firebase.js";
 import { FORM_EMPTY, ADD_EMPTY, FRASES_INICIO, TITULOS_INICIO, CRIT } from "./constants.js";
-import { calcRating, similarity, capitalizeName, normalizeText, normalizeCourseKey, resolveCanonicalCourse, validateCourseInput } from "./utils/helpers.js";
+import { calcRating, isScoredReview, similarity, capitalizeName, normalizeText, normalizeCourseKey, resolveCanonicalCourse, validateCourseInput } from "./utils/helpers.js";
 import {
   CACHE_TTL_MS,
   fetchCollectionCached,
@@ -60,7 +60,7 @@ function PerfilRoute(props) {
   return <PerfilRouteContent key={profId} profId={profId} {...props} />;
 }
 
-function PerfilRouteContent({ profId, profesores, setProfesores, loading, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, formRef, recomendarFacultad, savedIds, toggleSaveProf, setRankCursoFiltro }) {
+function PerfilRouteContent({ profId, profesores, setProfesores, loading, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, velasEncendidas, encenderVela, formRef, recomendarFacultad, savedIds, toggleSaveProf, setRankCursoFiltro }) {
   const nav = useNavigate();
   const [form, setForm] = useState(FORM_EMPTY);
   const [formErr, setFormErr] = useState("");
@@ -102,11 +102,44 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
   }, [profId, setResenas]);
 
   const allR = resenas[profId] || [];
-  const critAvg = CRIT.reduce((acc, c) => ({ ...acc, [c]: allR.length ? (allR.reduce((a, b) => a + Number(b.criterios?.[c] || 0), 0) / allR.length) : 0 }), {});
+  const scoredR = allR.filter(isScoredReview);
+  const critAvg = CRIT.reduce((acc, c) => ({ ...acc, [c]: scoredR.length ? (scoredR.reduce((a, b) => a + Number(b.criterios?.[c] || 0), 0) / scoredR.length) : 0 }), {});
   const globalRating = calcRating(allR);
   const carrerasForm = form.facultadAlumno ? (carreras[form.facultadAlumno] || []) : [...new Set(Object.values(carreras).flat())].sort();
 
   const submitResena = async () => {
+    const isMemorial = Boolean(selProf?.enMemoria);
+    if (isMemorial) {
+      if (form.texto.trim().length < 10) {
+        setFormErr("Escribe al menos 10 caracteres en tu recuerdo o mensaje.");
+        return false;
+      }
+      try {
+        const r = {
+          tipo: "homenaje",
+          texto: form.texto.trim(),
+          facultadAlumno: form.facultadAlumno || "",
+          carrera: form.carrera || "",
+          ciclo: form.ciclo || "",
+          semestre: form.semestre || "",
+          ...(effectiveCurso ? { curso: effectiveCurso } : {}),
+          util: 0, noUtil: 0, createdAt: serverTimestamp()
+        };
+        const docRef = await addDoc(collection(db, "profesores", profId, COL_RESENAS), r);
+        const localResena = { id: docRef.id, ...r, createdAt: new Date() };
+        const updatedR = [localResena, ...allR];
+        setResenas(prev => ({ ...prev, [profId]: updatedR }));
+        invalidateCache(`resenas_${profId}`);
+        setForm(FORM_EMPTY); setFormErr("");
+        showToast("🕯️ ¡Gracias por compartir tu recuerdo!");
+        return true;
+      } catch (e) {
+        console.error("Error al publicar recuerdo:", e);
+        showToast("❌ Error al publicar. Verifica tu conexión.");
+        return false;
+      }
+    }
+
     if (!form.texto.trim() || CRIT.some(c => form[c] === 0)) {
       setFormErr("Completa todos los criterios y escribe un comentario.");
       return false;
@@ -126,9 +159,10 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
       const localResena = { id: docRef.id, ...r, createdAt: new Date() };
       const updatedR = [localResena, ...allR];
       const newRating = calcRating(updatedR);
-      await updateDoc(doc(db, "profesores", profId), { rating: newRating, totalReseñas: updatedR.length });
+      const scoredCount = updatedR.filter(isScoredReview).length;
+      await updateDoc(doc(db, "profesores", profId), { rating: newRating, totalReseñas: scoredCount });
       setResenas(prev => ({ ...prev, [profId]: updatedR }));
-      setProfesores(prev => prev.map(p => p.id === profId ? { ...p, rating: newRating, totalReseñas: updatedR.length } : p));
+      setProfesores(prev => prev.map(p => p.id === profId ? { ...p, rating: newRating, totalReseñas: scoredCount } : p));
       invalidateCache(`resenas_${profId}`, "profesores");
       setForm(FORM_EMPTY); setFormErr("");
       showToast("✅ ¡Reseña publicada de forma anónima!");
@@ -224,6 +258,8 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
         reportes={reportes} reportadosLocal={reportadosLocal} reportarResena={reportarResena}
         formRef={formRef}
         recomendarFacultad={recomendarFacultad}
+        velasEncendidas={velasEncendidas}
+        encenderVela={encenderVela}
         savedIds={savedIds}
         toggleSaveProf={toggleSaveProf}
         onSelectCourse={(curso) => {
@@ -311,6 +347,27 @@ export default function App() {
     try { return JSON.parse(localStorage.getItem("rmp_votes") || "{}"); }
     catch { return {}; }
   });
+
+  const [velasEncendidas, setVelasEncendidas] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("rmp_candles") || "{}"); }
+    catch { return {}; }
+  });
+
+  const encenderVela = useCallback(async (profId) => {
+    if (!profId || velasEncendidas[profId]) return;
+    try {
+      await updateDoc(doc(db, "profesores", profId), { velas: increment(1) });
+      setProfesores(prev => prev.map(p => p.id === profId ? { ...p, velas: (Number(p.velas) || 0) + 1 } : p));
+      invalidateCache("profesores");
+      const next = { ...velasEncendidas, [profId]: true };
+      setVelasEncendidas(next);
+      try { localStorage.setItem("rmp_candles", JSON.stringify(next)); } catch (err) { console.warn("No se pudo guardar vela local:", err); }
+      showToast("🕯️ Encendiste una vela en su memoria.");
+    } catch (e) {
+      console.error("Error al encender vela:", e);
+      showToast("❌ No se pudo registrar tu vela. Intenta de nuevo.");
+    }
+  }, [velasEncendidas, showToast]);
 
   const [votadosSol, setVotadosSol] = useState(() => {
     try { return JSON.parse(localStorage.getItem("rmp_votes_sol") || "{}"); }
@@ -641,7 +698,7 @@ export default function App() {
     }
   };
 
-  const editarProfesor = async (id, nombre, bio, sede, alerta = "", facultades = [], sedes = []) => {
+  const editarProfesor = async (id, nombre, bio, sede, alerta = "", facultades = [], sedes = [], memorialData = null) => {
     try {
       const updates = { nombre: capitalizeName(nombre.trim()), bio: bio.trim(), alerta: alerta.trim() };
       
@@ -655,7 +712,13 @@ export default function App() {
       } else {
         updates.sede = sede;
       }
+      if (memorialData !== null) {
+        updates.enMemoria = Boolean(memorialData.enMemoria);
+        updates.mensajeHomenaje = (memorialData.mensajeHomenaje || "").trim();
+        updates.fechasHomenaje = (memorialData.fechasHomenaje || "").trim();
+      }
       await updateDoc(doc(db, "profesores", id), updates);
+      setProfesores(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
       invalidateCache("profesores");
       showToast("✅ Profesor actualizado.");
     } catch (e) {
@@ -908,11 +971,12 @@ export default function App() {
       if (!profObj) return;
       await deleteDoc(doc(db, "profesores", profObj.id, COL_RESENAS, r.id));
       const remaining = (resenas[profObj.id] || []).filter(x => x.id !== r.id);
+      const scoredRemaining = remaining.filter(isScoredReview);
       const newRating = calcRating(remaining);
-      await updateDoc(doc(db, "profesores", profObj.id), { rating: newRating, totalReseñas: remaining.length });
+      await updateDoc(doc(db, "profesores", profObj.id), { rating: newRating, totalReseñas: scoredRemaining.length });
       setResenas(prev => ({ ...prev, [profObj.id]: remaining }));
       setTodasResenas(prev => prev.filter(x => x.id !== r.id));
-      setProfesores(prev => prev.map(x => x.id === profObj.id ? { ...x, rating: newRating, totalReseñas: remaining.length } : x));
+      setProfesores(prev => prev.map(x => x.id === profObj.id ? { ...x, rating: newRating, totalReseñas: scoredRemaining.length } : x));
       invalidateCache("profesores", `resenas_${profObj.id}`);
       showToast("🗑️ Reseña eliminada.");
     } catch (e) {
@@ -1186,6 +1250,8 @@ export default function App() {
               reportes={reportes}
               reportadosLocal={reportadosLocal} setReportadosLocal={setReportadosLocal}
               votados={votados} setVotados={setVotados}
+              velasEncendidas={velasEncendidas}
+              encenderVela={encenderVela}
               formRef={formRef} recomendarFacultad={recomendarFacultad}
               savedIds={savedIds}
               toggleSaveProf={toggleSaveProf}

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { B, OR, FACULTADES, FAC_EMOJI, FAC_COLOR } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
-import { TrophyIcon, FlameIcon, TrendingDownIcon, BookIcon, CrownIcon, ArrowDownIcon, CloseIcon } from "../components/UI/Icons.jsx";
+import { TrophyIcon, FlameIcon, TrendingDownIcon, BookIcon, CrownIcon, ArrowDownIcon, CloseIcon, CandleIcon } from "../components/UI/Icons.jsx";
 import { Link } from "react-router-dom";
 import { shortFaculty } from "../utils/helpers.js";
 
@@ -42,7 +42,7 @@ export const Ranking = ({
   };
 
   const top = [...withR].sort((a, b) => bayesianRating(b) - bayesianRating(a));
-  const worst = [...withR].sort((a, b) => bayesianRating(a) - bayesianRating(b));
+  const worst = [...withR.filter((p) => !p.enMemoria)].sort((a, b) => bayesianRating(a) - bayesianRating(b));
   const popular = [...profesoresFiltrados].sort((a, b) => (b.totalReseñas || 0) - (a.totalReseñas || 0));
 
   const maxR = Math.max(...profesoresFiltrados.map((p) => p.totalReseñas || 0), 1);
@@ -280,6 +280,12 @@ export const Ranking = ({
                   <div className="podium-name" style={{ fontSize: isFirst ? 15 : 13.5 }} title={p.nombre}>
                     {shortName(p.nombre)}
                   </div>
+                  {p.enMemoria && (
+                    <span className="memorial-pill" style={{ fontSize: 9.5, padding: "2px 7px", marginTop: 4 }}>
+                      <CandleIcon size={10} lit />
+                      <span>En memoria</span>
+                    </span>
+                  )}
                   <div className="podium-fac" title={p.facultad}>
                     {shortFaculty(p.facultad)}
                   </div>
@@ -311,8 +317,16 @@ export const Ranking = ({
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="ranking-row-name" title={p.nombre}>
-                        {p.nombre}
+                      <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                        <div className="ranking-row-name" title={p.nombre}>
+                          {p.nombre}
+                        </div>
+                        {p.enMemoria && (
+                          <span className="memorial-pill" style={{ fontSize: 10, padding: "2px 7px" }}>
+                            <CandleIcon size={10} lit />
+                            <span>En memoria</span>
+                          </span>
+                        )}
                       </div>
                       {renderSubtitle(p)}
                     </div>
@@ -369,8 +383,16 @@ export const Ranking = ({
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="ranking-row-name" title={p.nombre}>
-                        {p.nombre}
+                      <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                        <div className="ranking-row-name" title={p.nombre}>
+                          {p.nombre}
+                        </div>
+                        {p.enMemoria && (
+                          <span className="memorial-pill" style={{ fontSize: 10, padding: "2px 7px" }}>
+                            <CandleIcon size={10} lit />
+                            <span>En memoria</span>
+                          </span>
+                        )}
                       </div>
                       {renderSubtitle(p)}
                     </div>
@@ -421,8 +443,16 @@ export const Ranking = ({
                     </span>
                     <Avatar name={p.nombre} fac={p.facultad} size={44} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="ranking-row-name" title={p.nombre}>
-                        {p.nombre}
+                      <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                        <div className="ranking-row-name" title={p.nombre}>
+                          {p.nombre}
+                        </div>
+                        {p.enMemoria && (
+                          <span className="memorial-pill" style={{ fontSize: 10, padding: "2px 7px" }}>
+                            <CandleIcon size={10} lit />
+                            <span>En memoria</span>
+                          </span>
+                        )}
                       </div>
                       {renderSubtitle(p)}
                     </div>
