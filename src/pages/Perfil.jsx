@@ -62,11 +62,11 @@ export const Perfil = ({
   const [publishedProfId, setPublishedProfId] = useState(null);
   const [submittingReview, setSubmittingReview] = useState(false);
   const reviewPublished = publishedProfId === selProf?.id;
-  const [optInfoState, setOptInfoState] = useState({ profId: selProf?.id, open: false });
-  const showOptionalInfo = optInfoState.profId === selProf?.id ? optInfoState.open : false;
+  const [optInfoState, setOptInfoState] = useState({ profId: selProf?.id, open: true });
+  const showOptionalInfo = optInfoState.profId === selProf?.id ? optInfoState.open : true;
   const setShowOptionalInfo = (val) => {
     setOptInfoState(prev => {
-      const curr = prev.profId === selProf?.id ? prev.open : false;
+      const curr = prev.profId === selProf?.id ? prev.open : true;
       const next = typeof val === "function" ? val(curr) : val;
       return { profId: selProf?.id, open: next };
     });
@@ -158,7 +158,7 @@ export const Perfil = ({
   return (
     <div className="page-shell">
       <Helmet>
-        <title>{selProf.nombre} | ProfesoresUCSUR</title>
+        <title>{`${selProf.nombre || "Profesor"} | ProfesoresUCSUR`}</title>
         <meta
           name="description"
           content={`Lee las reseñas de ${selProf.nombre}, profesor de la facultad de ${selProf.facultad} en la Universidad Científica del Sur.`}
@@ -354,7 +354,7 @@ export const Perfil = ({
                 style={{ width: "100%", fontSize: 14, padding: "12px 16px" }}
               >
                 <PenIcon size={15} />
-                <span>Calificar a {selProf.nombre.split(" ")[0]}</span>
+                <span>Calificar a {(selProf.nombre || "docente").split(" ")[0]}</span>
               </button>
 
               {!showRecommend ? (
@@ -593,7 +593,7 @@ export const Perfil = ({
         </div>
         <div style={{ flex: 1, minWidth: 200 }}>
           <div style={{ fontFamily: "var(--font-display)", color: "#fff", fontWeight: 700, fontSize: 17.5, marginBottom: 3 }}>
-            ¿Tuviste a {selProf.nombre.split(" ")[0]}?
+            ¿Tuviste a {(selProf.nombre || "este profesor").split(" ")[0]}?
           </div>
           <div style={{ color: "rgba(255,255,255,.92)", fontSize: 13.5, fontWeight: 500 }}>
             Deja tu reseña 100% anónima y ayuda a otros alumnos en su matrícula.
@@ -774,7 +774,7 @@ export const Perfil = ({
               </div>
             </div>
 
-            {/* SECCIÓN 3: INFORMACIÓN OPCIONAL (colapsada por defecto) */}
+            {/* SECCIÓN 3: INFORMACIÓN OPCIONAL (desplegada por defecto) */}
             {(() => {
               const optionalCount = [effectiveCurso, form.facultadAlumno, form.carrera, form.ciclo, form.semestre].filter(Boolean).length;
               return (

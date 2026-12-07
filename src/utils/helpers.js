@@ -448,7 +448,7 @@ export const ratingColor = r => r >= 4.5 ? "#059669" : r >= 3.5 ? "#1560AA" : r 
 
 export const ratingLabel = r => r >= 4.5 ? "Excelente" : r >= 3.5 ? "Bueno" : r >= 2.5 ? "Regular" : "Deficiente";
 
-export const calcRating = rs => rs.length ? parseFloat(avg(rs.map(x => avg(CRIT.map(c => x.criterios[c])))).toFixed(1)) : 0;
+export const calcRating = rs => rs.length ? parseFloat(avg(rs.map(x => avg(CRIT.map(c => Number(x.criterios?.[c] || 0))))).toFixed(1)) : 0;
 
 // Distancia de edición (Levenshtein) rápida para detectar errores ortográficos como "Velasquez" vs "Velazquez" o "Gomez" vs "Gomes"
 const editDistance = (s1, s2) => {

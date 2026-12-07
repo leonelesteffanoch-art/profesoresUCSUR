@@ -2,6 +2,12 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
 import App from './App.jsx'
+import { reloadOnceForChunkError } from './utils/lazyWithRetry.js'
+
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault()
+  reloadOnceForChunkError()
+})
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <HelmetProvider>

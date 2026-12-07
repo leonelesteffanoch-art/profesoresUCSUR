@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, Suspense } from "react";
 import { Routes, Route, useNavigate, useParams, useLocation } from "react-router-dom";
 import { collection, addDoc, doc, updateDoc, deleteDoc, getDocs, onSnapshot, query, orderBy, serverTimestamp, increment, writeBatch, deleteField, where } from "firebase/firestore";
 import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
@@ -17,13 +17,15 @@ import { Header } from "./components/Header.jsx";
 import { Footer } from "./components/Footer.jsx";
 import { Toast } from "./components/UI/Toast.jsx";
 import { ScrollToTop } from "./components/UI/ScrollToTop.jsx";
+import { ErrorBoundary } from "./components/UI/ErrorBoundary.jsx";
+import { lazyWithRetry } from "./utils/lazyWithRetry.js";
 import { Home } from "./pages/Home.jsx";
-const Ranking = lazy(() => import("./pages/Ranking.jsx").then(m => ({ default: m.Ranking })));
-const Agregar = lazy(() => import("./pages/Agregar.jsx").then(m => ({ default: m.Agregar })));
-const Perfil = lazy(() => import("./pages/Perfil.jsx").then(m => ({ default: m.Perfil })));
-const Feedback = lazy(() => import("./pages/Feedback.jsx").then(m => ({ default: m.Feedback })));
-const Solicitudes = lazy(() => import("./pages/Solicitudes.jsx").then(m => ({ default: m.Solicitudes })));
-const Admin = lazy(() => import("./pages/Admin.jsx"));
+import { Perfil } from "./pages/Perfil.jsx";
+const Ranking = lazyWithRetry(() => import("./pages/Ranking.jsx").then(m => ({ default: m.Ranking })));
+const Agregar = lazyWithRetry(() => import("./pages/Agregar.jsx").then(m => ({ default: m.Agregar })));
+const Feedback = lazyWithRetry(() => import("./pages/Feedback.jsx").then(m => ({ default: m.Feedback })));
+const Solicitudes = lazyWithRetry(() => import("./pages/Solicitudes.jsx").then(m => ({ default: m.Solicitudes })));
+const Admin = lazyWithRetry(() => import("./pages/Admin.jsx"));
 
 function mapProfesorDoc(id, data, existingRandomOrder) {
   const facultades = Array.isArray(data.facultad)
@@ -58,7 +60,7 @@ function PerfilRoute(props) {
   return <PerfilRouteContent key={profId} profId={profId} {...props} />;
 }
 
-function PerfilRouteContent({ profId, profesores, setProfesores, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, formRef, recomendarFacultad, savedIds, toggleSaveProf, setRankCursoFiltro }) {
+function PerfilRouteContent({ profId, profesores, setProfesores, loading, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, formRef, recomendarFacultad, savedIds, toggleSaveProf, setRankCursoFiltro }) {
   const nav = useNavigate();
   const [form, setForm] = useState(FORM_EMPTY);
   const [formErr, setFormErr] = useState("");
@@ -100,7 +102,7 @@ function PerfilRouteContent({ profId, profesores, setProfesores, resenas, setRes
   }, [profId, setResenas]);
 
   const allR = resenas[profId] || [];
-  const critAvg = CRIT.reduce((acc, c) => ({ ...acc, [c]: allR.length ? (allR.reduce((a, b) => a + b.criterios[c], 0) / allR.length) : 0 }), {});
+  const critAvg = CRIT.reduce((acc, c) => ({ ...acc, [c]: allR.length ? (allR.reduce((a, b) => a + Number(b.criterios?.[c] || 0), 0) / allR.length) : 0 }), {});
   const globalRating = calcRating(allR);
   const carrerasForm = form.facultadAlumno ? (carreras[form.facultadAlumno] || []) : [...new Set(Object.values(carreras).flat())].sort();
 
@@ -174,6 +176,16 @@ function PerfilRouteContent({ profId, profesores, setProfesores, resenas, setRes
       showToast("❌ Error al enviar el reporte. Verifica tu conexión.");
     }
   };
+
+  if (!selProf && loading) {
+    return (
+      <div className="page-transition" style={{ maxWidth: 600, margin: "80px auto", padding: "0 16px", textAlign: "center" }}>
+        <div className="card" style={{ padding: 44 }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text-muted)" }}>Cargando perfil del profesor...</div>
+        </div>
+      </div>
+    );
+  }
 
   if (!selProf) {
     return (
@@ -1091,6 +1103,7 @@ export default function App() {
       <Header page={currentPage} navigate={navigate} darkMode={darkMode} setDarkMode={setDarkMode} />
       
       <main style={{ flex: 1 }}>
+        <ErrorBoundary key={location.pathname} onGoHome={() => nav("/")}>
         <Suspense fallback={<div style={{ textAlign: "center", padding: "56px 20px", color: "var(--text-light)", fontWeight: 600 }}>Cargando...</div>}>
         <Routes>
           <Route path="/" element={
@@ -1166,6 +1179,7 @@ export default function App() {
             <PerfilRoute 
               profesores={profesores}
               setProfesores={setProfesores}
+              loading={loading}
               resenas={resenas} setResenas={setResenas}
               carreras={carreras}
               showToast={showToast}
@@ -1230,6 +1244,7 @@ export default function App() {
           } />
         </Routes>
         </Suspense>
+        </ErrorBoundary>
       </main>
 
       <ScrollToTop />
