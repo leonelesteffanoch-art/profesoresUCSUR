@@ -1,0 +1,22 @@
+{
+  "name": "Profesores UCSUR",
+  "short_name": "Profesores UCSUR",
+  "description": "Uso exclusivo para alumnos de la Universidad Científica del Sur (UCSUR). Califica y descubre reseñas anónimas y reales de tus profesores.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#051630",
+  "theme_color": "#0C447C",
+  "lang": "es-PE",
+  "icons": [
+    {
+      "src": "/favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/LogoUCSUR.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

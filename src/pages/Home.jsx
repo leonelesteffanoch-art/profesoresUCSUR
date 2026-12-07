@@ -58,7 +58,7 @@ export const Home = ({
   useEffect(() => {
     document.title = "Profesores UCSUR | Califica y descubre a tus profesores";
     const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute("content", "Descubre, califica y lee reseñas de los profesores de la Universidad Científica del Sur (UCSUR).");
+    if (meta) meta.setAttribute("content", "Uso exclusivo para alumnos de la Universidad Científica del Sur (UCSUR). Califica y descubre reseñas anónimas y reales de tus profesores.");
   }, []);
 
   // Autoplay para noticias
@@ -132,9 +132,9 @@ export const Home = ({
         <div className="hero-bottom-beam" aria-hidden="true" />
 
         <div className="hero-content">
-          <div className="hero-eyebrow">
+          <div className="hero-eyebrow" style={{ textAlign: "center", maxWidth: "100%" }}>
             <span className="hero-eyebrow-dot" aria-hidden="true" />
-            <span>100% anónimo · Comunidad UCSUR</span>
+            <span>Uso exclusivo para alumnos de la Científica del Sur</span>
           </div>
 
           <h1 className="hero-title">
