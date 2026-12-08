@@ -3068,66 +3068,88 @@ h1, h2, h3, .font-display {
   padding: 0 clamp(18px, 4vw, 40px);
 }
 
-.acerca-progress-track {
-  position: fixed;
+.acerca-subnav-wrap {
+  position: sticky;
   top: var(--header-height);
+  z-index: 65;
+  background: rgba(4, 9, 23, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.acerca-progress-track {
+  position: absolute;
   left: 0;
   right: 0;
+  bottom: 0;
   height: 2.5px;
   background: rgba(255, 255, 255, 0.08);
-  z-index: 90;
   pointer-events: none;
 }
 
 .acerca-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 50%, #fb923c 100%);
-  box-shadow: 0 0 12px rgba(251, 146, 60, 0.55);
+  background: linear-gradient(90deg, #38bdf8 0%, #a855f7 48%, #ec4899 76%, #fb923c 100%);
+  box-shadow: 0 0 14px rgba(236, 72, 153, 0.65);
   transition: width 0.08s linear;
 }
 
-.acerca-chapter-rail {
-  position: fixed;
-  right: 22px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 60;
+.acerca-subnav {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 8px;
-  border-radius: 18px;
-  background: rgba(6, 12, 28, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 46px;
 }
 
-.acerca-chapter-pill {
-  border: none;
-  background: transparent;
-  color: rgba(203, 213, 225, 0.72);
+.acerca-subnav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.11em;
+  color: rgba(226, 232, 240, 0.88);
+  white-space: nowrap;
+}
+
+.acerca-subnav-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 0;
+}
+
+.acerca-chapter-pill {
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(203, 213, 225, 0.78);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  padding: 7px 11px;
-  border-radius: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
   cursor: pointer;
-  text-align: left;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
 .acerca-chapter-pill:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
 }
 
 .acerca-chapter-pill.is-active {
   color: #ffffff;
-  background: linear-gradient(135deg, rgba(21, 96, 170, 0.65), rgba(232, 119, 34, 0.55));
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.34), rgba(168, 85, 247, 0.34), rgba(249, 115, 22, 0.36));
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 4px 16px rgba(168, 85, 247, 0.24);
 }
 
 .acerca-reveal {
@@ -3144,46 +3166,57 @@ h1, h2, h3, .font-display {
 /* HERO */
 .acerca-hero {
   position: relative;
-  min-height: calc(100vh - var(--header-height));
-  min-height: calc(100svh - var(--header-height));
+  min-height: calc(100vh - var(--header-height) - 46px);
+  min-height: calc(100svh - var(--header-height) - 46px);
   display: flex;
   align-items: center;
-  padding: clamp(56px, 8vw, 96px) 0 clamp(48px, 7vw, 84px);
+  padding: clamp(52px, 7.5vw, 88px) 0 clamp(48px, 7vw, 82px);
   background:
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(21, 96, 170, 0.28) 0%, transparent 65%),
-    linear-gradient(180deg, #030712 0%, #061229 55%, #040917 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    radial-gradient(ellipse 75% 58% at 18% 12%, rgba(14, 165, 233, 0.28) 0%, transparent 62%),
+    radial-gradient(ellipse 68% 55% at 84% 18%, rgba(236, 72, 153, 0.22) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 55% at 62% 90%, rgba(249, 115, 22, 0.24) 0%, transparent 64%),
+    linear-gradient(180deg, #030712 0%, #071330 56%, #050a1b 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .acerca-hero-aura {
   position: absolute;
   border-radius: 50%;
   pointer-events: none;
-  filter: blur(78px);
-  opacity: 0.52;
-  animation: acercaFloat 14s ease-in-out infinite alternate;
+  filter: blur(82px);
+  opacity: 0.62;
+  animation: acercaFloat 13s ease-in-out infinite alternate;
 }
 
 .acerca-hero-aura--blue {
   width: min(56vw, 560px);
   height: min(56vw, 560px);
-  top: -12%;
-  left: -8%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(21, 96, 170, 0.14) 55%, transparent 75%);
+  top: -14%;
+  left: -10%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.52) 0%, rgba(37, 99, 235, 0.2) 55%, transparent 75%);
 }
 
 .acerca-hero-aura--amber {
-  width: min(50vw, 500px);
-  height: min(50vw, 500px);
-  bottom: -14%;
-  right: -6%;
-  background: radial-gradient(circle, rgba(251, 146, 60, 0.38) 0%, rgba(232, 119, 34, 0.14) 52%, transparent 76%);
+  width: min(52vw, 520px);
+  height: min(52vw, 520px);
+  bottom: -16%;
+  right: -8%;
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.5) 0%, rgba(236, 72, 153, 0.24) 52%, transparent 76%);
   animation-delay: -5s;
+}
+
+.acerca-hero-aura--violet {
+  width: min(44vw, 440px);
+  height: min(44vw, 440px);
+  top: 18%;
+  right: 14%;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.42) 0%, rgba(99, 102, 241, 0.14) 55%, transparent 75%);
+  animation-delay: -9s;
 }
 
 @keyframes acercaFloat {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(24px, -20px, 0) scale(1.08); }
+  100% { transform: translate3d(26px, -22px, 0) scale(1.1); }
 }
 
 .acerca-hero-grid {
@@ -3191,21 +3224,21 @@ h1, h2, h3, .font-display {
   inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 46px 46px;
-  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 20%, transparent 100%);
-  mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 20%, transparent 100%);
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 24%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 24%, transparent 100%);
 }
 
-.acerca-hero-scanline {
+.acerca-hero-beam {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 1px;
+  height: 2px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.55) 35%, rgba(251, 146, 60, 0.65) 68%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, #38bdf8 24%, #a855f7 52%, #ec4899 72%, #fb923c 88%, transparent 100%);
 }
 
 .acerca-hero-inner {
@@ -3219,35 +3252,62 @@ h1, h2, h3, .font-display {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 16px;
+  padding: 7px 17px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(236, 72, 153, 0.14));
+  border: 1px solid rgba(255, 255, 255, 0.22);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: rgba(226, 232, 240, 0.9);
+  color: #f8fafc;
   margin-bottom: 24px;
+  box-shadow: 0 8px 26px rgba(14, 165, 233, 0.18);
 }
 
 .acerca-hero-title {
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 6.8vw, 5.2rem);
+  font-size: clamp(2.55rem, 6.8vw, 5.35rem);
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.045em;
   color: #ffffff;
   max-width: 15ch;
   margin-bottom: 22px;
+  text-shadow: 0 12px 44px rgba(56, 189, 248, 0.18);
 }
 
 .acerca-hero-gradient {
   display: block;
   margin-top: 6px;
-  background: linear-gradient(120deg, #e0f2fe 0%, #60a5fa 42%, #fb923c 86%, #fde68a 100%);
+  background: linear-gradient(115deg, #38bdf8 0%, #818cf8 32%, #f472b6 64%, #fb923c 88%, #fde68a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.acerca-hero-gradient em {
+  font-style: italic;
+}
+
+.acerca-em {
+  font-style: italic;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.acerca-em--amber {
+  color: #fdba74;
+}
+
+.acerca-em--pink {
+  color: #f472b6;
+}
+
+.acerca-em--gradient {
+  background: linear-gradient(115deg, #38bdf8 0%, #c084fc 52%, #fb923c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -3343,10 +3403,22 @@ h1, h2, h3, .font-display {
 
 .acerca-telemetry-val {
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+  font-size: clamp(1.35rem, 2.8vw, 1.9rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   color: #ffffff;
+}
+
+.acerca-telemetry-val--cyan {
+  color: #38bdf8;
+}
+
+.acerca-telemetry-val--pink {
+  color: #f472b6;
+}
+
+.acerca-telemetry-val--violet {
+  color: #c084fc;
 }
 
 .acerca-telemetry-val--accent {
@@ -3370,27 +3442,48 @@ h1, h2, h3, .font-display {
 /* CHAPTER SECTIONS */
 .acerca-section {
   position: relative;
-  padding: clamp(72px, 10vw, 128px) 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding: clamp(72px, 10vw, 124px) 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  scroll-margin-top: calc(var(--header-height) + 52px);
 }
 
 .acerca-section--story {
-  background: linear-gradient(180deg, #040917 0%, #071126 100%);
+  background: linear-gradient(180deg, #050a1b 0%, #081533 100%);
+}
+
+.acerca-story-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 52% 48% at 15% 40%, rgba(249, 115, 22, 0.14) 0%, transparent 72%),
+    radial-gradient(ellipse 48% 45% at 88% 70%, rgba(56, 189, 248, 0.14) 0%, transparent 72%);
 }
 
 .acerca-section--contrast {
-  background: linear-gradient(180deg, #071126 0%, #050b18 100%);
+  background: linear-gradient(180deg, #081533 0%, #0b1029 55%, #060b1d 100%);
 }
 
 .acerca-contrast-glow {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 65% 45% at 50% 25%, rgba(21, 96, 170, 0.2) 0%, transparent 72%);
+  background:
+    radial-gradient(ellipse 65% 45% at 50% 22%, rgba(37, 99, 235, 0.24) 0%, transparent 72%),
+    radial-gradient(ellipse 55% 45% at 80% 75%, rgba(168, 85, 247, 0.16) 0%, transparent 72%);
 }
 
 .acerca-section--bento {
-  background: linear-gradient(180deg, #050b18 0%, #030712 100%);
+  background: linear-gradient(180deg, #060b1d 0%, #040814 100%);
+}
+
+.acerca-bento-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 58% 46% at 22% 50%, rgba(236, 72, 153, 0.14) 0%, transparent 70%),
+    radial-gradient(ellipse 54% 46% at 82% 55%, rgba(56, 189, 248, 0.14) 0%, transparent 70%);
 }
 
 .acerca-section-tag {
@@ -3403,6 +3496,14 @@ h1, h2, h3, .font-display {
   letter-spacing: 0.14em;
   color: #fb923c;
   margin-bottom: 14px;
+}
+
+.acerca-section-tag--cyan {
+  color: #38bdf8;
+}
+
+.acerca-section-tag--pink {
+  color: #f472b6;
 }
 
 .acerca-section-title {
@@ -3466,28 +3567,49 @@ h1, h2, h3, .font-display {
 }
 
 .acerca-milestone-card {
+  position: relative;
+  overflow: hidden;
   margin-top: 26px;
-  padding: 22px 24px;
-  border-radius: 20px;
-  background: linear-gradient(145deg, rgba(21, 96, 170, 0.2), rgba(232, 119, 34, 0.1));
-  border: 1px solid rgba(96, 165, 250, 0.28);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+  padding: 24px 26px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(249, 115, 22, 0.18), rgba(21, 96, 170, 0.22) 55%, rgba(168, 85, 247, 0.14));
+  border: 1px solid rgba(251, 146, 60, 0.36);
+  box-shadow: 0 20px 46px rgba(0, 0, 0, 0.38);
+}
+
+.acerca-milestone-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #fb923c, #f472b6, #38bdf8);
 }
 
 .acerca-milestone-badge {
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #93c5fd;
-  margin-bottom: 10px;
+  letter-spacing: 0.13em;
+  color: #fdba74;
+  margin-bottom: 11px;
 }
 
 .acerca-milestone-quote {
   font-size: 15.5px;
-  line-height: 1.65;
-  color: #f1f5f9;
+  line-height: 1.68;
+  color: #f8fafc;
   font-style: italic;
+}
+
+.acerca-milestone-foot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  font-weight: 600;
+  color: #93c5fd;
 }
 
 .acerca-story-right {
@@ -3614,12 +3736,15 @@ h1, h2, h3, .font-display {
 }
 
 .acerca-mentor-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 20px;
-  border-radius: 18px;
-  background: rgba(6, 13, 29, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 22px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(15, 23, 42, 0.92), rgba(6, 13, 29, 0.94));
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-top: 3px solid var(--mentor-accent, #38bdf8);
   color: inherit;
   text-decoration: none;
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
@@ -3627,8 +3752,8 @@ h1, h2, h3, .font-display {
 
 .acerca-mentor-card--linked:hover {
   transform: translateY(-4px);
-  border-color: rgba(96, 165, 250, 0.55);
-  box-shadow: 0 16px 36px rgba(21, 96, 170, 0.28);
+  border-color: var(--mentor-accent, #60a5fa);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--mentor-accent, #38bdf8) 28%, rgba(0, 0, 0, 0.5));
 }
 
 .acerca-mentor-top {
@@ -3718,17 +3843,21 @@ h1, h2, h3, .font-display {
 }
 
 .acerca-bento-card {
+  position: relative;
+  overflow: hidden;
   height: 100%;
   padding: clamp(24px, 3vw, 32px);
   border-radius: 24px;
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  transition: transform 0.24s ease, border-color 0.24s ease;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.065), rgba(15, 23, 42, 0.72));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 3px solid var(--bento-accent, #60a5fa);
+  transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
 }
 
 .acerca-bento-card:hover {
   transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--bento-accent, #60a5fa) 55%, rgba(255, 255, 255, 0.16));
+  border-color: color-mix(in srgb, var(--bento-accent, #60a5fa) 65%, rgba(255, 255, 255, 0.18));
+  box-shadow: 0 20px 42px color-mix(in srgb, var(--bento-accent, #60a5fa) 18%, rgba(0, 0, 0, 0.45));
 }
 
 .acerca-bento-top {
@@ -3775,12 +3904,12 @@ h1, h2, h3, .font-display {
   color: #cbd5e1;
 }
 
-/* CHAPTER 04 FINALE */
+/* CHAPTER 04 DISCLAIMER + FINALE */
 .acerca-finale {
   position: relative;
-  padding: clamp(82px, 11vw, 136px) 0 clamp(88px, 11vw, 128px);
-  background: linear-gradient(180deg, #030712 0%, #071936 100%);
-  text-align: center;
+  padding: clamp(64px, 9vw, 112px) 0 clamp(88px, 11vw, 128px);
+  background: linear-gradient(180deg, #040814 0%, #091d3e 55%, #07122b 100%);
+  scroll-margin-top: calc(var(--header-height) + 52px);
 }
 
 .acerca-finale-glow {
@@ -3788,12 +3917,88 @@ h1, h2, h3, .font-display {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 60% 60% at 50% 45%, rgba(232, 119, 34, 0.18) 0%, transparent 65%),
-    radial-gradient(ellipse 75% 75% at 50% 60%, rgba(21, 96, 170, 0.24) 0%, transparent 72%);
+    radial-gradient(ellipse 65% 50% at 24% 25%, rgba(236, 72, 153, 0.16) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 55% at 78% 60%, rgba(249, 115, 22, 0.2) 0%, transparent 65%),
+    radial-gradient(ellipse 75% 75% at 50% 80%, rgba(56, 189, 248, 0.22) 0%, transparent 72%);
+}
+
+.acerca-disclaimer-card {
+  max-width: 920px;
+  margin: 0 auto clamp(46px, 7vw, 76px);
+  padding: clamp(24px, 3.6vw, 34px);
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(245, 158, 11, 0.12), rgba(15, 23, 42, 0.88) 55%);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  text-align: left;
+}
+
+.acerca-disclaimer-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.acerca-disclaimer-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: #fbbf24;
+}
+
+.acerca-disclaimer-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  color: #fbbf24;
+  margin-bottom: 3px;
+}
+
+.acerca-disclaimer-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2.4vw, 1.55rem);
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.acerca-disclaimer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: #cbd5e1;
+}
+
+.acerca-inline-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: #fbbf24;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.acerca-inline-link:hover {
+  color: #fde68a;
 }
 
 .acerca-finale-inner {
   max-width: 860px;
+  margin: 0 auto;
+  text-align: center;
 }
 
 .acerca-finale-quote {
@@ -3824,16 +4029,16 @@ h1, h2, h3, .font-display {
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(148, 163, 184, 0.72);
-}
-
-@media (max-width: 1220px) {
-  .acerca-chapter-rail {
-    display: none;
-  }
+  color: rgba(148, 163, 184, 0.78);
 }
 
 @media (max-width: 900px) {
+  .acerca-subnav-brand {
+    display: none;
+  }
+  .acerca-subnav {
+    justify-content: center;
+  }
   .acerca-story-grid,
   .acerca-compare-grid,
   .acerca-mentors-grid {

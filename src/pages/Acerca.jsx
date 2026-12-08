@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import {
+  AlertTriangleIcon,
   ArrowDownIcon,
   ArrowRightIcon,
-  BookIcon,
   CheckIcon,
+  HeartIcon,
   LightbulbIcon,
   ShieldIcon,
   SparklesIcon,
@@ -18,38 +19,52 @@ const DOCENTES_DESTACADOS = [
   {
     nombre: "Rolando Garro Aponte",
     tag: "Vocación y dominio",
+    accent: "#38bdf8",
     nota: "Referente por su capacidad de enseñar, claridad en clase y compromiso genuino con sus alumnos.",
   },
   {
-    nombre: "Bernard Parreto Veliz",
+    nombre: "Bernard Pavel Barreto Veliz",
     tag: "Guía académica",
-    nota: "Reconocido por impulsar a los estudiantes a pensar como profesionales y exigir con criterio.",
+    accent: "#f97316",
+    nota: "Reconocido por impulsar a los estudiantes a pensar como profesionales y exigir con verdadero criterio.",
   },
   {
     nombre: "Juan Carlos Quesada",
     tag: "Exigencia y cercanía",
-    nota: "Ejemplo de cómo la pasión por enseñar transforma cursos clave en aprendizajes que quedan.",
+    accent: "#a855f7",
+    nota: "Ejemplo de cómo la pasión por enseñar transforma cursos clave en aprendizajes que se quedan para toda la vida.",
   },
 ];
 
 const PRINCIPIOS_BENTO = [
   {
-    id: "independiente",
+    id: "creador",
     span: "wide",
-    eyebrow: "01 · INDEPENDENCIA",
-    titulo: "Creada por y para estudiantes, sin afiliación institucional.",
-    texto:
-      "ProfesoresUCSUR es una iniciativa estudiantil independiente. No pertenece ni está administrada por la Universidad Científica del Sur. Cada calificación y reseña refleja únicamente la experiencia individual de quien cursó la materia.",
-    icono: BookIcon,
-    accent: "#38bdf8",
+    eyebrow: "01 · HECHO A PULSO",
+    titulo: "Diseñado y programado por un solo estudiante.",
+    texto: (
+      <>
+        Detrás de ProfesoresUCSUR no hay una empresa ni un equipo grande: este proyecto fue{" "}
+        <em className="acerca-em">creado íntegramente por un solo estudiante</em> de la Universidad Científica del Sur,
+        con muchas noches de código, café y el apoyo técnico de{" "}
+        <em className="acerca-em acerca-em--pink">Antigravity</em> para transformar una idea estudiantil en una
+        plataforma real para todos.
+      </>
+    ),
+    icono: HeartIcon,
+    accent: "#ec4899",
   },
   {
     id: "anonimato",
     span: "narrow",
     eyebrow: "02 · PRIVACIDAD",
     titulo: "100% anónimo, sin cuentas ni rastros.",
-    texto:
-      "No pedimos registro ni correos institucionales. Queremos que puedas compartir tu experiencia académica con total tranquilidad.",
+    texto: (
+      <>
+        No pedimos registro ni correos institucionales. Queremos que compartas tu experiencia académica con{" "}
+        <em className="acerca-em">total tranquilidad</em> y sin temor a represalias.
+      </>
+    ),
     icono: ShieldIcon,
     accent: "#34d399",
   },
@@ -57,9 +72,13 @@ const PRINCIPIOS_BENTO = [
     id: "moderacion",
     span: "narrow",
     eyebrow: "03 · RESPETO",
-    titulo: "Crítica académica firme, cero hostilidad.",
-    texto:
-      "La comunidad puede reportar reseñas con insultos personales, difamación o datos privados. Evaluamos enseñanza, metodología, trato y exigencia.",
+    titulo: "Crítica firme, cero hostilidad.",
+    texto: (
+      <>
+        Evaluamos enseñanza, claridad, trato y exigencia. Las reseñas con insultos, ataques personales o datos privados{" "}
+        <em className="acerca-em">pueden reportarse</em> y son retiradas en moderación.
+      </>
+    ),
     icono: CheckIcon,
     accent: "#fb923c",
   },
@@ -67,19 +86,24 @@ const PRINCIPIOS_BENTO = [
     id: "colaboracion",
     span: "wide",
     eyebrow: "04 · COMUNIDAD",
-    titulo: "Una guía viva que mejora con cada aporte tuyo.",
-    texto:
-      "Puedes registrar docentes nuevos, asignar cursos adicionales desde cualquier perfil, solicitar secciones de mejora y escribir directamente al buzón si encuentras algún error o tienes una idea.",
+    titulo: "Una guía viva que crece contigo.",
+    texto: (
+      <>
+        Es una iniciativa <em className="acerca-em">100% independiente</em> de la universidad: cada estudiante puede
+        registrar nuevos profesores, añadir cursos desde cualquier perfil, pedir nuevas secciones o escribir al buzón
+        para seguir mejorándola juntos.
+      </>
+    ),
     icono: UsersIcon,
-    accent: "#a78bfa",
+    accent: "#38bdf8",
   },
 ];
 
 const CHAPTERS = [
-  { id: "origen", label: "01 Origen" },
-  { id: "contraste", label: "02 Contraste" },
-  { id: "principios", label: "03 Principios" },
-  { id: "manifiesto", label: "04 Manifiesto" },
+  { id: "origen", label: "01 · Origen" },
+  { id: "contraste", label: "02 · Contraste" },
+  { id: "principios", label: "03 · Creador & Principios" },
+  { id: "manifiesto", label: "04 · Descargo & Manifiesto" },
 ];
 
 function useRevealObserver() {
@@ -99,7 +123,7 @@ function useRevealObserver() {
           observer.disconnect();
         }
       },
-      { threshold: 0.14, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.12, rootMargin: "0px 0px -30px 0px" }
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -175,55 +199,65 @@ export const Acerca = ({ navigate, profesores = [] }) => {
         <title>Sobre la plataforma | ProfesoresUCSUR</title>
         <meta
           name="description"
-          content="La historia detrás de ProfesoresUCSUR: por qué nació esta plataforma estudiantil para la Universidad Científica del Sur, nuestros principios y compromiso con el anonimato."
+          content="La historia real detrás de ProfesoresUCSUR: creada por un estudiante de la Universidad Científica del Sur, con descargo de responsabilidad y principios de anonimato."
         />
       </Helmet>
 
-      {/* Barra de lectura superior estilo Apple / Rockstar */}
-      <div className="acerca-progress-track" aria-hidden="true">
-        <div className="acerca-progress-fill" style={{ width: `${scrollPct}%` }} />
+      {/* Barra superior horizontal estilo Apple (sin solapar el contenido) */}
+      <div className="acerca-subnav-wrap">
+        <div className="acerca-progress-track" aria-hidden="true">
+          <div className="acerca-progress-fill" style={{ width: `${scrollPct}%` }} />
+        </div>
+        <nav className="acerca-container acerca-subnav" aria-label="Capítulos de la historia">
+          <span className="acerca-subnav-brand">
+            <SparklesIcon size={13} style={{ color: "#fb923c" }} />
+            <span>HISTORIA &amp; PROPÓSITO</span>
+          </span>
+          <div className="acerca-subnav-pills hide-scrollbar">
+            {CHAPTERS.map((ch) => (
+              <button
+                key={ch.id}
+                type="button"
+                onClick={() => jumpTo(ch.id)}
+                className={`acerca-chapter-pill${activeChapter === ch.id ? " is-active" : ""}`}
+              >
+                {ch.label}
+              </button>
+            ))}
+          </div>
+        </nav>
       </div>
 
-      {/* Navegación rápida de capítulos (escritorio) */}
-      <nav className="acerca-chapter-rail" aria-label="Capítulos de la historia">
-        {CHAPTERS.map((ch) => (
-          <button
-            key={ch.id}
-            type="button"
-            onClick={() => jumpTo(ch.id)}
-            className={`acerca-chapter-pill${activeChapter === ch.id ? " is-active" : ""}`}
-          >
-            {ch.label}
-          </button>
-        ))}
-      </nav>
-
-      {/* HERO CINEMATOGRÁFICO FULL-BLEED */}
+      {/* HERO CINEMATOGRÁFICO FULL-BLEED ESTILO ROCKSTAR / APPLE */}
       <section className="acerca-hero" aria-label="Introducción">
         <div className="acerca-hero-aura acerca-hero-aura--blue" aria-hidden="true" />
         <div className="acerca-hero-aura acerca-hero-aura--amber" aria-hidden="true" />
+        <div className="acerca-hero-aura acerca-hero-aura--violet" aria-hidden="true" />
         <div className="acerca-hero-grid" aria-hidden="true" />
-        <div className="acerca-hero-scanline" aria-hidden="true" />
+        <div className="acerca-hero-beam" aria-hidden="true" />
 
         <div className="acerca-container acerca-hero-inner">
           <div className="acerca-eyebrow fade-in">
-            <SparklesIcon size={13} style={{ color: "#fb923c" }} />
-            <span>HISTORIA DEL PROYECTO · UCSUR</span>
+            <SparklesIcon size={13} style={{ color: "#fde68a" }} />
+            <span>UCSUR · PROYECTO ESTUDIANTIL INDEPENDIENTE</span>
           </div>
 
           <h1 className="acerca-hero-title fade-in">
             Un buen maestro
-            <span className="acerca-hero-gradient">te cambia la carrera.</span>
+            <span className="acerca-hero-gradient">
+              <em>te cambia la carrera.</em>
+            </span>
           </h1>
 
           <p className="acerca-hero-lead fade-in">
-            ProfesoresUCSUR no nació como un simple buscador de notas. Nació de comprobar en carne propia cuánto puede
-            definir tu vocación el docente que te toca desde el primer ciclo.
+            ProfesoresUCSUR no nació como un simple buscador de calificaciones. Nació de vivir en carne propia cómo{" "}
+            <em className="acerca-em">un verdadero mentor en el primer ciclo</em> puede hacer que ames tu profesión para
+            siempre.
           </p>
 
           <div className="acerca-hero-actions fade-in">
             <button type="button" className="acerca-btn-primary" onClick={() => jumpTo("origen")}>
-              <span>Leer la historia</span>
+              <span>Descubrir la historia</span>
               <ArrowDownIcon size={15} />
             </button>
             <button type="button" className="acerca-btn-glass" onClick={() => navigate("home")}>
@@ -232,66 +266,82 @@ export const Acerca = ({ navigate, profesores = [] }) => {
             </button>
           </div>
 
-          {/* Telemetría viva estilo spec bar */}
+          {/* Telemetría viva */}
           <div className="acerca-telemetry fade-in" role="list" aria-label="Cifras de la comunidad">
             <div className="acerca-telemetry-item" role="listitem">
-              <span className="acerca-telemetry-val">{stats.totalProfs > 0 ? `+${stats.totalProfs}` : "UCSUR"}</span>
+              <span className="acerca-telemetry-val acerca-telemetry-val--cyan">
+                {stats.totalProfs > 0 ? `+${stats.totalProfs}` : "UCSUR"}
+              </span>
               <span className="acerca-telemetry-lbl">Docentes registrados</span>
             </div>
             <div className="acerca-telemetry-sep" aria-hidden="true" />
             <div className="acerca-telemetry-item" role="listitem">
-              <span className="acerca-telemetry-val">{stats.totalResenas > 0 ? `+${stats.totalResenas}` : "Reales"}</span>
-              <span className="acerca-telemetry-lbl">Reseñas estudiantiles</span>
+              <span className="acerca-telemetry-val acerca-telemetry-val--pink">
+                {stats.totalResenas > 0 ? `+${stats.totalResenas}` : "Reales"}
+              </span>
+              <span className="acerca-telemetry-lbl">Reseñas anónimas</span>
             </div>
             <div className="acerca-telemetry-sep" aria-hidden="true" />
             <div className="acerca-telemetry-item" role="listitem">
-              <span className="acerca-telemetry-val">{stats.totalCursos > 0 ? `+${stats.totalCursos}` : "Todas"}</span>
+              <span className="acerca-telemetry-val acerca-telemetry-val--violet">
+                {stats.totalCursos > 0 ? `+${stats.totalCursos}` : "Todas"}
+              </span>
               <span className="acerca-telemetry-lbl">Cursos y facultades</span>
             </div>
             <div className="acerca-telemetry-sep" aria-hidden="true" />
             <div className="acerca-telemetry-item" role="listitem">
-              <span className="acerca-telemetry-val acerca-telemetry-val--accent">100%</span>
-              <span className="acerca-telemetry-lbl">Anónimo e independiente</span>
+              <span className="acerca-telemetry-val acerca-telemetry-val--accent">1</span>
+              <span className="acerca-telemetry-lbl">Estudiante creador</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* CAPÍTULO 01: EL ORIGEN */}
+      {/* CAPÍTULO 01: EL ORIGEN Y HOMENAJE AL PRIMER MENTOR */}
       <section id="origen" className="acerca-section acerca-section--story">
+        <div className="acerca-story-glow" aria-hidden="true" />
         <div className="acerca-container">
           <RevealBlock>
             <div className="acerca-story-grid">
               <div className="acerca-story-left">
                 <div className="acerca-chapter-num" aria-hidden="true">01</div>
-                <div className="acerca-section-tag">CAPÍTULO 01 // EL PRIMER MENTOR</div>
+                <div className="acerca-section-tag">CAPÍTULO 01 // EL MENTOR QUE LO INICIÓ TODO</div>
                 <h2 className="acerca-section-title">
-                  A los 16 años entendí lo que vale un maestro de verdad.
+                  El docente que, a los 16 años, me hizo{" "}
+                  <em className="acerca-em acerca-em--amber">amar mi carrera.</em>
                 </h2>
 
                 <div className="acerca-milestone-card">
-                  <div className="acerca-milestone-badge">EL PUNTO DE PARTIDA</div>
+                  <div className="acerca-milestone-badge">
+                    HOMENAJE AL PUNTO DE PARTIDA · MI PRIMER MAESTRO (OTRA UNIVERSIDAD)
+                  </div>
                   <p className="acerca-milestone-quote">
-                    “A pesar de ser el decano de mi carrera, enseñaba con la paciencia y dedicación de un mentor: si le
-                    hablabas te tomaba importancia, te escuchaba y te recordaba.”
+                    “A pesar de ser el decano de toda mi carrera, enseñaba Introducción con una humildad, paciencia y
+                    dedicación inmensas. Si le hablabas al terminar la clase, te tomaba verdadera importancia, te
+                    escuchaba y siempre te recordaba.”
                   </p>
+                  <div className="acerca-milestone-foot">
+                    Gracias a él comprendí lo que significa enseñar con vocación desde el día uno.
+                  </div>
                 </div>
               </div>
 
               <div className="acerca-story-right">
                 <p className="acerca-prose acerca-prose--highlight">
-                  Antes de llegar a la Universidad Científica del Sur, estudié en otra universidad privada. Ahí, con
-                  apenas 16 años, llevé el curso de Introducción a mi carrera con un docente que logró algo enorme: hizo
-                  que realmente amara lo que había elegido y me naciera seguir aprendiendo por cuenta propia.
+                  Antes de estudiar en la Universidad Científica del Sur, pasé por otra universidad privada. Ahí, con
+                  apenas 16 años, conocí al decano que dictaba <em className="acerca-em">Introducción a mi carrera</em>:
+                  su entrega fue tan genuina que logró que me naciera investigar, esforzarme y enamorarme por completo
+                  de lo que iba a estudiar.
                 </p>
                 <p className="acerca-prose">
-                  Esa experiencia me dejó claro algo que no se olvida: cuando alguien enseña con vocación en los primeros
-                  ciclos, no solo dicta un sílabo — te da dirección para los próximos cinco años de tu vida universitaria.
+                  Él fue la prueba viviente de que <em className="acerca-em">un solo gran docente</em> en el primer
+                  ciclo no solo enseña teoría: te da propósito y entusiasmo para los próximos cinco años de tu vida
+                  universitaria.
                 </p>
                 <p className="acerca-prose">
-                  Tiempo después me trasladé a la Científica del Sur y decidí no convalidar cursos para empezar desde
-                  cero. Ahí descubrí la otra cara de la moneda: volver a llevar exactamente esa misma materia con otra
-                  enseñanza me abrió los ojos sobre cuánto puede cambiar una carrera según quién esté frente al aula.
+                  Cuando decidí trasladarme a la Científica del Sur, opté por no convalidar cursos y volver a llevar
+                  Introducción desde cero. Ese segundo recorrido —viendo la misma materia con otros ojos y otro nivel
+                  de compromiso docente— fue la chispa exacta que dio origen a esta plataforma.
                 </p>
               </div>
             </div>
@@ -305,13 +355,16 @@ export const Acerca = ({ navigate, profesores = [] }) => {
         <div className="acerca-container">
           <RevealBlock>
             <div className="acerca-center-head">
-              <div className="acerca-section-tag">CAPÍTULO 02 // DOS REALIDADES EN EL AULA</div>
+              <div className="acerca-section-tag acerca-section-tag--cyan">
+                CAPÍTULO 02 // DOS CARAS DE LA ENSEÑANZA
+              </div>
               <h2 className="acerca-section-title acerca-section-title--center">
-                Mismo curso. Experiencias opuestas.
+                Mismo curso.{" "}
+                <em className="acerca-em acerca-em--gradient">Dos mundos distintos.</em>
               </h2>
               <p className="acerca-center-sub">
-                Haber recorrido los mismos cursos más de una vez me dio una perspectiva distinta para notar por qué
-                algunos compañeros terminan frustrados... y por qué otros salen admirando su profesión.
+                Volver a llevar materias base me dio otra perspectiva para entender por qué muchos compañeros pierden la
+                motivación en cursos clave... y por qué otros descubren su mejor versión gracias a grandes docentes.
               </p>
             </div>
           </RevealBlock>
@@ -319,30 +372,31 @@ export const Acerca = ({ navigate, profesores = [] }) => {
           <div className="acerca-compare-grid">
             <RevealBlock delay={40}>
               <article className="acerca-compare-card acerca-compare-card--muted">
-                <div className="acerca-compare-kicker">CUANDO FALTA COMPROMISO</div>
-                <h3 className="acerca-compare-title">La frustración en cursos clave</h3>
+                <div className="acerca-compare-kicker">EL IMPACTO DE LA INDIFERENCIA</div>
+                <h3 className="acerca-compare-title">Cuando parece no importar</h3>
                 <p className="acerca-compare-text">
-                  En materias troncales de carrera, cuando un docente no explica con claridad, se ausenta o parece no
-                  importarle el aprendizaje del grupo, el daño va mucho más allá de una nota: muchos estudiantes terminan
-                  odiando pilares esenciales de la profesión que eligieron y sintiendo que no salen preparados.
+                  En cursos fundamentales de carrera, cuando un docente no explica con claridad, se ausenta o transmite
+                  desinterés, el efecto es frustrante:{" "}
+                  <em className="acerca-em">muchos estudiantes terminan odiando partes esenciales de su propia carrera</em>{" "}
+                  y sienten que avanzan sin la preparación que merecen.
                 </p>
                 <div className="acerca-compare-meta">
-                  Sin orientación previa, cada ciclo se vuelve una moneda al aire.
+                  Sin referencias previas, cada matrícula se volvía una apuesta a ciegas.
                 </div>
               </article>
             </RevealBlock>
 
             <RevealBlock delay={140}>
               <article className="acerca-compare-card acerca-compare-card--bright">
-                <div className="acerca-compare-kicker acerca-compare-kicker--blue">CUANDO ENSEÑAN CON ALMA</div>
-                <h3 className="acerca-compare-title">Docentes UCSUR que dejan huella</h3>
+                <div className="acerca-compare-kicker acerca-compare-kicker--blue">VOCACIÓN EN LA CIENTÍFICA</div>
+                <h3 className="acerca-compare-title">Maestros que nos impulsan</h3>
                 <p className="acerca-compare-text">
-                  En la Científica también hay profesores extraordinarios que dominan su especialidad, comprenden al
-                  estudiante y demuestran ganas reales de vernos sobresalir y convertirnos en profesionales a la altura
-                  de lo que exige el futuro. Ellos merecen todo el reconocimiento de la comunidad.
+                  Por suerte, la Científica del Sur cuenta con docentes extraordinarios que{" "}
+                  <em className="acerca-em">dominan su materia, comprenden al alumno y quieren vernos sobresalir</em>{" "}
+                  como profesionales capaces de estar a la altura de los retos que nos esperan en el futuro.
                 </p>
                 <div className="acerca-compare-meta acerca-compare-meta--blue">
-                  Reconocer a los buenos docentes eleva la vara para todos.
+                  Visibilizar a los buenos maestros eleva el nivel de toda la comunidad.
                 </div>
               </article>
             </RevealBlock>
@@ -354,10 +408,11 @@ export const Acerca = ({ navigate, profesores = [] }) => {
               <div className="acerca-mentors-head">
                 <div>
                   <div className="acerca-section-tag" style={{ marginBottom: 6 }}>
-                    RECONOCIMIENTO // PROFESORES QUE INSPIRAN EN UCSUR
+                    RECONOCIMIENTO // DOCENTES QUE DEJAN HUELLA EN UCSUR
                   </div>
                   <h3 className="acerca-mentors-title">
-                    Algunos de los maestros que demuestran por qué amamos aprender
+                    Maestros que demuestran{" "}
+                    <em className="acerca-em acerca-em--amber">pasión real por formar profesionales</em>
                   </h3>
                 </div>
                 <button type="button" className="acerca-btn-glass" onClick={() => navigate("ranking")}>
@@ -369,11 +424,14 @@ export const Acerca = ({ navigate, profesores = [] }) => {
               <div className="acerca-mentors-grid">
                 {docentesMatched.map((item) => {
                   const prof = item.prof;
-                  const accent = prof ? FAC_COLOR[prof.facultad] || "#38bdf8" : "#38bdf8";
+                  const accent = prof ? FAC_COLOR[prof.facultad] || item.accent : item.accent;
                   const CardContent = (
                     <>
                       <div className="acerca-mentor-top">
-                        <span className="acerca-mentor-tag" style={{ borderColor: `${accent}55`, color: accent }}>
+                        <span
+                          className="acerca-mentor-tag"
+                          style={{ borderColor: `${accent}66`, color: accent, background: `${accent}18` }}
+                        >
                           {item.tag}
                         </span>
                         {prof && Number(prof.rating) > 0 && (
@@ -384,12 +442,12 @@ export const Acerca = ({ navigate, profesores = [] }) => {
                       <p className="acerca-mentor-note">{item.nota}</p>
                       <div className="acerca-mentor-foot">
                         {prof ? (
-                          <span className="acerca-mentor-link">
+                          <span className="acerca-mentor-link" style={{ color: accent }}>
                             <span>Ver perfil en la plataforma</span>
                             <ArrowRightIcon size={13} />
                           </span>
                         ) : (
-                          <span className="acerca-mentor-sub">Mención del creador</span>
+                          <span className="acerca-mentor-sub">Reconocimiento del creador</span>
                         )}
                       </div>
                     </>
@@ -400,36 +458,46 @@ export const Acerca = ({ navigate, profesores = [] }) => {
                       key={item.nombre}
                       to={`/profesor/${prof.id}`}
                       className="acerca-mentor-card acerca-mentor-card--linked"
+                      style={{ "--mentor-accent": accent }}
                     >
                       {CardContent}
                     </Link>
                   ) : (
-                    <div key={item.nombre} className="acerca-mentor-card">
+                    <div
+                      key={item.nombre}
+                      className="acerca-mentor-card"
+                      style={{ "--mentor-accent": accent }}
+                    >
                       {CardContent}
                     </div>
                   );
                 })}
               </div>
               <p className="acerca-mentors-more">
-                ...y muchos más docentes en todas las sedes y facultades que día a día dan lo mejor en el aula.
+                ...y muchos otros docentes en cada sede y facultad que{" "}
+                <em>enseñan con verdadera vocación</em> cada ciclo.
               </p>
             </div>
           </RevealBlock>
         </div>
       </section>
 
-      {/* CAPÍTULO 03: BENTO GRID DE RESPONSABILIDAD Y TRANSPARENCIA */}
+      {/* CAPÍTULO 03: BENTO GRID DE CREADOR, PRIVACIDAD Y TRANSPARENCIA */}
       <section id="principios" className="acerca-section acerca-section--bento">
+        <div className="acerca-bento-glow" aria-hidden="true" />
         <div className="acerca-container">
           <RevealBlock>
             <div className="acerca-center-head">
-              <div className="acerca-section-tag">CAPÍTULO 03 // REGLAS CLARAS</div>
+              <div className="acerca-section-tag acerca-section-tag--pink">
+                CAPÍTULO 03 // DETRÁS DEL PROYECTO &amp; PRINCIPIOS
+              </div>
               <h2 className="acerca-section-title acerca-section-title--center">
-                Responsabilidad, anonimato y criterio.
+                Hecho por un estudiante.{" "}
+                <em className="acerca-em acerca-em--gradient">Pensado para todos.</em>
               </h2>
               <p className="acerca-center-sub">
-                Cómo funciona la plataforma por dentro y qué cuidamos para que siga siendo un espacio útil, honesto y
-                seguro para toda la comunidad.
+                Cómo nació técnicamente esta plataforma, quién la mantiene y cuáles son las reglas que cuidan tanto a
+                los estudiantes como el respeto académico.
               </p>
             </div>
           </RevealBlock>
@@ -456,36 +524,76 @@ export const Acerca = ({ navigate, profesores = [] }) => {
         </div>
       </section>
 
-      {/* CAPÍTULO 04: MANIFIESTO FINAL */}
+      {/* CAPÍTULO 04: DESCARGO DE RESPONSABILIDAD & MANIFIESTO FINAL */}
       <section id="manifiesto" className="acerca-finale">
         <div className="acerca-finale-glow" aria-hidden="true" />
-        <div className="acerca-container acerca-finale-inner">
+        <div className="acerca-container">
+          {/* Descargo de responsabilidad claro y visible */}
           <RevealBlock>
-            <div className="acerca-section-tag" style={{ justifyContent: "center" }}>
-              CAPÍTULO 04 // EL FUTURO ES NUESTRO
-            </div>
-            <blockquote className="acerca-finale-quote">
-              “El cambio está en la unión de todos nosotros,{" "}
-              <span className="acerca-hero-gradient">no con hostilidad, sino con las acciones.</span>”
-            </blockquote>
-            <p className="acerca-finale-sub">
-              El futuro depende de nosotros como profesionales: construir una universidad mejor y un país del que todos
-              estemos realmente orgullosos de vivir.
-            </p>
-            <div className="acerca-finale-actions">
-              <button type="button" className="acerca-btn-primary" onClick={() => navigate("home")}>
-                <span>Explorar profesores</span>
-                <ArrowRightIcon size={15} />
-              </button>
-              <button type="button" className="acerca-btn-glass" onClick={() => navigate("feedback")}>
-                <LightbulbIcon size={15} />
-                <span>Escribir al creador / Sugerencias</span>
-              </button>
-            </div>
-            <div className="acerca-finale-sign">
-              ProfesoresUCSUR · Iniciativa estudiantil independiente
+            <div className="acerca-disclaimer-card" role="note" aria-label="Descargo de responsabilidad">
+              <div className="acerca-disclaimer-head">
+                <div className="acerca-disclaimer-icon" aria-hidden="true">
+                  <AlertTriangleIcon size={18} />
+                </div>
+                <div>
+                  <div className="acerca-disclaimer-eyebrow">TRANSPARENCIA LEGAL &amp; ACADÉMICA</div>
+                  <h2 className="acerca-disclaimer-title">Descargo de responsabilidad sobre las reseñas</h2>
+                </div>
+              </div>
+              <div className="acerca-disclaimer-body">
+                <p>
+                  Las calificaciones, puntajes y comentarios publicados en ProfesoresUCSUR corresponden{" "}
+                  <em className="acerca-em">única y exclusivamente a opiniones personales y anónimas</em> de usuarios que
+                  declaran haber cursado con los docentes listados. No representan la postura oficial de la Universidad
+                  Científica del Sur ni del creador de la plataforma.
+                </p>
+                <p>
+                  ProfesoresUCSUR funciona como un espacio informativo colaborativo y{" "}
+                  <em className="acerca-em">no avala ataques personales, difamación, lenguaje ofensivo ni divulgación de
+                  datos privados</em>. Si consideras que una reseña incumple estas normas o contiene información falsa,
+                  puedes reportarla directamente desde la tarjeta de la reseña o escribirnos en la sección de{" "}
+                  <button
+                    type="button"
+                    className="acerca-inline-link"
+                    onClick={() => navigate("feedback")}
+                  >
+                    Sugerencias y Reportes
+                  </button>{" "}
+                  para su revisión y retiro.
+                </p>
+              </div>
             </div>
           </RevealBlock>
+
+          <div className="acerca-finale-inner">
+            <RevealBlock delay={100}>
+              <div className="acerca-section-tag" style={{ justifyContent: "center" }}>
+                CAPÍTULO 04 // EL FUTURO ESTÁ EN NUESTRAS MANOS
+              </div>
+              <blockquote className="acerca-finale-quote">
+                “El cambio está en la unión de todos nosotros,{" "}
+                <em className="acerca-hero-gradient">no con hostilidad, sino con las acciones.</em>”
+              </blockquote>
+              <p className="acerca-finale-sub">
+                El futuro depende de nosotros como profesionales: construir{" "}
+                <em className="acerca-em">una universidad mejor y un país mejor</em> del que todos estemos realmente
+                orgullosos de vivir.
+              </p>
+              <div className="acerca-finale-actions">
+                <button type="button" className="acerca-btn-primary" onClick={() => navigate("home")}>
+                  <span>Explorar profesores</span>
+                  <ArrowRightIcon size={15} />
+                </button>
+                <button type="button" className="acerca-btn-glass" onClick={() => navigate("feedback")}>
+                  <LightbulbIcon size={15} />
+                  <span>Escribir al creador / Sugerencias</span>
+                </button>
+              </div>
+              <div className="acerca-finale-sign">
+                ProfesoresUCSUR · Creado por un estudiante UCSUR con ayuda de Antigravity
+              </div>
+            </RevealBlock>
+          </div>
         </div>
       </section>
     </div>
