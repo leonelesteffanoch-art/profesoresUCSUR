@@ -1319,7 +1319,7 @@ export default function App() {
 
           <Route path="/acerca" element={
             <div className="page-transition">
-              <Acerca navigate={navigate} />
+              <Acerca navigate={navigate} profesores={profesores} />
             </div>
           } />
 
