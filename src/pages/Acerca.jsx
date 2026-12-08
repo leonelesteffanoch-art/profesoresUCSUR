@@ -569,16 +569,10 @@ export const Acerca = ({ navigate, profesores = [] }) => {
               </div>
               <div className="acerca-disclaimer-body">
                 <p>
-                  Las calificaciones, puntajes y comentarios publicados en ProfesoresUCSUR corresponden{" "}
-                  <em className="acerca-em">única y exclusivamente a opiniones personales y anónimas</em> de usuarios que
-                  declaran haber cursado con los docentes listados. No representan la postura oficial de la Universidad
-                  Científica del Sur ni del creador de la plataforma.
-                </p>
-                <p>
-                  ProfesoresUCSUR funciona como un espacio informativo colaborativo y{" "}
-                  <em className="acerca-em">no avala ataques personales, difamación, lenguaje ofensivo ni divulgación de
-                  datos privados</em>. Si consideras que una reseña incumple estas normas o contiene información falsa,
-                  puedes reportarla directamente desde la tarjeta de la reseña o escribirnos en la sección de{" "}
+                  ProfesoresUCSUR es una plataforma estudiantil independiente y{" "}
+                  <em className="acerca-em">no avala la publicación de información privada filtrada</em>. Si detectas
+                  algún dato personal o contenido privado compartido sin autorización, puedes reportarlo desde la reseña
+                  o escribirnos en{" "}
                   <button
                     type="button"
                     className="acerca-inline-link"
@@ -586,7 +580,7 @@ export const Acerca = ({ navigate, profesores = [] }) => {
                   >
                     Sugerencias y Reportes
                   </button>{" "}
-                  para su revisión y retiro.
+                  para retirarlo.
                 </p>
               </div>
             </div>
