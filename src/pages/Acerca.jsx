@@ -103,7 +103,7 @@ const CHAPTERS = [
   { id: "origen", label: "01 · Origen" },
   { id: "contraste", label: "02 · Contraste" },
   { id: "principios", label: "03 · Creador & Principios" },
-  { id: "manifiesto", label: "04 · Descargo & Manifiesto" },
+  { id: "manifiesto", label: "04 · Manifiesto" },
 ];
 
 function useRevealObserver() {
@@ -524,12 +524,39 @@ export const Acerca = ({ navigate, profesores = [] }) => {
         </div>
       </section>
 
-      {/* CAPÍTULO 04: DESCARGO DE RESPONSABILIDAD & MANIFIESTO FINAL */}
+      {/* CAPÍTULO 04: MANIFIESTO FINAL Y DESCARGO DE RESPONSABILIDAD */}
       <section id="manifiesto" className="acerca-finale">
         <div className="acerca-finale-glow" aria-hidden="true" />
         <div className="acerca-container">
-          {/* Descargo de responsabilidad claro y visible */}
-          <RevealBlock>
+          <div className="acerca-finale-inner">
+            <RevealBlock>
+              <div className="acerca-section-tag" style={{ justifyContent: "center" }}>
+                CAPÍTULO 04 // EL FUTURO ESTÁ EN NUESTRAS MANOS
+              </div>
+              <blockquote className="acerca-finale-quote">
+                “El cambio está en la unión de todos nosotros,{" "}
+                <em className="acerca-hero-gradient">no con hostilidad, sino con las acciones.</em>”
+              </blockquote>
+              <p className="acerca-finale-sub">
+                El futuro depende de nosotros como profesionales: construir{" "}
+                <em className="acerca-em">una universidad mejor y un país mejor</em> del que todos estemos realmente
+                orgullosos de vivir.
+              </p>
+              <div className="acerca-finale-actions">
+                <button type="button" className="acerca-btn-primary" onClick={() => navigate("home")}>
+                  <span>Explorar profesores</span>
+                  <ArrowRightIcon size={15} />
+                </button>
+                <button type="button" className="acerca-btn-glass" onClick={() => navigate("feedback")}>
+                  <LightbulbIcon size={15} />
+                  <span>Escribir al creador / Sugerencias</span>
+                </button>
+              </div>
+            </RevealBlock>
+          </div>
+
+          {/* Descargo de responsabilidad al cierre, separado del manifiesto emocional */}
+          <RevealBlock delay={100}>
             <div className="acerca-disclaimer-card" role="note" aria-label="Descargo de responsabilidad">
               <div className="acerca-disclaimer-head">
                 <div className="acerca-disclaimer-icon" aria-hidden="true">
@@ -564,36 +591,6 @@ export const Acerca = ({ navigate, profesores = [] }) => {
               </div>
             </div>
           </RevealBlock>
-
-          <div className="acerca-finale-inner">
-            <RevealBlock delay={100}>
-              <div className="acerca-section-tag" style={{ justifyContent: "center" }}>
-                CAPÍTULO 04 // EL FUTURO ESTÁ EN NUESTRAS MANOS
-              </div>
-              <blockquote className="acerca-finale-quote">
-                “El cambio está en la unión de todos nosotros,{" "}
-                <em className="acerca-hero-gradient">no con hostilidad, sino con las acciones.</em>”
-              </blockquote>
-              <p className="acerca-finale-sub">
-                El futuro depende de nosotros como profesionales: construir{" "}
-                <em className="acerca-em">una universidad mejor y un país mejor</em> del que todos estemos realmente
-                orgullosos de vivir.
-              </p>
-              <div className="acerca-finale-actions">
-                <button type="button" className="acerca-btn-primary" onClick={() => navigate("home")}>
-                  <span>Explorar profesores</span>
-                  <ArrowRightIcon size={15} />
-                </button>
-                <button type="button" className="acerca-btn-glass" onClick={() => navigate("feedback")}>
-                  <LightbulbIcon size={15} />
-                  <span>Escribir al creador / Sugerencias</span>
-                </button>
-              </div>
-              <div className="acerca-finale-sign">
-                ProfesoresUCSUR · Creado por un estudiante UCSUR con ayuda de Antigravity
-              </div>
-            </RevealBlock>
-          </div>
         </div>
       </section>
     </div>
