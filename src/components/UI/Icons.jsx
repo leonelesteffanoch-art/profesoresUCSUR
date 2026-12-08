@@ -328,6 +328,31 @@ export const CandleIcon = ({ size = 16, lit = false, style }) => (
   </svg>
 );
 
+export const InfoIcon = ({ size = 16, style }) => (
+  <svg {...iconProps(size, style)}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4" />
+    <path d="M12 8h.01" />
+  </svg>
+);
+
+export const NewsIcon = ({ size = 16, style }) => (
+  <svg {...iconProps(size, style)}>
+    <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
+    <path d="M18 14h-8" />
+    <path d="M15 18h-5" />
+    <path d="M10 6h8v4h-8V6Z" />
+  </svg>
+);
+
+export const ImageIcon = ({ size = 16, style }) => (
+  <svg {...iconProps(size, style)}>
+    <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+    <circle cx="9" cy="9" r="2" />
+    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+  </svg>
+);
+
 export const MemorialEmblem = ({ size = 70, style }) => (
   <svg width={size} height={size} viewBox="0 0 80 80" fill="none" aria-hidden="true" style={{ flexShrink: 0, ...style }}>
     <defs>

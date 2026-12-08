@@ -86,7 +86,7 @@ export const Ranking = ({
         </div>
         {p.cursos && p.cursos.length > 0 && (
           <div
-            title={p.cursos.slice(0, 2).join(", ")}
+            title={p.cursos.join(", ")}
             style={{
               display: "flex",
               alignItems: "center",
@@ -98,7 +98,7 @@ export const Ranking = ({
           >
             <BookIcon size={11} style={{ color: "var(--text-light)", flexShrink: 0 }} />
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {p.cursos.slice(0, 2).join(", ")}
+              {p.cursos.slice(0, 2).join(", ")}{p.cursos.length > 2 ? ` +${p.cursos.length - 2} más` : ""}
             </span>
           </div>
         )}

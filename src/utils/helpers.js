@@ -684,6 +684,15 @@ export const toMillis = d => {
   return Number.isNaN(ms) ? 0 : ms;
 };
 
+export const safeExternalHref = raw => {
+  const s = (raw || "").trim();
+  if (!s) return "";
+  if (/^(javascript|data|vbscript):/i.test(s)) return "";
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(s)) return `https://${s}`;
+  return "";
+};
+
 export const formatFecha = d => {
   if (!d) return "";
   const date = d?.toDate ? d.toDate() : new Date(d);

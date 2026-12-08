@@ -5,6 +5,7 @@ import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
 import { BookIcon } from "../components/UI/Icons.jsx";
 import { formatFecha, toMillis, avg, ratingColor, normalizeText, capitalizeName, formatCourseName, normalizeCourseKey, scoreCourseQuality, resolveCanonicalCourse, courseSimilarity, validateCourseInput, isScoredReview } from "../utils/helpers.js";
+import { uploadNoticiaImage } from "../utils/imageUpload.js";
 
 export default function Admin({
   adminUser,
@@ -52,6 +53,7 @@ export default function Admin({
   const [notiContenido, setNotiContenido] = useState("");
   const [notiImagen, setNotiImagen] = useState("");
   const [notiLink, setNotiLink] = useState("");
+  const [notiUploadingImg, setNotiUploadingImg] = useState(false);
 
   const [replyFeedbackId, setReplyFeedbackId] = useState(null);
   const [replyFeedbackText, setReplyFeedbackText] = useState("");
@@ -1767,11 +1769,47 @@ export default function Admin({
                 <input className="input" placeholder="Título de la noticia" value={notiTitulo} onChange={e => setNotiTitulo(e.target.value)} />
                 <textarea className="textarea" placeholder="Contenido de la noticia..." value={notiContenido} onChange={e => setNotiContenido(e.target.value)} style={{ minHeight: 100 }} />
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-                  <input className="input" placeholder="URL de imagen (Opcional)" value={notiImagen} onChange={e => setNotiImagen(e.target.value)} />
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <input className="input" placeholder="URL de imagen (Opcional)" value={notiImagen} onChange={e => setNotiImagen(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
+                    <label
+                      className="btn btn-ghost"
+                      style={{ fontSize: 12.5, padding: "10px 12px", cursor: notiUploadingImg ? "wait" : "pointer", flexShrink: 0 }}
+                    >
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        style={{ display: "none" }}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setNotiUploadingImg(true);
+                          try {
+                            const res = await uploadNoticiaImage(file);
+                            setNotiImagen(res.publicUrl);
+                            showToast(`🖼️ Imagen optimizada (${res.sizeKB} KB) lista.`);
+                          } catch (err) {
+                            showToast(`❌ ${err?.message || "No se pudo subir la imagen."}`);
+                          } finally {
+                            setNotiUploadingImg(false);
+                            e.target.value = "";
+                          }
+                        }}
+                      />
+                      <span>{notiUploadingImg ? "Subiendo..." : "📷 Subir"}</span>
+                    </label>
+                  </div>
                   <input className="input" placeholder="Link de WhatsApp / Externo (Opcional)" value={notiLink} onChange={e => setNotiLink(e.target.value)} />
                 </div>
-                <button className="btn btn-blue" onClick={handleCrearNoticia} style={{ alignSelf: "flex-start", padding: "11px 22px" }}>
-                  🚀 Publicar en Inicio
+                {notiImagen && (
+                  <img
+                    src={notiImagen}
+                    alt="Vista previa de noticia"
+                    onError={(e) => { e.currentTarget.style.display = "none"; }}
+                    style={{ width: 150, height: 90, objectFit: "cover", borderRadius: 10, border: "1px solid var(--border-color)" }}
+                  />
+                )}
+                <button className="btn btn-blue" disabled={notiUploadingImg} onClick={handleCrearNoticia} style={{ alignSelf: "flex-start", padding: "11px 22px" }}>
+                  🚀 Publicar en Inicio y Noticias
                 </button>
               </div>
             </div>
@@ -1781,9 +1819,22 @@ export default function Admin({
                 <h4 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-dark)", marginBottom: 14 }}>Noticias Activas ({noticias.length})</h4>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   {noticias.map(n => (
-                    <div key={n.id} style={{ padding: 16, border: "1px solid var(--border-color)", borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
-                      <div>
-                        <div style={{ fontSize: 15, fontWeight: 800, color: "var(--text-dark)", marginBottom: 4 }}>{n.titulo}</div>
+                    <div key={n.id} style={{ padding: 16, border: "1px solid var(--border-color)", borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
+                      {n.imagenUrl && (
+                        <img
+                          src={n.imagenUrl}
+                          alt={n.titulo}
+                          onError={(e) => { e.currentTarget.style.display = "none"; }}
+                          style={{ width: 92, height: 64, objectFit: "cover", borderRadius: 10, border: "1px solid var(--border-color)", flexShrink: 0 }}
+                        />
+                      )}
+                      <div style={{ flex: 1, minWidth: 200 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
+                          <span style={{ fontSize: 15, fontWeight: 800, color: "var(--text-dark)" }}>{n.titulo}</span>
+                          <span className="pill" style={{ fontSize: 10.5, padding: "2px 8px", background: n.autorTipo === "comunidad" ? "rgba(232, 119, 34, 0.14)" : "var(--light-blue)", color: n.autorTipo === "comunidad" ? "var(--orange-text)" : "var(--blue-text)" }}>
+                            {n.autorTipo === "comunidad" ? "Comunidad" : "Oficial"}
+                          </span>
+                        </div>
                         <div style={{ fontSize: 12, color: "var(--text-light)", marginBottom: 6 }}>🗓️ {formatFecha(n.createdAt)}</div>
                         <div style={{ fontSize: 13.5, color: "var(--text-muted)" }}>{n.contenido}</div>
                       </div>

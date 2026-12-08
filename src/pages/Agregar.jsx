@@ -1,9 +1,10 @@
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { FACULTADES, FAC_COLOR, B, OR, CRIT, CRIT_LABEL, CRIT_ICON, FACULTADES_FORM, SEMESTRES, SEDES } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { Stars } from "../components/UI/Stars.jsx";
 import { UsersIcon, PlusIcon, BookIcon, PinIcon, SparklesIcon, CloseIcon, CheckIcon, SearchIcon } from "../components/UI/Icons.jsx";
-import { similarity, courseSimilarity, validateCourseInput, ratingColor, ratingLabel, normalizeText, resolveCanonicalCourse, capitalizeName, shortFaculty, avg } from "../utils/helpers.js";
+import { similarity, courseSimilarity, validateCourseInput, ratingColor, ratingLabel, normalizeText, normalizeCourseKey, resolveCanonicalCourse, capitalizeName, shortFaculty, avg } from "../utils/helpers.js";
 
 const CourseAssistFeedback = ({ value, onSelect, cursosGlobal, activeColor = B }) => {
   const trimmed = value.trim();
@@ -79,6 +80,7 @@ export const Agregar = ({
   addProf, setAddProf,
   addProfSel, setAddProfSel,
   addCurso, setAddCurso,
+  addCursosPend = [], setAddCursosPend,
   addCursoSede, setAddCursoSede,
   addCursoFac, setAddCursoFac,
   submitAddProf,
@@ -99,6 +101,54 @@ export const Agregar = ({
   const cursosGlobal = [...new Set(profesores.flatMap(p => p.cursos || []))].sort((a, b) => a.localeCompare(b));
   const canonicalPreviewNuevo = addProf.curso.trim() ? resolveCanonicalCourse(addProf.curso, cursosGlobal) : "";
   const carrerasForm = addProf.facultadAlumno ? (carreras[addProf.facultadAlumno] || []) : [...new Set(Object.values(carreras || {}).flat())].sort();
+
+  // ---- Modo "Asignar curso": cola de cursos para guardar de una sola vez ----
+  const [cursoMsg, setCursoMsg] = useState("");
+  const [savingCursos, setSavingCursos] = useState(false);
+
+  const addToList = (raw) => {
+    const txt = (typeof raw === "string" ? raw : addCurso).trim();
+    if (!txt || !addProfSel) return;
+    const check = validateCourseInput(txt);
+    if (!check.valid) { setCursoMsg(check.error); return; }
+    const canonical = resolveCanonicalCourse(txt, cursosGlobal);
+    const key = normalizeCourseKey(canonical);
+    if ((addProfSel.cursos || []).some(c => normalizeCourseKey(c) === key)) {
+      setCursoMsg(`⚠️ "${canonical}" ya está registrado en este profesor.`);
+      return;
+    }
+    if (addCursosPend.some(c => normalizeCourseKey(c) === key)) {
+      setCursoMsg(`⚠️ "${canonical}" ya está en tu lista.`);
+      return;
+    }
+    setAddCursosPend([...addCursosPend, canonical]);
+    setAddCurso("");
+    setCursoMsg("");
+  };
+
+  const removeFromList = (curso) => setAddCursosPend(addCursosPend.filter(c => c !== curso));
+
+  // Cursos que dictan otros docentes de la misma(s) facultad(es), ordenados por frecuencia
+  const sugeridosFac = useMemo(() => {
+    if (!addProfSel) return [];
+    const facs = new Set(addProfSel.facultades || [addProfSel.facultad]);
+    const owned = new Set([...(addProfSel.cursos || []), ...addCursosPend].map(normalizeCourseKey));
+    const freq = new Map();
+    profesores.forEach(p => {
+      if (p.id === addProfSel.id) return;
+      if (!(p.facultades || [p.facultad]).some(f => facs.has(f))) return;
+      (p.cursos || []).forEach(c => {
+        if (owned.has(normalizeCourseKey(c))) return;
+        freq.set(c, (freq.get(c) || 0) + 1);
+      });
+    });
+    return [...freq.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 10)
+      .map(([c]) => c);
+  }, [profesores, addProfSel, addCursosPend]);
+
+  const totalAGuardar = addCursosPend.length + (addCurso.trim() ? 1 : 0);
 
   return (
     <div className="page-shell">
@@ -128,7 +178,7 @@ export const Agregar = ({
                   key={m}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => { setAddMode(m); setAddProfSel(null); setAddCurso(""); }}
+                  onClick={() => { setAddMode(m); setAddProfSel(null); setAddCurso(""); setAddCursosPend([]); setCursoMsg(""); setAddCursoSede([]); setAddCursoFac([]); }}
                   className={`mode-switch-card${active ? " active" : ""}`}
                 >
                   <span style={{
@@ -216,7 +266,9 @@ export const Agregar = ({
                               {sim >= 0.85 && <span style={{ background: "#ef4444", color: "#fff", fontSize: 10, padding: "1px 6px", borderRadius: 6, fontWeight: 800 }}>Coincidencia {Math.round(sim * 100)}%</span>}
                             </div>
                             <div style={{ fontSize: 11.5, color: "var(--text-light)", marginTop: 2 }}>
-                              {p.facultad} · {(p.cursos || []).slice(0, 2).join(", ") || "Sin cursos"}
+                              {p.facultad} · {(p.cursos || []).length === 0
+                                ? "Sin cursos"
+                                : `${p.cursos.slice(0, 3).join(", ")}${p.cursos.length > 3 ? ` +${p.cursos.length - 3} más` : ""}`}
                             </div>
                           </div>
                         </div>
@@ -537,7 +589,7 @@ export const Agregar = ({
                     <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-dark)" }}>{addProfSel.nombre}</div>
                     <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 2, fontWeight: 600 }}>{addProfSel.facultad}</div>
                   </div>
-                  <button type="button" className="btn btn-ghost" style={{ fontSize: 12, padding: "6px 12px", minHeight: 34 }} onClick={() => { setAddProfSel(null); setAddProf(p => ({ ...p, nombre: "" })); }}>
+                  <button type="button" className="btn btn-ghost" style={{ fontSize: 12, padding: "6px 12px", minHeight: 34 }} onClick={() => { setAddProfSel(null); setAddProf(p => ({ ...p, nombre: "" })); setAddCursosPend([]); setAddCurso(""); setCursoMsg(""); setAddCursoSede([]); setAddCursoFac([]); }}>
                     <CloseIcon size={12} />
                     <span>Cambiar profesor</span>
                   </button>
@@ -556,15 +608,77 @@ export const Agregar = ({
               <div style={{ display: "flex", flexDirection: "column", gap: 18, minWidth: 0 }}>
                 <div>
                   <label style={{ fontSize: 14, fontWeight: 700, color: "var(--text-dark)", display: "block", marginBottom: 8 }}>
-                    2. Escribe o elige el nuevo curso que dicta
+                    2. Escribe o elige los cursos que dicta <span style={{ fontWeight: 500, color: "var(--text-light)" }}>(puedes añadir varios y guardarlos juntos)</span>
                   </label>
-                  <input className="input" value={addCurso} onChange={e => setAddCurso(e.target.value)} placeholder="Ej. Cálculo II, Bioquímica..." autoComplete="off" list="cursosGlobalList" />
+                  <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
+                    <input
+                      className="input"
+                      value={addCurso}
+                      onChange={e => { setAddCurso(e.target.value); if (cursoMsg) setCursoMsg(""); }}
+                      onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addToList(); } }}
+                      placeholder="Ej. Cálculo II, Bioquímica..."
+                      autoComplete="off"
+                      list="cursosGlobalList"
+                      style={{ flex: 1, minWidth: 0 }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-blue"
+                      onClick={() => addToList()}
+                      disabled={!addCurso.trim()}
+                      style={{ flexShrink: 0, padding: "0 16px", fontSize: 13.5 }}
+                      aria-label="Añadir curso a la lista"
+                    >
+                      <PlusIcon size={15} />
+                      <span>Añadir</span>
+                    </button>
+                  </div>
+                  {cursoMsg && (
+                    <div role="alert" style={{ marginTop: 8, padding: "8px 12px", borderRadius: 10, background: "var(--warn-bg)", border: "1.5px solid var(--warn-border)", color: "var(--warn-text)", fontSize: 12.5, fontWeight: 700 }}>
+                      {cursoMsg}
+                    </div>
+                  )}
+
+                  {addCursosPend.length > 0 && (
+                    <div className="fade-in" style={{ marginTop: 12, padding: "12px 14px", borderRadius: 14, background: "var(--light-blue)", border: "1.5px solid var(--primary-blue)" }}>
+                      <div style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "var(--blue-text)", marginBottom: 8 }}>
+                        Por guardar ({addCursosPend.length})
+                      </div>
+                      <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+                        {addCursosPend.map(c => (
+                          <span key={c} className="choice-pill" style={{ background: "var(--card-bg)", color: "var(--text-dark)", borderColor: "var(--primary-blue)", minHeight: 32, padding: "4px 6px 4px 12px", fontSize: 12.5, gap: 6, cursor: "default" }}>
+                            <BookIcon size={11} style={{ color: "var(--blue-text)" }} />
+                            <span>{c}</span>
+                            <button type="button" onClick={() => removeFromList(c)} aria-label={`Quitar ${c} de la lista`} style={{ border: "none", background: "var(--ghost-bg)", color: "var(--text-muted)", width: 20, height: 20, borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}>
+                              <CloseIcon size={10} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {sugeridosFac.length > 0 && (
+                    <div style={{ marginTop: 12 }}>
+                      <div style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, color: "var(--text-light)", marginBottom: 7, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase" }}>
+                        Frecuentes en su facultad (toca para añadir)
+                      </div>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        {sugeridosFac.map(c => (
+                          <button key={c} type="button" onClick={() => addToList(c)} className="choice-pill" style={{ background: "var(--card-bg)", color: "var(--text-dark)", borderColor: "var(--border-color)", minHeight: 32, padding: "4px 12px", fontSize: 12 }}>
+                            <PlusIcon size={11} style={{ color: "var(--primary-blue)" }} />
+                            <span>{c}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <datalist id="cursosGlobalList">
                     {cursosGlobal.map(c => <option key={c} value={c} />)}
                   </datalist>
                   <CourseAssistFeedback
                     value={addCurso}
-                    onSelect={c => setAddCurso(c)}
+                    onSelect={c => addToList(c)}
                     cursosGlobal={cursosGlobal}
                     activeColor={FAC_COLOR[addProfSel.facultad] || B}
                   />
@@ -624,10 +738,37 @@ export const Agregar = ({
                   </div>
                 </div>
 
-                <button type="button" className="btn btn-orange" onClick={submitAgregarCurso} style={{ width: "100%", padding: "15px", fontSize: 15, borderRadius: 14 }}>
+                <button
+                  type="button"
+                  className="btn btn-orange"
+                  disabled={totalAGuardar === 0 || savingCursos}
+                  onClick={async () => {
+                    if (savingCursos) return;
+                    setSavingCursos(true);
+                    try {
+                      await submitAgregarCurso();
+                    } finally {
+                      setSavingCursos(false);
+                    }
+                  }}
+                  style={{ width: "100%", padding: "15px", fontSize: 15, borderRadius: 14 }}
+                >
                   <BookIcon size={16} />
-                  <span>Guardar curso en {addProfSel.nombre}</span>
+                  <span>
+                    {savingCursos
+                      ? "Guardando..."
+                      : totalAGuardar > 1
+                        ? `Guardar ${totalAGuardar} cursos en ${addProfSel.nombre}`
+                        : `Guardar curso en ${addProfSel.nombre}`}
+                  </span>
                 </button>
+                <Link
+                  to={`/profesor/${addProfSel.id}`}
+                  className="btn btn-ghost"
+                  style={{ width: "100%", padding: "12px", fontSize: 13.5, borderRadius: 14, textDecoration: "none" }}
+                >
+                  Ver perfil de {addProfSel.nombre.split(" ")[0]} →
+                </Link>
               </div>
             </div>
           )}

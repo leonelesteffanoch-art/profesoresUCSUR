@@ -12,7 +12,8 @@ dist
 dist-ssr
 *.local
 
-# Local migration secrets & backups
+# Local env & migration secrets & backups
+.env
 .env.migration
 scripts/backup_firestore.json
 

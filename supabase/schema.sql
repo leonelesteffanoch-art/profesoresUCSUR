@@ -61,8 +61,12 @@ CREATE TABLE IF NOT EXISTS public.noticias (
   contenido TEXT NOT NULL,
   imagen_url TEXT NOT NULL DEFAULT '',
   link TEXT NOT NULL DEFAULT '',
+  autor_tipo TEXT NOT NULL DEFAULT 'admin',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.noticias
+  ADD COLUMN IF NOT EXISTS autor_tipo TEXT NOT NULL DEFAULT 'admin';
 
 CREATE TABLE IF NOT EXISTS public.feedbacks (
   id TEXT PRIMARY KEY,
@@ -268,6 +272,55 @@ CREATE TRIGGER trg_recalc_profesor_stats
   FOR EACH ROW
   EXECUTE FUNCTION public.recalc_profesor_stats();
 
+-- 4b. Trigger de validación para publicaciones de noticias (fase BETA comunidad + admin)
+CREATE OR REPLACE FUNCTION public.validate_noticia_before_insert()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.titulo IS NULL OR char_length(trim(NEW.titulo)) < 3 OR char_length(trim(NEW.titulo)) > 120 THEN
+    RAISE EXCEPTION 'El título debe tener entre 3 y 120 caracteres';
+  END IF;
+
+  IF NEW.contenido IS NULL OR char_length(trim(NEW.contenido)) < 10 OR char_length(trim(NEW.contenido)) > 1000 THEN
+    RAISE EXCEPTION 'El contenido debe tener entre 10 y 1000 caracteres';
+  END IF;
+
+  NEW.titulo := trim(NEW.titulo);
+  NEW.contenido := trim(NEW.contenido);
+  NEW.imagen_url := trim(COALESCE(NEW.imagen_url, ''));
+  NEW.link := trim(COALESCE(NEW.link, ''));
+
+  IF NEW.imagen_url <> '' THEN
+    IF char_length(NEW.imagen_url) > 500 OR NEW.imagen_url !~* '^https?://' THEN
+      RAISE EXCEPTION 'URL de imagen inválida';
+    END IF;
+  END IF;
+
+  IF NEW.link <> '' THEN
+    IF char_length(NEW.link) > 300 OR NEW.link !~* '^(https?://|[a-z0-9.-]+\.[a-z]{2,})' THEN
+      RAISE EXCEPTION 'Enlace externo inválido';
+    END IF;
+  END IF;
+
+  IF current_user = 'service_role' OR auth.role() = 'service_role' OR public.is_admin() THEN
+    NEW.autor_tipo := CASE WHEN NEW.autor_tipo IN ('admin', 'comunidad') THEN NEW.autor_tipo ELSE 'admin' END;
+  ELSE
+    NEW.autor_tipo := 'comunidad';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_validate_noticia_insert ON public.noticias;
+CREATE TRIGGER trg_validate_noticia_insert
+  BEFORE INSERT ON public.noticias
+  FOR EACH ROW
+  EXECUTE FUNCTION public.validate_noticia_before_insert();
+
 -- 5. Habilitar Row Level Security (RLS) y políticas
 ALTER TABLE public.profesores ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.resenas ENABLE ROW LEVEL SECURITY;
@@ -341,14 +394,23 @@ DROP POLICY IF EXISTS "solicitudes_delete_admin" ON public.solicitudes;
 CREATE POLICY "solicitudes_delete_admin" ON public.solicitudes
   FOR DELETE USING (public.is_admin());
 
--- Noticias
+-- Noticias (fase de prueba BETA: lectura y publicación comunitaria + moderación admin)
 DROP POLICY IF EXISTS "noticias_select_public" ON public.noticias;
 CREATE POLICY "noticias_select_public" ON public.noticias
   FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "noticias_write_admin" ON public.noticias;
-CREATE POLICY "noticias_write_admin" ON public.noticias
-  FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
+DROP POLICY IF EXISTS "noticias_insert_public" ON public.noticias;
+CREATE POLICY "noticias_insert_public" ON public.noticias
+  FOR INSERT WITH CHECK (true);
+
+DROP POLICY IF EXISTS "noticias_update_admin" ON public.noticias;
+CREATE POLICY "noticias_update_admin" ON public.noticias
+  FOR UPDATE USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS "noticias_delete_admin" ON public.noticias;
+CREATE POLICY "noticias_delete_admin" ON public.noticias
+  FOR DELETE USING (public.is_admin());
 
 -- Feedbacks
 DROP POLICY IF EXISTS "feedbacks_select_public_or_admin" ON public.feedbacks;
@@ -668,11 +730,11 @@ GRANT SELECT, INSERT ON TABLE
   public.profesores,
   public.resenas,
   public.solicitudes,
+  public.noticias,
   public.feedbacks
 TO anon;
 
 GRANT SELECT ON TABLE
-  public.noticias,
   public.app_config
 TO anon;
 
@@ -703,3 +765,35 @@ BEGIN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.solicitudes;
   END IF;
 END $$;
+
+-- 9. Bucket de Supabase Storage para imágenes de Noticias (tope 300 KB por archivo)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'noticias-img',
+  'noticias-img',
+  true,
+  307200,
+  ARRAY['image/webp', 'image/jpeg', 'image/png']
+)
+ON CONFLICT (id) DO UPDATE
+  SET public = EXCLUDED.public,
+      file_size_limit = EXCLUDED.file_size_limit,
+      allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+DROP POLICY IF EXISTS "noticias_img_select_public" ON storage.objects;
+CREATE POLICY "noticias_img_select_public" ON storage.objects
+  FOR SELECT USING (bucket_id = 'noticias-img');
+
+DROP POLICY IF EXISTS "noticias_img_insert_public" ON storage.objects;
+CREATE POLICY "noticias_img_insert_public" ON storage.objects
+  FOR INSERT WITH CHECK (
+    bucket_id = 'noticias-img'
+    AND name NOT LIKE '%..%'
+  );
+
+DROP POLICY IF EXISTS "noticias_img_delete_admin" ON storage.objects;
+CREATE POLICY "noticias_img_delete_admin" ON storage.objects
+  FOR DELETE USING (
+    bucket_id = 'noticias-img'
+    AND public.is_admin()
+  );

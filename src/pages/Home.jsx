@@ -23,7 +23,7 @@ import {
   WhatsAppIcon,
   CandleIcon,
 } from "../components/UI/Icons.jsx";
-import { formatFechaExacta, normalizeText, toMillis } from "../utils/helpers.js";
+import { formatFechaExacta, normalizeText, safeExternalHref, toMillis } from "../utils/helpers.js";
 
 export const Home = ({
   tituloInicio = { lead: "¿Qué profesor", accent: "te tocó este ciclo?" },
@@ -538,6 +538,7 @@ export const Home = ({
                     <span style={{ fontSize: 12.5, fontWeight: 800, color: "var(--text-dark)", display: "inline-flex", alignItems: "center", gap: 6 }}>
                       <span>📢</span> Novedades de la plataforma
                     </span>
+                    <span className="beta-badge">BETA</span>
                     {isNew && (
                       <span style={{ background: "#EF4444", color: "#fff", fontSize: 9.5, fontWeight: 800, padding: "2px 7px", borderRadius: 99, letterSpacing: 0.5 }}>
                         NUEVO
@@ -612,9 +613,9 @@ export const Home = ({
                   </div>
 
                   <div className="news-banner-actions">
-                    {n.link && (
+                    {safeExternalHref(n.link) && (
                       <a
-                        href={n.link.startsWith("http") ? n.link : `https://${n.link}`}
+                        href={safeExternalHref(n.link)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn btn-blue"
@@ -630,6 +631,14 @@ export const Home = ({
                       style={{ fontSize: 12.5, padding: "8px 14px", borderRadius: 10 }}
                     >
                       🔍 Leer completo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate("noticias")}
+                      className="btn btn-ghost"
+                      style={{ fontSize: 12.5, padding: "8px 14px", borderRadius: 10 }}
+                    >
+                      📰 Ver todas →
                     </button>
                   </div>
                 </div>
@@ -950,8 +959,8 @@ export const Home = ({
               <div style={{ fontSize: 12.5, color: "var(--text-light)", marginBottom: 18, fontWeight: 600 }}>🗓️ {formatFechaExacta(expandedNews.createdAt)}</div>
               <p style={{ fontSize: 15, color: "var(--text-muted)", lineHeight: 1.7, whiteSpace: "pre-wrap", marginBottom: 24 }}>{expandedNews.contenido}</p>
 
-              {expandedNews.link && (
-                <a href={expandedNews.link.startsWith("http") ? expandedNews.link : `https://${expandedNews.link}`} target="_blank" rel="noopener noreferrer" className="btn btn-blue" style={{ display: "flex", width: "100%", padding: "14px", textDecoration: "none", marginBottom: 12, fontSize: 14.5 }}>
+              {safeExternalHref(expandedNews.link) && (
+                <a href={safeExternalHref(expandedNews.link)} target="_blank" rel="noopener noreferrer" className="btn btn-blue" style={{ display: "flex", width: "100%", padding: "14px", textDecoration: "none", marginBottom: 12, fontSize: 14.5 }}>
                   📲 Únete al Canal de Difusión
                 </a>
               )}

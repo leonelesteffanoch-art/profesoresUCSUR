@@ -93,6 +93,7 @@ export const Footer = ({ onNavigate }) => {
           {[
             ["home", "🏠", "Inicio / Directorio"],
             ["ranking", "🏆", "Ranking de Profesores"],
+            ["noticias", "📰", "Noticias UCSUR (BETA)"],
             ["solicitudes", "🗳️", "Secciones Adicionales"],
             ["agregar", "➕", "Agregar Profesor o Curso"]
           ].map(([route, icon, label]) => (
@@ -134,6 +135,21 @@ export const Footer = ({ onNavigate }) => {
           >
             <span>💡</span>
             <span>Buzón de Sugerencias</span>
+          </button>
+          <button
+            onClick={() => onNavigate("acerca")}
+            style={linkStyle}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.color = "#fff";
+              e.currentTarget.style.transform = "translateX(3px)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.color = "rgba(255,255,255,0.7)";
+              e.currentTarget.style.transform = "translateX(0)";
+            }}
+          >
+            <span>ℹ️</span>
+            <span>Sobre la plataforma</span>
           </button>
           <button
             onClick={() => onNavigate("admin")}

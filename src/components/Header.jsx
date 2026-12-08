@@ -10,6 +10,7 @@ import {
   LightbulbIcon,
   SettingsIcon,
   CloseIcon,
+  NewsIcon,
 } from "./UI/Icons.jsx";
 
 export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
@@ -51,6 +52,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const links = [
     ["home", HomeIcon, "Inicio"],
     ["ranking", TrophyIcon, "Ranking"],
+    ["noticias", NewsIcon, "Noticias", true],
     ["solicitudes", BallotIcon, "Secciones Adicionales"],
     ["agregar", PlusIcon, "Agregar Profesor"],
     ["feedback", LightbulbIcon, "Sugerencias"],
@@ -108,7 +110,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
 
           {/* Desktop nav */}
           <nav className="desktop-nav" aria-label="Navegación principal">
-            {links.map(([p, IconComp, label]) => {
+            {links.map(([p, IconComp, label, isBeta]) => {
               const isActive = page === p;
               const isFeedback = p === "feedback";
               const isAdmin = p === "admin";
@@ -122,6 +124,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
                 >
                   <IconComp size={15} />
                   <span>{label}</span>
+                  {isBeta && <span className="beta-badge" style={{ fontSize: 8.5, padding: "1px 5px" }}>BETA</span>}
                 </button>
               );
             })}
@@ -155,7 +158,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
           </button>
         </div>
 
-        {links.map(([p, IconComp, label]) => {
+        {links.map(([p, IconComp, label, isBeta]) => {
           const isActive = page === p;
           const isFeedback = p === "feedback";
           return (
@@ -177,6 +180,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
             >
               <IconComp size={18} />
               <span style={isFeedback && isActive ? { color: "#fff" } : {}}>{label}</span>
+              {isBeta && <span className="beta-badge" style={{ marginLeft: "auto" }}>BETA</span>}
             </button>
           );
         })}

@@ -1,5 +1,6 @@
 import { requireSupabase, supabase } from "./supabase.js";
 import { normalizeText } from "../utils/helpers.js";
+import { deleteNoticiaImageIfManaged } from "../utils/imageUpload.js";
 
 export function generateId() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -72,6 +73,7 @@ export function fromDbNoticia(row) {
     contenido: row.contenido || "",
     imagenUrl: row.imagen_url ?? row.imagenUrl ?? "",
     link: row.link || "",
+    autorTipo: row.autor_tipo ?? row.autorTipo ?? "admin",
     createdAt: row.created_at || row.createdAt || null,
   };
 }
@@ -444,24 +446,41 @@ export async function updateSolicitudesCursoBatch(updatesList) {
   );
 }
 
-export async function insertNoticiaAdmin({ titulo, contenido, imagenUrl, link }) {
+export async function insertNoticiaPublic({ titulo, contenido, imagenUrl, link }) {
   const client = requireSupabase();
   const payload = {
     id: generateId(),
-    titulo,
-    contenido,
-    imagen_url: imagenUrl || "",
-    link: link || "",
+    titulo: (titulo || "").trim(),
+    contenido: (contenido || "").trim(),
+    imagen_url: (imagenUrl || "").trim(),
+    link: (link || "").trim(),
+    autor_tipo: "comunidad",
   };
   const { error } = await client.from("noticias").insert(payload);
   if (error) throw error;
   return fromDbNoticia({ ...payload, created_at: new Date().toISOString() });
 }
 
-export async function deleteNoticiaAdmin(id) {
+export async function insertNoticiaAdmin({ titulo, contenido, imagenUrl, link }) {
+  const client = requireSupabase();
+  const payload = {
+    id: generateId(),
+    titulo: (titulo || "").trim(),
+    contenido: (contenido || "").trim(),
+    imagen_url: (imagenUrl || "").trim(),
+    link: (link || "").trim(),
+    autor_tipo: "admin",
+  };
+  const { error } = await client.from("noticias").insert(payload);
+  if (error) throw error;
+  return fromDbNoticia({ ...payload, created_at: new Date().toISOString() });
+}
+
+export async function deleteNoticiaAdmin(id, imagenUrl = "") {
   const client = requireSupabase();
   const { error } = await client.from("noticias").delete().eq("id", id);
   if (error) throw error;
+  await deleteNoticiaImageIfManaged(imagenUrl);
 }
 
 export async function updateFeedbackAdmin(id, updates) {

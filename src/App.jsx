@@ -28,6 +28,7 @@ import {
   mergeProfesoresRpc,
   updateProfesoresCursosBatch,
   updateSolicitudesCursoBatch,
+  insertNoticiaPublic,
   insertNoticiaAdmin,
   deleteNoticiaAdmin,
   updateFeedbackAdmin,
@@ -57,6 +58,8 @@ import { Agregar } from "./pages/Agregar.jsx";
 import { Perfil } from "./pages/Perfil.jsx";
 import { Feedback } from "./pages/Feedback.jsx";
 import { Solicitudes } from "./pages/Solicitudes.jsx";
+import { Noticias } from "./pages/Noticias.jsx";
+import { Acerca } from "./pages/Acerca.jsx";
 const Admin = lazyWithRetry(() => import("./pages/Admin.jsx"));
 
 // Wrapper that resolves profesor from URL param and resets form state cleanly on profId change
@@ -283,6 +286,7 @@ export default function App() {
   const [addMode, setAddMode] = useState("nuevo");
   const [addProfSel, setAddProfSel] = useState(null);
   const [addCurso, setAddCurso] = useState("");
+  const [addCursosPend, setAddCursosPend] = useState([]);
   const [addCursoSede, setAddCursoSede] = useState([]);
   const [addCursoFac, setAddCursoFac] = useState([]);
   const [toast, setToast] = useState(null);
@@ -485,7 +489,7 @@ export default function App() {
       return () => { cancelled = true; };
     }
 
-    if (location.pathname !== "/") return;
+    if (location.pathname !== "/" && !location.pathname.startsWith("/noticias")) return;
     const applyNoticias = (items) => {
       if (!cancelled) setNoticias(items);
     };
@@ -514,7 +518,7 @@ export default function App() {
       };
     }
 
-    if (location.pathname !== "/") return;
+    if (location.pathname !== "/" && !location.pathname.startsWith("/noticias")) return;
     const applySolicitudes = (items) => {
       if (!cancelled) setSolicitudes(items);
     };
@@ -571,7 +575,7 @@ export default function App() {
 
   // Universal navigate function that maps old page names to routes
   const navigate = useCallback((p, prof = null) => {
-    setAddProf(ADD_EMPTY); setAddMode("nuevo"); setAddProfSel(null); setAddCurso(""); setAddCursoSede([]); setAddCursoFac([]);
+    setAddProf(ADD_EMPTY); setAddMode("nuevo"); setAddProfSel(null); setAddCurso(""); setAddCursosPend([]); setAddCursoSede([]); setAddCursoFac([]);
     
     if (p === "home") nav("/");
     else if (p === "perfil" && prof) nav(`/profesor/${prof.id}`);
@@ -585,6 +589,8 @@ export default function App() {
     }
     else if (p === "feedback") nav("/feedback");
     else if (p === "solicitudes") nav("/solicitudes");
+    else if (p === "noticias") nav("/noticias");
+    else if (p === "acerca") nav("/acerca");
     else if (p === "admin") nav("/admin");
     else nav(`/${p}`);
   }, [nav]);
@@ -597,6 +603,8 @@ export default function App() {
     if (p.startsWith("/agregar")) return "agregar";
     if (p.startsWith("/feedback")) return "feedback";
     if (p.startsWith("/solicitudes")) return "solicitudes";
+    if (p.startsWith("/noticias")) return "noticias";
+    if (p.startsWith("/acerca")) return "acerca";
     if (p.startsWith("/profesor")) return "perfil";
     if (p.startsWith("/admin")) return "admin";
     return "home";
@@ -665,33 +673,74 @@ export default function App() {
     }
   };
 
+  // Guarda en una sola operación todos los cursos en cola (más el que esté escrito en el input)
+  // y se queda en la página para poder seguir añadiendo sin repetir todo el flujo.
   const submitAgregarCurso = async (nuevaSede, nuevaFac) => {
     if (!addProfSel) return;
-    const courseCheck = validateCourseInput(addCurso);
-    if (!courseCheck.valid) { showToast(courseCheck.error); return; }
-
     const allGlobal = [...new Set(profesores.flatMap(p => p.cursos || []))];
-    const newCurso = resolveCanonicalCourse(addCurso, allGlobal);
-    const newCursoKey = normalizeCourseKey(newCurso);
+    const existingKeys = new Set((addProfSel.cursos || []).map(c => normalizeCourseKey(c)));
 
-    if ((addProfSel.cursos || []).some(c => normalizeCourseKey(c) === newCursoKey)) {
-      showToast("⚠️ Ese curso ya está registrado en este profesor.");
+    const candidatos = [...addCursosPend];
+    if (addCurso.trim()) {
+      const courseCheck = validateCourseInput(addCurso);
+      if (!courseCheck.valid) { showToast(courseCheck.error); return; }
+      candidatos.push(resolveCanonicalCourse(addCurso, allGlobal));
+    }
+
+    const aGuardar = [];
+    const keysVistas = new Set();
+    let duplicados = 0;
+    for (const c of candidatos) {
+      const key = normalizeCourseKey(c);
+      if (!key || existingKeys.has(key) || keysVistas.has(key)) { duplicados += 1; continue; }
+      keysVistas.add(key);
+      aGuardar.push(c);
+    }
+
+    if (aGuardar.length === 0) {
+      showToast(duplicados > 0 ? "⚠️ Esos cursos ya están registrados en este profesor." : "⚠️ Añade al menos un curso a la lista.");
       return;
     }
+
+    const guardados = [];
+    let ultimaFila = null;
     try {
-      const updatedRow = await addCursoRpc(
-        addProfSel.id,
-        newCurso,
-        nuevaSede || [],
-        nuevaFac || []
-      );
-      setProfesores(prev => prev.map(p => p.id === addProfSel.id ? fromDbProfesor(updatedRow, p._randomOrder) : p));
+      for (let i = 0; i < aGuardar.length; i += 1) {
+        // Sedes y facultades nuevas solo hacen falta en la primera llamada (el RPC las fusiona)
+        ultimaFila = await addCursoRpc(
+          addProfSel.id,
+          aGuardar[i],
+          i === 0 ? (nuevaSede || []) : [],
+          i === 0 ? (nuevaFac || []) : []
+        );
+        guardados.push(aGuardar[i]);
+      }
+      const actualizado = fromDbProfesor(ultimaFila, addProfSel._randomOrder);
+      setProfesores(prev => prev.map(p => p.id === addProfSel.id ? fromDbProfesor(ultimaFila, p._randomOrder) : p));
+      setAddProfSel(actualizado);
+      setAddCursosPend([]);
+      setAddCurso("");
+      setAddCursoSede([]);
+      setAddCursoFac([]);
       invalidateCache("profesores");
-      showToast(`✅ Curso "${newCurso}" agregado a ${addProfSel.nombre}`);
-      setTimeout(() => nav("/"), 1200);
+      showToast(
+        guardados.length === 1
+          ? `✅ Curso "${guardados[0]}" agregado a ${addProfSel.nombre}`
+          : `✅ ${guardados.length} cursos agregados a ${addProfSel.nombre}`
+      );
     } catch (e) {
-      console.error("Error al agregar el curso:", e);
-      showToast("❌ Error al agregar el curso.");
+      console.error("Error al agregar cursos:", e);
+      if (guardados.length > 0 && ultimaFila) {
+        // Guardado parcial: reflejamos lo que sí se guardó y dejamos en cola solo lo pendiente
+        setProfesores(prev => prev.map(p => p.id === addProfSel.id ? fromDbProfesor(ultimaFila, p._randomOrder) : p));
+        setAddProfSel(fromDbProfesor(ultimaFila, addProfSel._randomOrder));
+        setAddCursosPend(aGuardar.filter(c => !guardados.includes(c)));
+        setAddCurso("");
+        invalidateCache("profesores");
+        showToast(`⚠️ Se guardaron ${guardados.length} de ${aGuardar.length} cursos. Reintenta con los restantes.`);
+      } else {
+        showToast("❌ Error al agregar el curso.");
+      }
     }
   };
 
@@ -1038,10 +1087,25 @@ export default function App() {
     }
   };
 
+  const crearNoticiaComunidad = async ({ titulo, contenido, imagenUrl, link = "" }) => {
+    try {
+      const created = await insertNoticiaPublic({ titulo, contenido, imagenUrl, link });
+      setNoticias(prev => [created, ...prev]);
+      invalidateCache("noticias");
+      showToast("📢 ¡Noticia publicada en la comunidad!");
+      return true;
+    } catch (e) {
+      console.error("Error al publicar noticia comunitaria:", e);
+      showToast("❌ No se pudo publicar la noticia. Verifica los campos o intenta más tarde.");
+      return false;
+    }
+  };
+
   const eliminarNoticia = async (id) => {
     if (!window.confirm("¿Seguro que deseas eliminar esta noticia?")) return;
     try {
-      await deleteNoticiaAdmin(id);
+      const target = noticias.find(n => n.id === id);
+      await deleteNoticiaAdmin(id, target?.imagenUrl || "");
       setNoticias(prev => prev.filter(n => n.id !== id));
       invalidateCache("noticias");
       showToast("🗑️ Noticia eliminada.");
@@ -1213,6 +1277,7 @@ export default function App() {
                 addProf={addProf} setAddProf={setAddProf}
                 addProfSel={addProfSel} setAddProfSel={setAddProfSel}
                 addCurso={addCurso} setAddCurso={setAddCurso}
+                addCursosPend={addCursosPend} setAddCursosPend={setAddCursosPend}
                 addCursoSede={addCursoSede} setAddCursoSede={setAddCursoSede}
                 addCursoFac={addCursoFac} setAddCursoFac={setAddCursoFac}
                 submitAddProf={submitAddProf}
@@ -1242,6 +1307,23 @@ export default function App() {
                 crearSolicitud={crearSolicitud}
                 navigate={navigate}
               />
+            </div>
+          } />
+
+          <Route path="/noticias" element={
+            <div className="page-transition">
+              <Noticias
+                noticias={noticias}
+                navigate={navigate}
+                crearNoticiaComunidad={crearNoticiaComunidad}
+                showToast={showToast}
+              />
+            </div>
+          } />
+
+          <Route path="/acerca" element={
+            <div className="page-transition">
+              <Acerca navigate={navigate} />
             </div>
           } />
 
