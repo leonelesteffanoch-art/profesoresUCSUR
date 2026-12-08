@@ -676,6 +676,14 @@ export const courseSimilarity = (c1, c2) => {
   return total / t1.length;
 };
 
+export const toMillis = d => {
+  if (!d) return 0;
+  if (typeof d?.toDate === "function") return d.toDate().getTime() || 0;
+  if (typeof d?.seconds === "number") return d.seconds * 1000;
+  const ms = new Date(d).getTime();
+  return Number.isNaN(ms) ? 0 : ms;
+};
+
 export const formatFecha = d => {
   if (!d) return "";
   const date = d?.toDate ? d.toDate() : new Date(d);

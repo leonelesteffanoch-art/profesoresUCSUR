@@ -12,7 +12,7 @@ import {
   GraduationCapIcon,
   CheckIcon,
 } from "../components/UI/Icons.jsx";
-import { formatFecha } from "../utils/helpers.js";
+import { formatFecha, toMillis } from "../utils/helpers.js";
 
 const CATEGORIAS_SUGERENCIA = [
   { id: "Idea / Mejora", icon: <LightbulbIcon size={15} />, label: "Nueva función", desc: "Propón mejoras para la web" },
@@ -37,7 +37,7 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
   const publicFeedbacks = useMemo(() => {
     return (feedbacks || [])
       .filter((f) => f.respuesta && f.esPublico)
-      .sort((a, b) => (b.respondidoAt?.seconds || 0) - (a.respondidoAt?.seconds || 0));
+      .sort((a, b) => toMillis(b.respondidoAt) - toMillis(a.respondidoAt));
   }, [feedbacks]);
 
   const handleSubmit = async () => {

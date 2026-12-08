@@ -1,16 +1,48 @@
 import { useState, useEffect, useRef, useCallback, useMemo, Suspense } from "react";
 import { Routes, Route, useNavigate, useParams, useLocation } from "react-router-dom";
-import { collection, addDoc, doc, updateDoc, deleteDoc, getDocs, onSnapshot, query, orderBy, serverTimestamp, increment, writeBatch, deleteField, where } from "firebase/firestore";
-import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
-import { db, auth, COL_RESENAS } from "./services/firebase.js";
+import { supabase } from "./services/supabase.js";
+import {
+  fromDbProfesor,
+  fetchProfesores,
+  fetchResenasByProf,
+  fetchTodasLasResenas,
+  fetchCarreras,
+  fetchNoticias,
+  fetchSolicitudes,
+  subscribeSolicitudes,
+  fetchFeedbacks,
+  fetchReportes,
+  insertProfesor,
+  insertResena,
+  voteResenaRpc,
+  incrementVelaRpc,
+  addCursoRpc,
+  recommendFacultadRpc,
+  insertReporte,
+  insertFeedback,
+  insertSolicitud,
+  voteSolicitudRpc,
+  updateProfesorAdmin,
+  deleteProfesorAdmin,
+  deleteResenaAdmin,
+  mergeProfesoresRpc,
+  updateProfesoresCursosBatch,
+  updateSolicitudesCursoBatch,
+  insertNoticiaAdmin,
+  deleteNoticiaAdmin,
+  updateFeedbackAdmin,
+  deleteFeedbackAdmin,
+  updateReportesEstadoAdmin,
+  deleteReporteAdmin,
+  deleteSolicitudAdmin,
+} from "./services/dataService.js";
 import { FORM_EMPTY, ADD_EMPTY, FRASES_INICIO, TITULOS_INICIO, CRIT } from "./constants.js";
-import { calcRating, isScoredReview, similarity, capitalizeName, normalizeText, normalizeCourseKey, resolveCanonicalCourse, validateCourseInput } from "./utils/helpers.js";
+import { calcRating, isScoredReview, similarity, capitalizeName, normalizeCourseKey, resolveCanonicalCourse, validateCourseInput } from "./utils/helpers.js";
 import {
   CACHE_TTL_MS,
-  fetchCollectionCached,
-  fetchDocCached,
+  fetchCached,
   invalidateCache,
-} from "./utils/firestoreCache.js";
+} from "./utils/localCache.js";
 
 import "./index.css";
 import { Header } from "./components/Header.jsx";
@@ -26,33 +58,6 @@ import { Perfil } from "./pages/Perfil.jsx";
 import { Feedback } from "./pages/Feedback.jsx";
 import { Solicitudes } from "./pages/Solicitudes.jsx";
 const Admin = lazyWithRetry(() => import("./pages/Admin.jsx"));
-
-function mapProfesorDoc(id, data, existingRandomOrder) {
-  const facultades = Array.isArray(data.facultad)
-    ? data.facultad
-    : Array.isArray(data.facultades)
-      ? data.facultades
-      : [data.facultad].filter(Boolean);
-  let parsedSedes = [];
-  if (data.sedes && Array.isArray(data.sedes)) {
-    parsedSedes = data.sedes;
-  } else if (data.sede) {
-    parsedSedes = [data.sede];
-  }
-  const cursos = Array.isArray(data.cursos) ? data.cursos : [];
-
-  return {
-    id,
-    _randomOrder: existingRandomOrder ?? Math.random(),
-    ...data,
-    cursos,
-    facultad: facultades[0] || "",
-    facultades,
-    sede: parsedSedes[0] || "",
-    sedes: parsedSedes,
-    _searchText: normalizeText(`${data.nombre || ""} | ${cursos.join(" | ")}`),
-  };
-}
 
 // Wrapper that resolves profesor from URL param and resets form state cleanly on profId change
 function PerfilRoute(props) {
@@ -84,18 +89,17 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
 
   const effectiveCurso = form.curso && profCourses.includes(form.curso) ? form.curso : "";
 
-  // Fetch reviews for this professor using 5-min Firestore cache (stale-while-revalidate)
+  // Fetch reviews for this professor using 5-min SWR cache
   useEffect(() => {
     if (!profId) return;
     let cancelled = false;
-    const q = query(collection(db, "profesores", profId, COL_RESENAS), orderBy("createdAt", "desc"));
-    const applySnap = (snap) => {
+    const applyResenas = (items) => {
       if (!cancelled) {
-        setResenas(prev => ({ ...prev, [profId]: snap.docs.map(d => ({ id: d.id, ...d.data() })) }));
+        setResenas(prev => ({ ...prev, [profId]: items }));
       }
     };
-    fetchCollectionCached(`resenas_${profId}`, q, CACHE_TTL_MS, { onRevalidate: applySnap })
-      .then(applySnap)
+    fetchCached(`resenas_${profId}`, () => fetchResenasByProf(profId), CACHE_TTL_MS, { onRevalidate: applyResenas })
+      .then(applyResenas)
       .catch(e => {
         console.error("Error al cargar reseñas del profesor:", e);
       });
@@ -116,7 +120,7 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
         return false;
       }
       try {
-        const r = {
+        const localResena = await insertResena(profId, {
           tipo: "homenaje",
           texto: form.texto.trim(),
           facultadAlumno: form.facultadAlumno || "",
@@ -124,10 +128,7 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
           ciclo: form.ciclo || "",
           semestre: form.semestre || "",
           ...(effectiveCurso ? { curso: effectiveCurso } : {}),
-          util: 0, noUtil: 0, createdAt: serverTimestamp()
-        };
-        const docRef = await addDoc(collection(db, "profesores", profId, COL_RESENAS), r);
-        const localResena = { id: docRef.id, ...r, createdAt: new Date() };
+        });
         const updatedR = [localResena, ...allR];
         setResenas(prev => ({ ...prev, [profId]: updatedR }));
         invalidateCache(`resenas_${profId}`);
@@ -146,7 +147,7 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
       return false;
     }
     try {
-      const r = {
+      const localResena = await insertResena(profId, {
         texto: form.texto,
         criterios: { claridad: form.claridad, puntualidad: form.puntualidad, trato: form.trato, examenes: form.examenes },
         facultadAlumno: form.facultadAlumno || "",
@@ -154,14 +155,10 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
         ciclo: form.ciclo || "",
         semestre: form.semestre || "",
         ...(effectiveCurso ? { curso: effectiveCurso } : {}),
-        util: 0, noUtil: 0, createdAt: serverTimestamp()
-      };
-      const docRef = await addDoc(collection(db, "profesores", profId, COL_RESENAS), r);
-      const localResena = { id: docRef.id, ...r, createdAt: new Date() };
+      });
       const updatedR = [localResena, ...allR];
       const newRating = calcRating(updatedR);
       const scoredCount = updatedR.filter(isScoredReview).length;
-      await updateDoc(doc(db, "profesores", profId), { rating: newRating, totalReseñas: scoredCount });
       setResenas(prev => ({ ...prev, [profId]: updatedR }));
       setProfesores(prev => prev.map(p => p.id === profId ? { ...p, rating: newRating, totalReseñas: scoredCount } : p));
       invalidateCache(`resenas_${profId}`, "profesores");
@@ -179,7 +176,7 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
     if (votados[resId]) return;
     const r = resenas[pId]?.find(x => x.id === resId); if (!r) return;
     try {
-      await updateDoc(doc(db, "profesores", pId, COL_RESENAS, resId), { [tipo]: increment(1) });
+      await voteResenaRpc(resId, tipo);
       setResenas(prev => ({
         ...prev,
         [pId]: (prev[pId] || []).map(x => x.id === resId ? { ...x, [tipo]: (x[tipo] || 0) + 1 } : x),
@@ -201,7 +198,7 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
     }
     if (!window.confirm("¿Reportar esta reseña como inapropiada o falsa?")) return;
     try {
-      await addDoc(collection(db, "reportes"), { profId: pId, resId, texto, profNombre, fecha: serverTimestamp(), estado: "pendiente" });
+      await insertReporte({ profId: pId, resId, texto, profNombre });
       const nuevosRep = { ...reportadosLocal, [resId]: true };
       setReportadosLocal(nuevosRep);
       localStorage.setItem("rmp_reported", JSON.stringify(nuevosRep));
@@ -357,8 +354,8 @@ export default function App() {
   const encenderVela = useCallback(async (profId) => {
     if (!profId || velasEncendidas[profId]) return;
     try {
-      await updateDoc(doc(db, "profesores", profId), { velas: increment(1) });
-      setProfesores(prev => prev.map(p => p.id === profId ? { ...p, velas: (Number(p.velas) || 0) + 1 } : p));
+      const nextVelas = await incrementVelaRpc(profId);
+      setProfesores(prev => prev.map(p => p.id === profId ? { ...p, velas: Number(nextVelas ?? (Number(p.velas) || 0) + 1) } : p));
       invalidateCache("profesores");
       const next = { ...velasEncendidas, [profId]: true };
       setVelasEncendidas(next);
@@ -383,23 +380,30 @@ export default function App() {
   const formRef = useRef();
 
   useEffect(() => {
+    let cancelled = false;
     if (adminUser) {
-      const unsub = onSnapshot(collection(db, "profesores"), snap => {
-        setProfesores(snap.docs.map(d => mapProfesorDoc(d.id, d.data())));
-        setLoading(false);
-      });
-      return () => unsub();
+      fetchProfesores({ bypassEdge: true })
+        .then(rows => {
+          if (!cancelled) {
+            setProfesores(rows.map(r => fromDbProfesor(r)));
+            setLoading(false);
+          }
+        })
+        .catch(e => {
+          console.error("Error al cargar profesores (admin):", e);
+          if (!cancelled) setLoading(false);
+        });
+      return () => { cancelled = true; };
     }
 
-    let cancelled = false;
-    const applyProfesoresSnap = (snap) => {
+    const applyProfesoresRows = (rows) => {
       if (!cancelled) {
-        setProfesores(snap.docs.map(d => mapProfesorDoc(d.id, d.data())));
+        setProfesores(rows.map(r => fromDbProfesor(r)));
         setLoading(false);
       }
     };
-    fetchCollectionCached("profesores", collection(db, "profesores"), CACHE_TTL_MS, { onRevalidate: applyProfesoresSnap })
-      .then(applyProfesoresSnap)
+    fetchCached("profesores", () => fetchProfesores(), CACHE_TTL_MS, { onRevalidate: applyProfesoresRows })
+      .then(applyProfesoresRows)
       .catch(e => {
         console.error("Error al cargar profesores:", e);
         if (!cancelled) setLoading(false);
@@ -412,14 +416,14 @@ export default function App() {
   useEffect(() => {
     if (!needsCarreras || carrerasLoadedRef.current) return;
     let cancelled = false;
-    const applyCarrerasSnap = (snap) => {
-      if (!cancelled && snap.exists()) {
+    const applyCarreras = (data) => {
+      if (!cancelled && data && Object.keys(data).length > 0) {
         carrerasLoadedRef.current = true;
-        setCarreras(snap.data());
+        setCarreras(data);
       }
     };
-    fetchDocCached("carreras", doc(db, "config", "carreras"), CACHE_TTL_MS, { onRevalidate: applyCarrerasSnap })
-      .then(applyCarrerasSnap)
+    fetchCached("carreras", () => fetchCarreras(), CACHE_TTL_MS, { onRevalidate: applyCarreras })
+      .then(applyCarreras)
       .catch(e => {
         console.error("Error al cargar carreras:", e);
       });
@@ -427,30 +431,23 @@ export default function App() {
   }, [needsCarreras]);
 
   const cargarTodasLasResenas = async () => {
-    if (!adminUser || profesores.length === 0) return false;
+    if (!adminUser) return false;
     showToast("Cargando todas las reseñas...", 2500);
     try {
-      const allResenas = [];
+      const raw = await fetchTodasLasResenas();
+      const profMap = new Map(profesores.map(p => [p.id, p]));
       const resenasMap = {};
-      
-      // Carga en paralelo (Promise.all) para máxima velocidad sin bloquear la red
-      const snaps = await Promise.all(
-        profesores.map(p => getDocs(query(collection(db, "profesores", p.id, COL_RESENAS))))
-      );
-      
-      snaps.forEach((snap, idx) => {
-        const p = profesores[idx];
-        const rs = snap.docs.map(d => ({ id: d.id, profId: p.id, profNombre: p.nombre, profFac: p.facultad, ...d.data() }));
-        allResenas.push(...rs);
-        resenasMap[p.id] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const allResenas = raw.map(r => {
+        const p = profMap.get(r.profId);
+        if (!resenasMap[r.profId]) resenasMap[r.profId] = [];
+        resenasMap[r.profId].push(r);
+        return {
+          ...r,
+          profNombre: r.profNombre || p?.nombre || "",
+          profFac: r.profFac || p?.facultad || "",
+        };
       });
-      
-      allResenas.sort((a, b) => {
-        const ta = a.createdAt?.toDate?.()?.getTime() || 0;
-        const tb = b.createdAt?.toDate?.()?.getTime() || 0;
-        return tb - ta;
-      });
-      
+
       setTodasResenas(allResenas);
       setResenas(prev => ({ ...prev, ...resenasMap }));
       showToast("✅ Reseñas cargadas correctamente.");
@@ -464,34 +461,36 @@ export default function App() {
 
   useEffect(() => {
     if (!adminUser) return;
-    const uid = adminUser.uid;
-    const unsub = onSnapshot(collection(db, "reportes"), snap => {
-      setReportesState({ uid, items: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
-    });
-    return () => unsub();
+    let cancelled = false;
+    const uid = adminUser.id;
+    fetchReportes()
+      .then(items => {
+        if (!cancelled) setReportesState({ uid, items });
+      })
+      .catch(e => console.error("Error al cargar reportes:", e));
+    return () => { cancelled = true; };
   }, [adminUser]);
 
   const reportes = useMemo(
-    () => (adminUser && reportesState.uid === adminUser.uid ? reportesState.items : []),
+    () => (adminUser && reportesState.uid === adminUser.id ? reportesState.items : []),
     [adminUser, reportesState]
   );
 
   useEffect(() => {
-    const q = query(collection(db, "noticias"), orderBy("createdAt", "desc"));
+    let cancelled = false;
     if (adminUser) {
-      const unsub = onSnapshot(q, snap => {
-        setNoticias(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      });
-      return () => unsub();
+      fetchNoticias()
+        .then(items => { if (!cancelled) setNoticias(items); })
+        .catch(e => console.error("Error al cargar noticias:", e));
+      return () => { cancelled = true; };
     }
 
     if (location.pathname !== "/") return;
-    let cancelled = false;
-    const applyNoticiasSnap = (snap) => {
-      if (!cancelled) setNoticias(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    const applyNoticias = (items) => {
+      if (!cancelled) setNoticias(items);
     };
-    fetchCollectionCached("noticias", q, CACHE_TTL_MS, { onRevalidate: applyNoticiasSnap })
-      .then(applyNoticiasSnap)
+    fetchCached("noticias", () => fetchNoticias(), CACHE_TTL_MS, { onRevalidate: applyNoticias })
+      .then(applyNoticias)
       .catch(e => {
         console.error("Error al cargar noticias:", e);
       });
@@ -501,20 +500,26 @@ export default function App() {
   const needsFullSolicitudes = Boolean(adminUser) || location.pathname.startsWith("/solicitudes");
 
   useEffect(() => {
+    let cancelled = false;
     if (needsFullSolicitudes) {
-      const unsub = onSnapshot(collection(db, "solicitudes"), snap => {
-        setSolicitudes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      fetchSolicitudes()
+        .then(items => { if (!cancelled) setSolicitudes(items); })
+        .catch(e => console.error("Error al cargar solicitudes:", e));
+      const unsub = subscribeSolicitudes(items => {
+        if (!cancelled) setSolicitudes(items);
       });
-      return () => unsub();
+      return () => {
+        cancelled = true;
+        unsub();
+      };
     }
 
     if (location.pathname !== "/") return;
-    let cancelled = false;
-    const applySolicitudesSnap = (snap) => {
-      if (!cancelled) setSolicitudes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    const applySolicitudes = (items) => {
+      if (!cancelled) setSolicitudes(items);
     };
-    fetchCollectionCached("solicitudes", collection(db, "solicitudes"), CACHE_TTL_MS, { onRevalidate: applySolicitudesSnap })
-      .then(applySolicitudesSnap)
+    fetchCached("solicitudes", () => fetchSolicitudes(), CACHE_TTL_MS, { onRevalidate: applySolicitudes })
+      .then(applySolicitudes)
       .catch(e => {
         console.warn("No se pudieron cargar solicitudes:", e);
       });
@@ -522,23 +527,20 @@ export default function App() {
   }, [needsFullSolicitudes, location.pathname]);
 
   useEffect(() => {
+    let cancelled = false;
     if (adminUser) {
-      // Admin ve todo en tiempo real
-      const q = query(collection(db, "feedbacks"), orderBy("createdAt", "desc"));
-      const unsub = onSnapshot(q, snap => {
-        setFeedbacks(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      });
-      return () => unsub();
+      fetchFeedbacks({ isAdmin: true })
+        .then(items => { if (!cancelled) setFeedbacks(items); })
+        .catch(e => console.error("Error al cargar feedbacks:", e));
+      return () => { cancelled = true; };
     }
 
     if (!location.pathname.startsWith("/feedback")) return;
-    let cancelled = false;
-    const q = query(collection(db, "feedbacks"), where("esPublico", "==", true));
-    const applyFeedbacksSnap = (snap) => {
-      if (!cancelled) setFeedbacks(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    const applyFeedbacks = (items) => {
+      if (!cancelled) setFeedbacks(items);
     };
-    fetchCollectionCached("feedbacks_public", q, CACHE_TTL_MS, { onRevalidate: applyFeedbacksSnap })
-      .then(applyFeedbacksSnap)
+    fetchCached("feedbacks_public", () => fetchFeedbacks({ isAdmin: false }), CACHE_TTL_MS, { onRevalidate: applyFeedbacks })
+      .then(applyFeedbacks)
       .catch(e => {
         console.error("Error al cargar feedbacks:", e);
       });
@@ -546,16 +548,14 @@ export default function App() {
   }, [adminUser, location.pathname]);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, user => {
-      if (user) {
-        if (!user.isAnonymous) setAdminUser(user);
-        else setAdminUser(null);
-      } else {
-        setAdminUser(null);
-        signInAnonymously(auth).catch(e => console.error("Error en auth anónimo", e));
-      }
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      setAdminUser(data?.session?.user || null);
     });
-    return () => unsub();
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAdminUser(session?.user || null);
+    });
+    return () => authSub?.subscription?.unsubscribe();
   }, []);
 
   // Scroll to top immediately on route changes
@@ -627,22 +627,19 @@ export default function App() {
       // Resolver curso canónico contra el catálogo existente para evitar duplicados desde la creación
       const allGlobal = [...new Set(profesores.flatMap(p => p.cursos || []))];
       const canonicalCurso = resolveCanonicalCourse(addProf.curso, allGlobal);
+      const facultadesList = addProf.facultades ? addProf.facultades : [addProf.facultad].filter(Boolean);
+      const sedesList = addProf.sedes ? addProf.sedes : [addProf.sede].filter(Boolean);
 
-      const nuevoProfData = {
+      const createdRow = await insertProfesor({
         nombre: capitalizeName(addProf.nombre.trim()),
-        facultad: addProf.facultades ? addProf.facultades : [addProf.facultad],
+        facultades: facultadesList,
+        sedes: sedesList,
         cursos: [canonicalCurso],
-        sede: addProf.sedes ? addProf.sedes[0] : addProf.sede,
-        sedes: addProf.sedes ? addProf.sedes : [addProf.sede].filter(Boolean),
         bio: addProf.bio.trim() || "Profesor de la Universidad Científica del Sur.",
-        rating: initialRating,
-        totalReseñas: hasReview ? 1 : 0,
-        createdAt: serverTimestamp()
-      };
-      const profRef = await addDoc(collection(db, "profesores"), nuevoProfData);
+      });
 
       if (hasReview) {
-        await addDoc(collection(db, "profesores", profRef.id, COL_RESENAS), {
+        await insertResena(createdRow.id, {
           texto: addProf.texto,
           criterios: { claridad: addProf.claridad, puntualidad: addProf.puntualidad, trato: addProf.trato, examenes: addProf.examenes },
           facultadAlumno: addProf.facultadAlumno || "",
@@ -650,20 +647,21 @@ export default function App() {
           ciclo: addProf.ciclo || "",
           semestre: addProf.semestre || "",
           ...(canonicalCurso ? { curso: canonicalCurso } : {}),
-          util: 0, noUtil: 0, createdAt: serverTimestamp()
         });
       }
 
-      setProfesores(prev => [mapProfesorDoc(profRef.id, { ...nuevoProfData, createdAt: new Date() }), ...prev]);
-      invalidateCache("profesores", `resenas_${profRef.id}`);
+      const mappedProf = fromDbProfesor({
+        ...createdRow,
+        rating: initialRating,
+        total_resenas: hasReview ? 1 : 0,
+      });
+      setProfesores(prev => [mappedProf, ...prev]);
+      invalidateCache("profesores", `resenas_${createdRow.id}`);
       showToast(hasReview ? "✅ ¡Profesor agregado con tu primera reseña!" : "✅ ¡Profesor registrado exitosamente!");
       setTimeout(() => nav("/"), 1200);
-    } catch (e) { 
-      if (e.message.includes("permission-denied")) {
-        showToast("❌ No tienes permiso. (Falta activar Auth Anónima en Firebase)");
-      } else {
-        showToast("❌ Error al agregar. Verifica tu conexión."); 
-      }
+    } catch (e) {
+      console.error("Error al agregar profesor:", e);
+      showToast("❌ Error al agregar. Verifica tu conexión.");
     }
   };
 
@@ -681,20 +679,13 @@ export default function App() {
       return;
     }
     try {
-      const updates = { cursos: [...(addProfSel.cursos || []), newCurso] };
-      if (nuevaSede && nuevaSede.length > 0) {
-        const combinedSedes = [...new Set([...(addProfSel.sedes || []), ...nuevaSede])];
-        updates.sedes = combinedSedes;
-        updates.sede = combinedSedes[0];
-      }
-      if (nuevaFac && nuevaFac.length > 0) {
-        const combinedFacs = [...new Set([...(addProfSel.facultades || [addProfSel.facultad]), ...nuevaFac])];
-        updates.facultades = combinedFacs;
-        updates.facultad = combinedFacs[0];
-      }
-      
-      await updateDoc(doc(db, "profesores", addProfSel.id), updates);
-      setProfesores(prev => prev.map(p => p.id === addProfSel.id ? mapProfesorDoc(p.id, { ...p, ...updates }, p._randomOrder) : p));
+      const updatedRow = await addCursoRpc(
+        addProfSel.id,
+        newCurso,
+        nuevaSede || [],
+        nuevaFac || []
+      );
+      setProfesores(prev => prev.map(p => p.id === addProfSel.id ? fromDbProfesor(updatedRow, p._randomOrder) : p));
       invalidateCache("profesores");
       showToast(`✅ Curso "${newCurso}" agregado a ${addProfSel.nombre}`);
       setTimeout(() => nav("/"), 1200);
@@ -707,7 +698,7 @@ export default function App() {
   const editarProfesor = async (id, nombre, bio, sede, alerta = "", facultades = [], sedes = [], memorialData = null) => {
     try {
       const updates = { nombre: capitalizeName(nombre.trim()), bio: bio.trim(), alerta: alerta.trim() };
-      
+
       if (facultades && facultades.length > 0) {
         updates.facultades = facultades;
         updates.facultad = facultades[0];
@@ -723,8 +714,8 @@ export default function App() {
         updates.mensajeHomenaje = (memorialData.mensajeHomenaje || "").trim();
         updates.fechasHomenaje = (memorialData.fechasHomenaje || "").trim();
       }
-      await updateDoc(doc(db, "profesores", id), updates);
-      setProfesores(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
+      await updateProfesorAdmin(id, updates);
+      setProfesores(prev => prev.map(p => p.id === id ? fromDbProfesor({ ...p, ...updates }, p._randomOrder) : p));
       invalidateCache("profesores");
       showToast("✅ Profesor actualizado.");
     } catch (e) {
@@ -735,9 +726,8 @@ export default function App() {
 
   const recomendarFacultad = async (id, facultad) => {
     try {
-      await updateDoc(doc(db, "profesores", id), {
-        [`recomendacionesFacultad.${facultad}`]: increment(1)
-      });
+      const nextRecs = await recommendFacultadRpc(id, facultad);
+      setProfesores(prev => prev.map(p => p.id === id ? { ...p, recomendacionesFacultad: nextRecs } : p));
       localStorage.setItem(`rec_fac_${id}_${facultad}`, "true");
       invalidateCache("profesores");
       showToast(`✅ Sugerencia para ${facultad} enviada.`);
@@ -750,11 +740,15 @@ export default function App() {
   const aplicarSugerenciaFacultad = async (prof, facultad) => {
     try {
       const combinedFacs = [...new Set([...(prof.facultades || [prof.facultad]), facultad])];
-      await updateDoc(doc(db, "profesores", prof.id), {
+      const nextRecs = { ...(prof.recomendacionesFacultad || {}) };
+      delete nextRecs[facultad];
+      const updates = {
         facultades: combinedFacs,
         facultad: combinedFacs[0],
-        [`recomendacionesFacultad.${facultad}`]: deleteField()
-      });
+        recomendacionesFacultad: nextRecs,
+      };
+      await updateProfesorAdmin(prof.id, updates);
+      setProfesores(prev => prev.map(p => p.id === prof.id ? fromDbProfesor({ ...p, ...updates }, p._randomOrder) : p));
       invalidateCache("profesores");
       showToast(`✅ Facultad ${facultad} agregada a ${prof.nombre}.`);
     } catch (e) {
@@ -765,9 +759,11 @@ export default function App() {
 
   const rechazarSugerenciaFacultad = async (profId, facultad) => {
     try {
-      await updateDoc(doc(db, "profesores", profId), {
-        [`recomendacionesFacultad.${facultad}`]: deleteField()
-      });
+      const target = profesores.find(p => p.id === profId);
+      const nextRecs = { ...(target?.recomendacionesFacultad || {}) };
+      delete nextRecs[facultad];
+      await updateProfesorAdmin(profId, { recomendacionesFacultad: nextRecs });
+      setProfesores(prev => prev.map(p => p.id === profId ? { ...p, recomendacionesFacultad: nextRecs } : p));
       invalidateCache("profesores");
       showToast("✅ Sugerencia rechazada.");
     } catch (e) {
@@ -778,9 +774,8 @@ export default function App() {
 
   const limpiarTodasSugerencias = async (profId) => {
     try {
-      await updateDoc(doc(db, "profesores", profId), {
-        recomendacionesFacultad: deleteField()
-      });
+      await updateProfesorAdmin(profId, { recomendacionesFacultad: {} });
+      setProfesores(prev => prev.map(p => p.id === profId ? { ...p, recomendacionesFacultad: {} } : p));
       invalidateCache("profesores");
       showToast("✅ Sugerencias limpiadas.");
     } catch (e) {
@@ -792,7 +787,9 @@ export default function App() {
   const eliminarCurso = async (prof, curso) => {
     if (!window.confirm(`¿Eliminar el curso "${curso}" de ${prof.nombre}?`)) return;
     try {
-      await updateDoc(doc(db, "profesores", prof.id), { cursos: (prof.cursos || []).filter(c => c !== curso) });
+      const nextCursos = (prof.cursos || []).filter(c => c !== curso);
+      await updateProfesorAdmin(prof.id, { cursos: nextCursos });
+      setProfesores(prev => prev.map(p => p.id === prof.id ? fromDbProfesor({ ...p, cursos: nextCursos }, p._randomOrder) : p));
       invalidateCache("profesores");
       showToast("✅ Curso eliminado.");
     } catch (e) {
@@ -814,7 +811,9 @@ export default function App() {
       return;
     }
     try {
-      await updateDoc(doc(db, "profesores", prof.id), { cursos: [...(prof.cursos || []), newCurso] });
+      const nextCursos = [...(prof.cursos || []), newCurso];
+      await updateProfesorAdmin(prof.id, { cursos: nextCursos });
+      setProfesores(prev => prev.map(p => p.id === prof.id ? fromDbProfesor({ ...p, cursos: nextCursos }, p._randomOrder) : p));
       invalidateCache("profesores");
       setEditCursoProf(null); setEditCursoVal("");
       showToast(`✅ Curso "${newCurso}" agregado.`);
@@ -827,9 +826,9 @@ export default function App() {
   const eliminarProfesor = async (p) => {
     if (!window.confirm(`¿Eliminar a ${p.nombre} y todas sus reseñas?`)) return;
     try {
-      const rSnap = await getDocs(collection(db, "profesores", p.id, COL_RESENAS));
-      for (const r of rSnap.docs) await deleteDoc(doc(db, "profesores", p.id, COL_RESENAS, r.id));
-      await deleteDoc(doc(db, "profesores", p.id));
+      await deleteProfesorAdmin(p.id);
+      setProfesores(prev => prev.filter(x => x.id !== p.id));
+      setTodasResenas(prev => prev.filter(r => r.profId !== p.id));
       invalidateCache("profesores", `resenas_${p.id}`);
       showToast(`🗑️ ${p.nombre} eliminado.`);
     } catch (e) {
@@ -843,7 +842,7 @@ export default function App() {
       showToast("⚠️ Debes seleccionar un curso incorrecto y escribir el correcto.");
       return false;
     }
-    
+
     if (cursoMalo === cursoBueno) {
       showToast("⚠️ El curso incorrecto y el correcto son exactamente iguales.");
       return false;
@@ -856,19 +855,24 @@ export default function App() {
     }
 
     if (!skipConfirm && !window.confirm(`¿Reemplazar "${cursoMalo}" por "${cursoBueno}" en ${profesAfectados.length} profesor(es)?`)) return false;
-    
+
     try {
-      const batch = writeBatch(db);
-      for (const p of profesAfectados) {
-        const nuevosCursos = [...new Set((p.cursos || []).map(c => c === cursoMalo ? cursoBueno : c))];
-        batch.update(doc(db, "profesores", p.id), { cursos: nuevosCursos });
-      }
-      // También actualizar solicitudes activas que tengan ese nombre de curso
+      const profUpdates = profesAfectados.map(p => ({
+        id: p.id,
+        cursos: [...new Set((p.cursos || []).map(c => c === cursoMalo ? cursoBueno : c))],
+      }));
       const solAfectadas = (solicitudes || []).filter(s => s.curso === cursoMalo);
-      for (const s of solAfectadas) {
-        batch.update(doc(db, "solicitudes", s.id), { curso: cursoBueno });
+      const solUpdates = solAfectadas.map(s => ({ id: s.id, curso: cursoBueno }));
+
+      await updateProfesoresCursosBatch(profUpdates);
+      if (solUpdates.length > 0) await updateSolicitudesCursoBatch(solUpdates);
+
+      const profMap = new Map(profUpdates.map(u => [u.id, u.cursos]));
+      setProfesores(prev => prev.map(p => profMap.has(p.id) ? fromDbProfesor({ ...p, cursos: profMap.get(p.id) }, p._randomOrder) : p));
+      if (solUpdates.length > 0) {
+        const solIds = new Set(solUpdates.map(s => s.id));
+        setSolicitudes(prev => prev.map(s => solIds.has(s.id) ? { ...s, curso: cursoBueno } : s));
       }
-      await batch.commit();
       invalidateCache("profesores", "solicitudes");
       showToast(`✅ "${cursoMalo}" → "${cursoBueno}" en ${profesAfectados.length} profesor(es).`);
       return true;
@@ -879,7 +883,7 @@ export default function App() {
     }
   };
 
-  // Unifica múltiples variaciones de cursos en una sola operación Batch (1-Click Magic)
+  // Unifica múltiples variaciones de cursos en una sola operación
   const autoUnificarCursosGlobal = async (reemplazosMap, mensajeConfirm) => {
     const entries = Object.entries(reemplazosMap || {}).filter(([malo, bueno]) => malo && bueno && malo !== bueno);
     if (entries.length === 0) {
@@ -901,16 +905,21 @@ export default function App() {
     if (mensajeConfirm && !window.confirm(mensajeConfirm)) return false;
 
     try {
-      const batch = writeBatch(db);
-      for (const p of profesAfectados) {
-        const nuevosCursos = [...new Set((p.cursos || []).map(c => reemplazosMap[c] || c))];
-        batch.update(doc(db, "profesores", p.id), { cursos: nuevosCursos });
-      }
+      const profUpdates = profesAfectados.map(p => ({
+        id: p.id,
+        cursos: [...new Set((p.cursos || []).map(c => reemplazosMap[c] || c))],
+      }));
       const solAfectadas = (solicitudes || []).filter(s => reemplazosMap[s.curso] && reemplazosMap[s.curso] !== s.curso);
-      for (const s of solAfectadas) {
-        batch.update(doc(db, "solicitudes", s.id), { curso: reemplazosMap[s.curso] });
+      const solUpdates = solAfectadas.map(s => ({ id: s.id, curso: reemplazosMap[s.curso] }));
+
+      await updateProfesoresCursosBatch(profUpdates);
+      if (solUpdates.length > 0) await updateSolicitudesCursoBatch(solUpdates);
+
+      const profMap = new Map(profUpdates.map(u => [u.id, u.cursos]));
+      setProfesores(prev => prev.map(p => profMap.has(p.id) ? fromDbProfesor({ ...p, cursos: profMap.get(p.id) }, p._randomOrder) : p));
+      if (solUpdates.length > 0) {
+        setSolicitudes(prev => prev.map(s => reemplazosMap[s.curso] ? { ...s, curso: reemplazosMap[s.curso] } : s));
       }
-      await batch.commit();
       invalidateCache("profesores", "solicitudes");
       showToast(`🪄 ¡Magia completada! Cursos unificados en ${profesAfectados.length} profesor(es).`);
       return true;
@@ -927,11 +936,13 @@ export default function App() {
     if (profesAfectados.length === 0) return false;
     if (!window.confirm(`¿Eliminar el curso "${cursoBorrar}" de los ${profesAfectados.length} profesor(es) que lo tienen?`)) return false;
     try {
-      const batch = writeBatch(db);
-      for (const p of profesAfectados) {
-        batch.update(doc(db, "profesores", p.id), { cursos: (p.cursos || []).filter(c => c !== cursoBorrar) });
-      }
-      await batch.commit();
+      const profUpdates = profesAfectados.map(p => ({
+        id: p.id,
+        cursos: (p.cursos || []).filter(c => c !== cursoBorrar),
+      }));
+      await updateProfesoresCursosBatch(profUpdates);
+      const profMap = new Map(profUpdates.map(u => [u.id, u.cursos]));
+      setProfesores(prev => prev.map(p => profMap.has(p.id) ? fromDbProfesor({ ...p, cursos: profMap.get(p.id) }, p._randomOrder) : p));
       invalidateCache("profesores");
       showToast(`🗑️ Curso "${cursoBorrar}" eliminado de ${profesAfectados.length} profesor(es).`);
       return true;
@@ -954,12 +965,13 @@ export default function App() {
     }
     if (!window.confirm(`¿Dividir "${cursoMalo}" en ${cursosNuevos.map(c => `"${c}"`).join(" + ")} en ${profesAfectados.length} profesor(es)?`)) return false;
     try {
-      const batch = writeBatch(db);
-      for (const p of profesAfectados) {
-        const nuevosCursos = [...new Set([...(p.cursos || []).filter(c => c !== cursoMalo), ...cursosNuevos])];
-        batch.update(doc(db, "profesores", p.id), { cursos: nuevosCursos });
-      }
-      await batch.commit();
+      const profUpdates = profesAfectados.map(p => ({
+        id: p.id,
+        cursos: [...new Set([...(p.cursos || []).filter(c => c !== cursoMalo), ...cursosNuevos])],
+      }));
+      await updateProfesoresCursosBatch(profUpdates);
+      const profMap = new Map(profUpdates.map(u => [u.id, u.cursos]));
+      setProfesores(prev => prev.map(p => profMap.has(p.id) ? fromDbProfesor({ ...p, cursos: profMap.get(p.id) }, p._randomOrder) : p));
       invalidateCache("profesores");
       showToast(`✅ "${cursoMalo}" dividido en ${cursosNuevos.length} cursos en ${profesAfectados.length} profesor(es).`);
       return true;
@@ -975,11 +987,10 @@ export default function App() {
     try {
       const profObj = typeof p === "string" ? profesores.find(x => x.id === p) : p;
       if (!profObj) return;
-      await deleteDoc(doc(db, "profesores", profObj.id, COL_RESENAS, r.id));
+      await deleteResenaAdmin(r.id);
       const remaining = (resenas[profObj.id] || []).filter(x => x.id !== r.id);
       const scoredRemaining = remaining.filter(isScoredReview);
       const newRating = calcRating(remaining);
-      await updateDoc(doc(db, "profesores", profObj.id), { rating: newRating, totalReseñas: scoredRemaining.length });
       setResenas(prev => ({ ...prev, [profObj.id]: remaining }));
       setTodasResenas(prev => prev.filter(x => x.id !== r.id));
       setProfesores(prev => prev.map(x => x.id === profObj.id ? { ...x, rating: newRating, totalReseñas: scoredRemaining.length } : x));
@@ -994,50 +1005,17 @@ export default function App() {
   const fusionarProfesores = async (profEliminar, profDestino) => {
     if (!profEliminar || !profDestino) return false;
     if (!window.confirm(`¿Estás seguro de fusionar a "${profEliminar.nombre}" hacia "${profDestino.nombre}"?\n\nEsto moverá todas sus reseñas al profesor destino y ELIMINARÁ permanentemente al profesor duplicado.`)) return false;
-    
+
     try {
-      const batch = writeBatch(db);
-      
-      // 1. Mover todas las reseñas de profEliminar a profDestino
-      const resenasQuery = query(collection(db, "profesores", profEliminar.id, COL_RESENAS));
-      const resenasSnapshot = await getDocs(resenasQuery);
-      
-      resenasSnapshot.forEach(docSnap => {
-        const oldRef = docSnap.ref;
-        const newRef = doc(db, "profesores", profDestino.id, COL_RESENAS, docSnap.id);
-        const data = docSnap.data();
-        
-        batch.set(newRef, {
-          ...data,
-          profNombre: profDestino.nombre,
-          profFac: profDestino.facultad
-        });
-        batch.delete(oldRef);
-      });
-      
-      // 2. Combinar cursos, facultades y sedes sin duplicados
-      const mergedCursos = [...new Set([...(profDestino.cursos || []), ...(profEliminar.cursos || [])])].sort();
-      const mergedFacultades = [...new Set([...(profDestino.facultades || [profDestino.facultad]), ...(profEliminar.facultades || [profEliminar.facultad])])];
-      const mergedSedes = [...new Set([...(profDestino.sedes || (profDestino.sede ? [profDestino.sede] : [])), ...(profEliminar.sedes || (profEliminar.sede ? [profEliminar.sede] : []))])];
-      
-      // 3. Actualizar profesor destino
-      batch.update(doc(db, "profesores", profDestino.id), {
-        cursos: mergedCursos,
-        facultades: mergedFacultades,
-        sedes: mergedSedes
-      });
-      
-      // 4. Eliminar al profesor duplicado (profEliminar)
-      batch.delete(doc(db, "profesores", profEliminar.id));
-      
-      await batch.commit();
-      
-      // 5. Recalcular el rating del profesor destino con sus nuevas reseñas consolidadas
-      const destQuery = query(collection(db, "profesores", profDestino.id, COL_RESENAS));
-      const destSnap = await getDocs(destQuery);
-      const mergedReviews = destSnap.docs.map(d => d.data());
-      const newRating = calcRating(mergedReviews);
-      await updateDoc(doc(db, "profesores", profDestino.id), { rating: newRating, totalReseñas: mergedReviews.length });
+      const updatedDestRow = await mergeProfesoresRpc(profEliminar.id, profDestino.id);
+      setProfesores(prev => prev
+        .filter(p => p.id !== profEliminar.id)
+        .map(p => p.id === profDestino.id ? fromDbProfesor(updatedDestRow, p._randomOrder) : p)
+      );
+      setTodasResenas(prev => prev.map(r => r.profId === profEliminar.id
+        ? { ...r, profId: profDestino.id, profNombre: profDestino.nombre, profFac: profDestino.facultad }
+        : r
+      ));
       invalidateCache("profesores", `resenas_${profEliminar.id}`, `resenas_${profDestino.id}`);
       showToast(`✅ Profesores fusionados correctamente.`);
       return true;
@@ -1050,7 +1028,8 @@ export default function App() {
 
   const crearNoticia = async (titulo, contenido, imagenUrl, link = "") => {
     try {
-      await addDoc(collection(db, "noticias"), { titulo, contenido, imagenUrl: imagenUrl || "", link: link || "", createdAt: serverTimestamp() });
+      const created = await insertNoticiaAdmin({ titulo, contenido, imagenUrl, link });
+      setNoticias(prev => [created, ...prev]);
       invalidateCache("noticias");
       showToast("✅ Noticia publicada.");
     } catch (e) {
@@ -1062,7 +1041,8 @@ export default function App() {
   const eliminarNoticia = async (id) => {
     if (!window.confirm("¿Seguro que deseas eliminar esta noticia?")) return;
     try {
-      await deleteDoc(doc(db, "noticias", id));
+      await deleteNoticiaAdmin(id);
+      setNoticias(prev => prev.filter(n => n.id !== id));
       invalidateCache("noticias");
       showToast("🗑️ Noticia eliminada.");
     } catch (e) {
@@ -1073,7 +1053,8 @@ export default function App() {
 
   const crearFeedback = async (formFeedback) => {
     try {
-      await addDoc(collection(db, "feedbacks"), { ...formFeedback, createdAt: serverTimestamp() });
+      const created = await insertFeedback(formFeedback);
+      setFeedbacks(prev => [created, ...prev]);
       showToast("✅ ¡Gracias por tu sugerencia!");
     } catch (e) {
       console.error("Error al enviar feedback:", e);
@@ -1083,7 +1064,8 @@ export default function App() {
 
   const eliminarFeedback = async (id) => {
     try {
-      await updateDoc(doc(db, "feedbacks", id), { estado: "archivado" });
+      await updateFeedbackAdmin(id, { estado: "archivado" });
+      setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, estado: "archivado" } : f));
       showToast("📦 Sugerencia archivada.");
     } catch (e) {
       console.error("Error al archivar feedback:", e);
@@ -1093,7 +1075,8 @@ export default function App() {
 
   const destruirFeedback = async (id) => {
     try {
-      await deleteDoc(doc(db, "feedbacks", id));
+      await deleteFeedbackAdmin(id);
+      setFeedbacks(prev => prev.filter(f => f.id !== id));
       showToast("🗑️ Sugerencia eliminada permanentemente.");
     } catch (e) {
       console.error("Error al eliminar feedback:", e);
@@ -1103,7 +1086,9 @@ export default function App() {
 
   const responderFeedback = async (id, respuesta) => {
     try {
-      await updateDoc(doc(db, "feedbacks", id), { respuesta, esPublico: true, respondidoAt: serverTimestamp() });
+      const respondidoAt = new Date().toISOString();
+      await updateFeedbackAdmin(id, { respuesta, esPublico: true, respondidoAt });
+      setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, respuesta, esPublico: true, respondidoAt } : f));
       invalidateCache("feedbacks_public");
       showToast("💬 Respuesta publicada en el inicio.");
     } catch (e) {
@@ -1123,15 +1108,9 @@ export default function App() {
       if (contactoData.nombre || contactoData.correo) {
         contactos.push({ ...contactoData, fecha: new Date().toISOString() });
       }
-      const ref = await addDoc(collection(db, "solicitudes"), {
-        curso,
-        sede,
-        votos: 1,
-        contactos,
-        createdAt: serverTimestamp(),
-        ultimoVoto: serverTimestamp()
-      });
-      const nuevos = { ...votadosSol, [ref.id]: true };
+      const created = await insertSolicitud({ curso, sede, contactos });
+      setSolicitudes(prev => [created, ...prev]);
+      const nuevos = { ...votadosSol, [created.id]: true };
       setVotadosSol(nuevos);
       invalidateCache("solicitudes");
       localStorage.setItem("rmp_votes_sol", JSON.stringify(nuevos));
@@ -1145,26 +1124,48 @@ export default function App() {
   const votarSolicitud = async (id, contactoData) => {
     if (votadosSol[id]) return;
     try {
-      const sol = solicitudes.find(s => s.id === id);
-      const updates = { 
-        votos: increment(1),
-        ultimoVoto: serverTimestamp() 
-      };
-      
-      if (contactoData.nombre || contactoData.correo) {
-        const nuevosContactos = [...(sol.contactos || []), { ...contactoData, fecha: new Date().toISOString() }];
-        updates.contactos = nuevosContactos;
-      }
-      
-      await updateDoc(doc(db, "solicitudes", id), updates);
-      
+      const contactoPayload = (contactoData.nombre || contactoData.correo)
+        ? { ...contactoData, fecha: new Date().toISOString() }
+        : null;
+      const updated = await voteSolicitudRpc(id, contactoPayload);
+      setSolicitudes(prev => prev.map(s => s.id === id ? updated : s));
       const nuevos = { ...votadosSol, [id]: true };
       setVotadosSol(nuevos);
+      invalidateCache("solicitudes");
       localStorage.setItem("rmp_votes_sol", JSON.stringify(nuevos));
       showToast("🔥 ¡Voto registrado!");
     } catch (e) {
       console.error("Error al votar solicitud:", e);
       showToast("❌ Error al votar.");
+    }
+  };
+
+  const actualizarEstadoReportes = async (reportIds, estado) => {
+    await updateReportesEstadoAdmin(reportIds, estado);
+    const idSet = new Set(reportIds);
+    setReportesState(prev => ({
+      ...prev,
+      items: prev.items.map(r => idSet.has(r.id) ? { ...r, estado } : r),
+    }));
+  };
+
+  const destruirReporte = async (id) => {
+    await deleteReporteAdmin(id);
+    setReportesState(prev => ({
+      ...prev,
+      items: prev.items.filter(r => r.id !== id),
+    }));
+  };
+
+  const eliminarSolicitud = async (id) => {
+    try {
+      await deleteSolicitudAdmin(id);
+      setSolicitudes(prev => prev.filter(s => s.id !== id));
+      invalidateCache("solicitudes");
+      showToast("✅ Solicitud resuelta.");
+    } catch (e) {
+      console.error("Error al resolver solicitud:", e);
+      showToast("❌ Error al eliminar.");
     }
   };
 
@@ -1298,6 +1299,9 @@ export default function App() {
                 aplicarSugerenciaFacultad={aplicarSugerenciaFacultad}
                 rechazarSugerenciaFacultad={rechazarSugerenciaFacultad}
                 limpiarTodasSugerencias={limpiarTodasSugerencias}
+                actualizarEstadoReportes={actualizarEstadoReportes}
+                destruirReporte={destruirReporte}
+                eliminarSolicitud={eliminarSolicitud}
               />
             </div>
             </Suspense>

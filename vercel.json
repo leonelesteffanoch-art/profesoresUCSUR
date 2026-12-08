@@ -8,6 +8,6 @@
     }
   ],
   "rewrites": [
-    { "source": "/((?!assets/|.*\\.(?:html|ico|png|jpg|jpeg|svg|webp|webmanifest|xml|txt|json)$).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|.*\\.(?:html|ico|png|jpg|jpeg|svg|webp|webmanifest|xml|txt|json)$).*)", "destination": "/index.html" }
   ]
 }

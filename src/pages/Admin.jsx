@@ -1,12 +1,10 @@
 import { useState, useMemo } from "react";
-import { signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { doc, deleteDoc, updateDoc } from "firebase/firestore";
-import { db, auth } from "../services/firebase.js";
+import { supabase } from "../services/supabase.js";
 import { B, BD, OR, CRIT, SEDES, FACULTADES, FAC_COLOR, FAC_EMOJI } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
 import { BookIcon } from "../components/UI/Icons.jsx";
-import { formatFecha, avg, ratingColor, normalizeText, capitalizeName, formatCourseName, normalizeCourseKey, scoreCourseQuality, resolveCanonicalCourse, courseSimilarity, validateCourseInput, isScoredReview } from "../utils/helpers.js";
+import { formatFecha, toMillis, avg, ratingColor, normalizeText, capitalizeName, formatCourseName, normalizeCourseKey, scoreCourseQuality, resolveCanonicalCourse, courseSimilarity, validateCourseInput, isScoredReview } from "../utils/helpers.js";
 
 export default function Admin({
   adminUser,
@@ -41,7 +39,10 @@ export default function Admin({
   fusionarProfesores,
   aplicarSugerenciaFacultad,
   rechazarSugerenciaFacultad,
-  limpiarTodasSugerencias
+  limpiarTodasSugerencias,
+  actualizarEstadoReportes,
+  destruirReporte: destruirReporteProp,
+  eliminarSolicitud,
 }) {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [maintSubTab, setMaintSubTab] = useState("asistente");
@@ -323,8 +324,8 @@ export default function Admin({
     .filter(r => r.texto?.toLowerCase().includes(busquedaResena.toLowerCase()) || r.profNombre?.toLowerCase().includes(busquedaResena.toLowerCase()) || r.curso?.toLowerCase().includes(busquedaResena.toLowerCase()))
     .filter(r => facFiltroResena === "Todas" || r.profFac === facFiltroResena)
     .sort((a, b) => {
-      if (ordenResena === "recientes") return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
-      if (ordenResena === "antiguas") return (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0);
+      if (ordenResena === "recientes") return toMillis(b.createdAt) - toMillis(a.createdAt);
+      if (ordenResena === "antiguas") return toMillis(a.createdAt) - toMillis(b.createdAt);
       const avgA = isScoredReview(a) ? avg(CRIT.map(c => Number(a.criterios?.[c] || 0))) : -1;
       const avgB = isScoredReview(b) ? avg(CRIT.map(c => Number(b.criterios?.[c] || 0))) : -1;
       if (ordenResena === "rating_desc") return avgB - avgA;
@@ -345,9 +346,17 @@ export default function Admin({
   };
 
   const handleLogin = async () => {
+    if (!supabase) {
+      showToast("❌ Supabase no está configurado.");
+      return;
+    }
     setAdminLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, adminEmail, adminPass);
+      const { error } = await supabase.auth.signInWithPassword({
+        email: adminEmail.trim(),
+        password: adminPass,
+      });
+      if (error) throw error;
       setAdminEmail("");
       setAdminPass("");
     } catch (e) {
@@ -362,10 +371,8 @@ export default function Admin({
     try {
       if (resena && prof) await eliminarResena(prof, resena);
       const relatedReports = reportes.filter(r => r.resId === rep.resId && r.estado === "pendiente");
-      for (const r of relatedReports) {
-        await updateDoc(doc(db, "reportes", r.id), { estado: "borrada" });
-      }
-      if (relatedReports.length === 0) await updateDoc(doc(db, "reportes", rep.id), { estado: "borrada" });
+      const ids = relatedReports.length > 0 ? relatedReports.map(r => r.id) : [rep.id];
+      await actualizarEstadoReportes(ids, "borrada");
       showToast("🗑️ Reseña eliminada (Reporte archivado).");
     } catch (e) {
       console.error("Error al eliminar reporte:", e);
@@ -376,10 +383,8 @@ export default function Admin({
   const handleIgnorarReporte = async (rep) => {
     try {
       const relatedReports = reportes.filter(r => r.resId === rep.resId && r.estado === "pendiente");
-      for (const r of relatedReports) {
-        await updateDoc(doc(db, "reportes", r.id), { estado: "ignorada" });
-      }
-      if (relatedReports.length === 0) await updateDoc(doc(db, "reportes", rep.id), { estado: "ignorada" });
+      const ids = relatedReports.length > 0 ? relatedReports.map(r => r.id) : [rep.id];
+      await actualizarEstadoReportes(ids, "ignorada");
       showToast("✅ Reporte descartado (Archivado).");
     } catch (e) {
       console.error("Error al descartar reporte:", e);
@@ -389,7 +394,7 @@ export default function Admin({
 
   const destruirReporte = async (id) => {
     try {
-      await deleteDoc(doc(db, "reportes", id));
+      await destruirReporteProp(id);
       showToast("🗑️ Reporte eliminado permanentemente.");
     } catch (e) {
       console.error("Error al destruir reporte:", e);
@@ -480,7 +485,7 @@ export default function Admin({
           <button
             className="btn btn-ghost"
             style={{ width: "100%", fontSize: 12.5, padding: "10px" }}
-            onClick={async () => { await signOut(auth); navigate("home"); }}
+            onClick={async () => { if (supabase) await supabase.auth.signOut(); navigate("home"); }}
           >
             🚪 Cerrar sesión
           </button>
@@ -1725,13 +1730,7 @@ export default function Admin({
                           style={{ padding: "7px 14px", fontSize: 12.5 }}
                           onClick={async () => {
                             if (window.confirm("¿Marcar como resuelta / eliminar esta solicitud?")) {
-                              try {
-                                await deleteDoc(doc(db, "solicitudes", sol.id));
-                                showToast("✅ Solicitud resuelta.");
-                              } catch (e) {
-                                console.error("Error al resolver solicitud:", e);
-                                showToast("❌ Error al eliminar.");
-                              }
+                              await eliminarSolicitud(sol.id);
                             }
                           }}
                         >

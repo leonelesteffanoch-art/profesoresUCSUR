@@ -23,7 +23,7 @@ import {
   WhatsAppIcon,
   CandleIcon,
 } from "../components/UI/Icons.jsx";
-import { formatFechaExacta, normalizeText } from "../utils/helpers.js";
+import { formatFechaExacta, normalizeText, toMillis } from "../utils/helpers.js";
 
 export const Home = ({
   tituloInicio = { lead: "¿Qué profesor", accent: "te tocó este ciclo?" },
@@ -48,6 +48,7 @@ export const Home = ({
   const [touchStartX, setTouchStartX] = useState(null);
   const [expandedNews, setExpandedNews] = useState(null);
   const [newsCollapsed, setNewsCollapsed] = useState(false);
+  const [nowMs] = useState(() => Date.now());
   const [showFilters, setShowFilters] = useState(false);
   const [onlySavedState, setOnlySaved] = useState(false);
   const onlySaved = onlySavedState && savedIds.length > 0;
@@ -489,7 +490,7 @@ export const Home = ({
           {(() => {
             const n = noticias[currentNewsIdx];
             if (!n) return null;
-            const isNew = n.createdAt && (new Date() - n.createdAt.toDate()) < 3 * 24 * 60 * 60 * 1000;
+            const isNew = n.createdAt && (nowMs - toMillis(n.createdAt)) < 3 * 24 * 60 * 60 * 1000;
 
             if (newsCollapsed) {
               return (
