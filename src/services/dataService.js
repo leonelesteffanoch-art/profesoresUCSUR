@@ -446,14 +446,14 @@ export async function updateSolicitudesCursoBatch(updatesList) {
   );
 }
 
-export async function insertNoticiaPublic({ titulo, contenido, imagenUrl, link }) {
+export async function insertNoticiaPublic({ titulo, contenido, imagenUrl }) {
   const client = requireSupabase();
   const payload = {
     id: generateId(),
     titulo: (titulo || "").trim(),
     contenido: (contenido || "").trim(),
     imagen_url: (imagenUrl || "").trim(),
-    link: (link || "").trim(),
+    link: "",
     autor_tipo: "comunidad",
   };
   const { error } = await client.from("noticias").insert(payload);

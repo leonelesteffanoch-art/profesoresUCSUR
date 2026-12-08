@@ -1764,7 +1764,10 @@ export default function Admin({
         {activeTab === "noticias" && (
           <div className="fade-in">
             <div className="card" style={{ padding: 24, marginBottom: 24 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)", marginBottom: 14 }}>📢 Publicar Nueva Noticia</h3>
+              <h3 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)", marginBottom: 4 }}>📢 Publicar Aviso Principal (Inicio)</h3>
+              <p style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 14 }}>
+                Estos avisos oficiales aparecen en el banner principal del Inicio (pueden incluir enlace de WhatsApp o difusión). Las publicaciones de alumnos en /noticias aparecen abajo para moderación.
+              </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 <input className="input" placeholder="Título de la noticia" value={notiTitulo} onChange={e => setNotiTitulo(e.target.value)} />
                 <textarea className="textarea" placeholder="Contenido de la noticia..." value={notiContenido} onChange={e => setNotiContenido(e.target.value)} style={{ minHeight: 100 }} />
@@ -1809,7 +1812,7 @@ export default function Admin({
                   />
                 )}
                 <button className="btn btn-blue" disabled={notiUploadingImg} onClick={handleCrearNoticia} style={{ alignSelf: "flex-start", padding: "11px 22px" }}>
-                  🚀 Publicar en Inicio y Noticias
+                  🚀 Publicar en Inicio
                 </button>
               </div>
             </div>
@@ -1832,7 +1835,7 @@ export default function Admin({
                         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
                           <span style={{ fontSize: 15, fontWeight: 800, color: "var(--text-dark)" }}>{n.titulo}</span>
                           <span className="pill" style={{ fontSize: 10.5, padding: "2px 8px", background: n.autorTipo === "comunidad" ? "rgba(232, 119, 34, 0.14)" : "var(--light-blue)", color: n.autorTipo === "comunidad" ? "var(--orange-text)" : "var(--blue-text)" }}>
-                            {n.autorTipo === "comunidad" ? "Comunidad" : "Oficial"}
+                            {n.autorTipo === "comunidad" ? "📰 Comunidad (/noticias)" : "📢 Inicio (Admin)"}
                           </span>
                         </div>
                         <div style={{ fontSize: 12, color: "var(--text-light)", marginBottom: 6 }}>🗓️ {formatFecha(n.createdAt)}</div>

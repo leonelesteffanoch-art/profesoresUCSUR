@@ -309,6 +309,7 @@ BEGIN
     NEW.autor_tipo := CASE WHEN NEW.autor_tipo IN ('admin', 'comunidad') THEN NEW.autor_tipo ELSE 'admin' END;
   ELSE
     NEW.autor_tipo := 'comunidad';
+    NEW.link := '';
   END IF;
 
   RETURN NEW;

@@ -12,7 +12,7 @@ import {
   ShieldIcon,
   CheckIcon,
 } from "../components/UI/Icons.jsx";
-import { formatFechaExacta, normalizeText, safeExternalHref, toMillis } from "../utils/helpers.js";
+import { formatFechaExacta, normalizeText, toMillis } from "../utils/helpers.js";
 import { uploadNoticiaImage } from "../utils/imageUpload.js";
 
 const COOLDOWN_KEY = "rmp_last_noticia_ts";
@@ -25,29 +25,31 @@ export const Noticias = ({
   showToast,
 }) => {
   const [busqueda, setBusqueda] = useState("");
-  const [filtroTipo, setFiltroTipo] = useState("todas"); // todas | oficiales | comunidad
   const [showForm, setShowForm] = useState(false);
   const [titulo, setTitulo] = useState("");
   const [contenido, setContenido] = useState("");
-  const [link, setLink] = useState("");
   const [imagenUrl, setImagenUrl] = useState("");
   const [uploadingImg, setUploadingImg] = useState(false);
-  const [imgMeta, setImgMeta] = useState(null); // { sizeKB, width, height }
+  const [imgMeta, setImgMeta] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [formErr, setFormErr] = useState("");
   const [expandedNews, setExpandedNews] = useState(null);
   const [nowMs] = useState(() => Date.now());
   const fileInputRef = useRef(null);
 
+  // Solo noticias de la comunidad/universidad (separadas de los avisos principales del Admin en Inicio)
+  const noticiasComunidad = useMemo(
+    () => (noticias || []).filter((n) => n.autorTipo === "comunidad"),
+    [noticias]
+  );
+
   const filteredNoticias = useMemo(() => {
     const q = normalizeText(busqueda.trim());
-    return (noticias || []).filter((n) => {
-      if (filtroTipo === "oficiales" && n.autorTipo === "comunidad") return false;
-      if (filtroTipo === "comunidad" && n.autorTipo !== "comunidad") return false;
-      if (!q) return true;
-      return normalizeText(`${n.titulo || ""} ${n.contenido || ""}`).includes(q);
-    });
-  }, [noticias, busqueda, filtroTipo]);
+    if (!q) return noticiasComunidad;
+    return noticiasComunidad.filter((n) =>
+      normalizeText(`${n.titulo || ""} ${n.contenido || ""}`).includes(q)
+    );
+  }, [noticiasComunidad, busqueda]);
 
   const handleImagePick = async (e) => {
     const file = e.target.files?.[0];
@@ -80,7 +82,6 @@ export const Noticias = ({
 
     const cleanTitulo = titulo.trim();
     const cleanContenido = contenido.trim();
-    const cleanLink = link.trim();
     const cleanImg = imagenUrl.trim();
 
     if (cleanTitulo.length < 3 || cleanTitulo.length > 120) {
@@ -89,10 +90,6 @@ export const Noticias = ({
     }
     if (cleanContenido.length < 10 || cleanContenido.length > 1000) {
       setFormErr("El contenido debe tener entre 10 y 1000 caracteres.");
-      return;
-    }
-    if (cleanLink && !safeExternalHref(cleanLink)) {
-      setFormErr("Ingresa un enlace válido (https://...).");
       return;
     }
     if (cleanImg && !/^https?:\/\//i.test(cleanImg)) {
@@ -119,7 +116,6 @@ export const Noticias = ({
         titulo: cleanTitulo,
         contenido: cleanContenido,
         imagenUrl: cleanImg,
-        link: cleanLink ? safeExternalHref(cleanLink) : "",
       });
       if (ok) {
         try {
@@ -129,7 +125,6 @@ export const Noticias = ({
         }
         setTitulo("");
         setContenido("");
-        setLink("");
         setImagenUrl("");
         setImgMeta(null);
         setShowForm(false);
@@ -164,7 +159,7 @@ export const Noticias = ({
               Noticias de la Universidad
             </h1>
             <p className="page-hero-subtitle">
-              Avisos académicos, eventos, comunicados y novedades compartidas para la comunidad de la Científica del Sur. Estamos probando esta sección junto contigo.
+              Eventos, avisos estudiantiles y novedades de la Científica del Sur compartidas por la comunidad. Estamos probando esta sección junto contigo.
             </p>
           </div>
 
@@ -209,7 +204,7 @@ export const Noticias = ({
         <div style={{ display: "flex", alignItems: "center", gap: 12, flex: "1 1 260px", minWidth: 0 }}>
           <span className="beta-badge beta-badge--surface">BETA</span>
           <p style={{ margin: 0, fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.5, fontWeight: 500 }}>
-            Esta sección está en <strong style={{ color: "var(--text-dark)" }}>fase de prueba</strong>: cualquier estudiante puede publicar novedades con imagen (comprimida automáticamente para mantener rápida la web). ¿Algo no funciona o tienes una idea?
+            Esta sección está en <strong style={{ color: "var(--text-dark)" }}>fase de prueba</strong>: cualquier estudiante puede publicar novedades universitarias con imagen (comprimida automáticamente para mantener rápida la web). ¿Algo no funciona o tienes una idea?
           </p>
         </div>
         <button
@@ -223,7 +218,7 @@ export const Noticias = ({
         </button>
       </div>
 
-      {/* Formulario comunitario de nueva noticia */}
+      {/* Formulario comunitario de nueva noticia (sin campo de link externo/WhatsApp) */}
       {showForm && (
         <form onSubmit={handleSubmit} className="card card-pad fade-in" style={{ marginBottom: 24, border: `1.5px solid ${B}40` }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 18, flexWrap: "wrap" }}>
@@ -233,7 +228,7 @@ export const Noticias = ({
               </div>
               <div>
                 <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 18, color: "var(--text-dark)" }}>
-                  Publicar noticia o aviso universitario
+                  Publicar noticia universitaria
                 </div>
                 <div style={{ fontSize: 12.5, color: "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: 5, marginTop: 2 }}>
                   <ShieldIcon size={13} style={{ color: "var(--green-text)" }} />
@@ -258,7 +253,7 @@ export const Noticias = ({
                 maxLength={120}
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
-                placeholder="Ej. Ampliación de matrícula 2027-0 o Charla de investigación"
+                placeholder="Ej. Charla de investigación en Villa o Feria de carreras"
               />
             </div>
 
@@ -348,20 +343,6 @@ export const Noticias = ({
               )}
             </div>
 
-            <div>
-              <label htmlFor="noticia-link" style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dark)", display: "block", marginBottom: 6 }}>
-                Enlace externo o canal de WhatsApp <span style={{ fontWeight: 500, color: "var(--text-muted)" }}>(opcional)</span>
-              </label>
-              <input
-                id="noticia-link"
-                className="input"
-                maxLength={300}
-                value={link}
-                onChange={(e) => setLink(e.target.value)}
-                placeholder="https://..."
-              />
-            </div>
-
             {formErr && (
               <div role="alert" style={{ color: "var(--danger-text)", background: "var(--danger-bg)", border: "1px solid var(--danger-border)", borderRadius: 12, padding: "10px 14px", fontSize: 13, fontWeight: 600 }}>
                 {formErr}
@@ -381,80 +362,56 @@ export const Noticias = ({
         </form>
       )}
 
-      {/* Barra de búsqueda y filtro */}
-      <div className="card" style={{ padding: "14px 16px", marginBottom: 22, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
-        <div style={{ position: "relative", flex: "1 1 220px", minWidth: 0 }}>
-          <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-light)", display: "flex", pointerEvents: "none" }}>
-            <SearchIcon size={15} />
-          </span>
-          <input
-            className="input"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar noticias o comunicados..."
-            style={{ paddingLeft: 36, paddingRight: busqueda ? 34 : 14, fontSize: 13.5 }}
-          />
-          {busqueda && (
-            <button
-              type="button"
-              onClick={() => setBusqueda("")}
-              aria-label="Limpiar búsqueda"
-              style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", border: "none", background: "none", color: "var(--text-light)", cursor: "pointer", fontWeight: 700 }}
-            >
-              ✕
-            </button>
-          )}
-        </div>
-
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {[
-            ["todas", "Todas"],
-            ["oficiales", "Oficiales"],
-            ["comunidad", "Comunidad"],
-          ].map(([k, label]) => {
-            const active = filtroTipo === k;
-            return (
+      {/* Barra de búsqueda */}
+      {noticiasComunidad.length > 0 && (
+        <div className="card" style={{ padding: "14px 16px", marginBottom: 22, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+          <div style={{ position: "relative", flex: "1 1 240px", minWidth: 0 }}>
+            <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-light)", display: "flex", pointerEvents: "none" }}>
+              <SearchIcon size={15} />
+            </span>
+            <input
+              className="input"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar noticias o eventos de la universidad..."
+              style={{ paddingLeft: 36, paddingRight: busqueda ? 34 : 14, fontSize: 13.5 }}
+            />
+            {busqueda && (
               <button
-                key={k}
                 type="button"
-                className="choice-pill"
-                aria-pressed={active}
-                onClick={() => setFiltroTipo(k)}
-                style={{
-                  minHeight: 36,
-                  padding: "6px 14px",
-                  fontSize: 12.5,
-                  background: active ? "var(--primary-blue)" : "var(--surface-subtle)",
-                  color: active ? "#fff" : "var(--text-medium)",
-                  borderColor: active ? "var(--primary-blue)" : "var(--border-color)",
-                }}
+                onClick={() => setBusqueda("")}
+                aria-label="Limpiar búsqueda"
+                style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", border: "none", background: "none", color: "var(--text-light)", cursor: "pointer", fontWeight: 700 }}
               >
-                {label}
+                ✕
               </button>
-            );
-          })}
+            )}
+          </div>
+          <span className="font-mono tabular-nums" style={{ fontSize: 12.5, fontWeight: 700, color: "var(--text-muted)" }}>
+            {filteredNoticias.length} {filteredNoticias.length === 1 ? "publicación" : "publicaciones"}
+          </span>
         </div>
-      </div>
+      )}
 
       {/* Lista de Noticias */}
       {filteredNoticias.length === 0 ? (
         <div className="card" style={{ padding: "52px 24px", textAlign: "center" }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>📰</div>
           <div style={{ fontSize: 17.5, fontWeight: 800, color: "var(--text-dark)", marginBottom: 6 }}>
-            {noticias.length === 0 ? "Aún no hay noticias publicadas" : "No hay noticias con esos filtros"}
+            {noticiasComunidad.length === 0 ? "Aún no hay noticias de la comunidad" : "No hay noticias con esa búsqueda"}
           </div>
           <p style={{ fontSize: 14, color: "var(--text-muted)", maxWidth: 420, margin: "0 auto 20px", lineHeight: 1.55 }}>
-            {noticias.length === 0
+            {noticiasComunidad.length === 0
               ? "Sé el primero en compartir un aviso útil, evento o comunicado para los estudiantes de la UCSUR."
-              : "Intenta cambiar la búsqueda o el filtro para ver otras publicaciones."}
+              : "Intenta con otras palabras clave para ver otras publicaciones."}
           </p>
-          {noticias.length === 0 ? (
+          {noticiasComunidad.length === 0 ? (
             <button type="button" className="btn btn-blue" onClick={() => setShowForm(true)}>
               <PlusIcon size={15} />
               <span>Publicar primera noticia</span>
             </button>
           ) : (
-            <button type="button" className="btn btn-ghost" onClick={() => { setBusqueda(""); setFiltroTipo("todas"); }}>
+            <button type="button" className="btn btn-ghost" onClick={() => setBusqueda("")}>
               Ver todas las noticias
             </button>
           )}
@@ -463,8 +420,6 @@ export const Noticias = ({
         <div className="noticias-grid">
           {filteredNoticias.map((n, idx) => {
             const isNew = n.createdAt && (nowMs - toMillis(n.createdAt)) < 3 * 24 * 60 * 60 * 1000;
-            const safeLink = safeExternalHref(n.link);
-            const isComunidad = n.autorTipo === "comunidad";
             return (
               <article key={n.id} className="card fade-in noticias-card" style={{ animationDelay: `${Math.min(idx, 8) * 0.03}s` }}>
                 {n.imagenUrl && (
@@ -491,12 +446,12 @@ export const Noticias = ({
                       style={{
                         fontSize: 10.5,
                         padding: "3px 9px",
-                        background: isComunidad ? "rgba(232, 119, 34, 0.14)" : "var(--light-blue)",
-                        color: isComunidad ? "var(--orange-text)" : "var(--blue-text)",
-                        border: `1px solid ${isComunidad ? "rgba(232, 119, 34, 0.35)" : "rgba(21, 96, 170, 0.25)"}`,
+                        background: "rgba(232, 119, 34, 0.14)",
+                        color: "var(--orange-text)",
+                        border: "1px solid rgba(232, 119, 34, 0.35)",
                       }}
                     >
-                      {isComunidad ? "Comunidad · BETA" : "Oficial"}
+                      Comunidad · BETA
                     </span>
                     {isNew && (
                       <span className="pill" style={{ background: "#EF4444", color: "#fff", fontSize: 10, padding: "2px 8px" }}>
@@ -521,21 +476,10 @@ export const Noticias = ({
                       type="button"
                       className="btn btn-ghost"
                       onClick={() => setExpandedNews(n)}
-                      style={{ fontSize: 12.5, padding: "8px 13px", flex: "1 1 110px" }}
+                      style={{ fontSize: 12.5, padding: "8px 13px", width: "100%" }}
                     >
                       🔍 Leer completo
                     </button>
-                    {safeLink && (
-                      <a
-                        href={safeLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-blue"
-                        style={{ fontSize: 12.5, padding: "8px 13px", textDecoration: "none", flex: "1 1 110px" }}
-                      >
-                        📲 Abrir enlace
-                      </a>
-                    )}
                   </div>
                 </div>
               </article>
@@ -569,18 +513,6 @@ export const Noticias = ({
               <h3 style={{ fontSize: 22, fontWeight: 800, color: "var(--text-dark)", marginBottom: 8, lineHeight: 1.3 }}>{expandedNews.titulo}</h3>
               <div style={{ fontSize: 12.5, color: "var(--text-light)", marginBottom: 18, fontWeight: 600 }}>🗓️ {formatFechaExacta(expandedNews.createdAt)}</div>
               <p style={{ fontSize: 15, color: "var(--text-muted)", lineHeight: 1.7, whiteSpace: "pre-wrap", marginBottom: 24 }}>{expandedNews.contenido}</p>
-
-              {safeExternalHref(expandedNews.link) && (
-                <a
-                  href={safeExternalHref(expandedNews.link)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-blue"
-                  style={{ display: "flex", width: "100%", padding: "14px", textDecoration: "none", marginBottom: 12, fontSize: 14.5 }}
-                >
-                  📲 Abrir enlace externo
-                </a>
-              )}
 
               <button type="button" className="btn btn-ghost" onClick={() => setExpandedNews(null)} style={{ width: "100%", padding: "12px", fontWeight: 800 }}>
                 Cerrar

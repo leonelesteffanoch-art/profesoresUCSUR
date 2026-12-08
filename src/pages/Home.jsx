@@ -63,14 +63,19 @@ export const Home = ({
     if (meta) meta.setAttribute("content", "Uso exclusivo para alumnos de la Universidad Científica del Sur (UCSUR). Califica y descubre reseñas anónimas y reales de tus profesores.");
   }, []);
 
-  // Autoplay para noticias
+  const noticiasInicio = useMemo(
+    () => (noticias || []).filter(n => n.autorTipo !== "comunidad"),
+    [noticias]
+  );
+
+  // Autoplay para avisos principales del inicio
   useEffect(() => {
-    if (!noticias || noticias.length <= 1 || newsHovered) return;
+    if (noticiasInicio.length <= 1 || newsHovered) return;
     const interval = setInterval(() => {
-      setCurrentNewsIdx(prev => (prev === noticias.length - 1 ? 0 : prev + 1));
+      setCurrentNewsIdx(prev => (prev >= noticiasInicio.length - 1 ? 0 : prev + 1));
     }, 5000);
     return () => clearInterval(interval);
-  }, [noticias, newsHovered]);
+  }, [noticiasInicio.length, newsHovered]);
 
   const deferredBusqueda = useDeferredValue(busqueda);
 
@@ -470,8 +475,8 @@ export const Home = ({
         </div>
       )}
 
-      {/* Feed de Noticias Compacto */}
-      {noticias && noticias.length > 0 && (
+      {/* Feed de Avisos Principales (solo Admin) */}
+      {noticiasInicio.length > 0 && (
         <div
           className="home-container"
           style={{ marginTop: 18 }}
@@ -482,13 +487,14 @@ export const Home = ({
             if (touchStartX === null) return;
             const touchEndX = e.changedTouches[0].clientX;
             const diff = touchStartX - touchEndX;
-            if (diff > 50) setCurrentNewsIdx(prev => (prev === noticias.length - 1 ? 0 : prev + 1));
-            else if (diff < -50) setCurrentNewsIdx(prev => (prev === 0 ? noticias.length - 1 : prev - 1));
+            if (diff > 50) setCurrentNewsIdx(prev => (prev >= noticiasInicio.length - 1 ? 0 : prev + 1));
+            else if (diff < -50) setCurrentNewsIdx(prev => (prev <= 0 ? noticiasInicio.length - 1 : prev - 1));
             setTouchStartX(null);
           }}
         >
           {(() => {
-            const n = noticias[currentNewsIdx];
+            const safeIdx = currentNewsIdx % noticiasInicio.length;
+            const n = noticiasInicio[safeIdx];
             if (!n) return null;
             const isNew = n.createdAt && (nowMs - toMillis(n.createdAt)) < 3 * 24 * 60 * 60 * 1000;
 
@@ -538,7 +544,6 @@ export const Home = ({
                     <span style={{ fontSize: 12.5, fontWeight: 800, color: "var(--text-dark)", display: "inline-flex", alignItems: "center", gap: 6 }}>
                       <span>📢</span> Novedades de la plataforma
                     </span>
-                    <span className="beta-badge">BETA</span>
                     {isNew && (
                       <span style={{ background: "#EF4444", color: "#fff", fontSize: 9.5, fontWeight: 800, padding: "2px 7px", borderRadius: 99, letterSpacing: 0.5 }}>
                         NUEVO
@@ -547,10 +552,10 @@ export const Home = ({
                   </div>
 
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    {noticias.length > 1 && (
+                    {noticiasInicio.length > 1 && (
                       <>
                         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                          {noticias.map((_, idx) => (
+                          {noticiasInicio.map((_, idx) => (
                             <button
                               key={idx}
                               type="button"
@@ -559,10 +564,10 @@ export const Home = ({
                               style={{
                                 border: "none",
                                 padding: 0,
-                                width: currentNewsIdx === idx ? 18 : 7,
+                                width: safeIdx === idx ? 18 : 7,
                                 height: 7,
                                 borderRadius: 4,
-                                background: currentNewsIdx === idx ? "var(--primary-blue)" : "var(--border-strong)",
+                                background: safeIdx === idx ? "var(--primary-blue)" : "var(--border-strong)",
                                 cursor: "pointer",
                                 transition: "all 0.25s ease"
                               }}
@@ -573,7 +578,7 @@ export const Home = ({
                           type="button"
                           className="news-nav-btn"
                           aria-label="Noticia anterior"
-                          onClick={() => setCurrentNewsIdx(prev => (prev === 0 ? noticias.length - 1 : prev - 1))}
+                          onClick={() => setCurrentNewsIdx(prev => (prev <= 0 ? noticiasInicio.length - 1 : prev - 1))}
                         >
                           ←
                         </button>
@@ -581,7 +586,7 @@ export const Home = ({
                           type="button"
                           className="news-nav-btn"
                           aria-label="Siguiente noticia"
-                          onClick={() => setCurrentNewsIdx(prev => (prev === noticias.length - 1 ? 0 : prev + 1))}
+                          onClick={() => setCurrentNewsIdx(prev => (prev >= noticiasInicio.length - 1 ? 0 : prev + 1))}
                         >
                           →
                         </button>
@@ -631,14 +636,6 @@ export const Home = ({
                       style={{ fontSize: 12.5, padding: "8px 14px", borderRadius: 10 }}
                     >
                       🔍 Leer completo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate("noticias")}
-                      className="btn btn-ghost"
-                      style={{ fontSize: 12.5, padding: "8px 14px", borderRadius: 10 }}
-                    >
-                      📰 Ver todas →
                     </button>
                   </div>
                 </div>
