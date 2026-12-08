@@ -68,7 +68,7 @@ function PerfilRoute(props) {
   return <PerfilRouteContent key={profId} profId={profId} {...props} />;
 }
 
-function PerfilRouteContent({ profId, profesores, setProfesores, loading, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, velasEncendidas, encenderVela, formRef, recomendarFacultad, savedIds, toggleSaveProf, setRankCursoFiltro }) {
+function PerfilRouteContent({ profId, profesores, setProfesores, loading, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, velasEncendidas, encenderVela, formRef, recomendarFacultad, savedIds, toggleSaveProf, setRankCursoFiltro, navigate }) {
   const nav = useNavigate();
   const [form, setForm] = useState(FORM_EMPTY);
   const [formErr, setFormErr] = useState("");
@@ -240,11 +240,7 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
       <Perfil
         profesores={profesores}
         selProf={selProf}
-        navigate={(p, prof) => {
-          if (p === "home") nav("/");
-          else if (p === "perfil" && prof) nav(`/profesor/${prof.id}`);
-          else nav(`/${p}`);
-        }}
+        navigate={navigate}
         allR={allR}
         globalRating={globalRating}
         critAvg={critAvg}
@@ -1344,6 +1340,7 @@ export default function App() {
               savedIds={savedIds}
               toggleSaveProf={toggleSaveProf}
               setRankCursoFiltro={setRankCursoFiltro}
+              navigate={navigate}
             />
           } />
 
