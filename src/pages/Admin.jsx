@@ -125,8 +125,61 @@ export default function Admin({
     showToast("🔄 Pares ignorados restablecidos.");
   };
 
-  const pendingReportes = reportes.filter(r => r.estado === "pendiente");
-  const archivedReportes = reportes.filter(r => r.estado !== "pendiente");
+  const pendingReportes = useMemo(() => reportes.filter(r => r.estado === "pendiente"), [reportes]);
+  const archivedReportes = useMemo(() => reportes.filter(r => r.estado !== "pendiente"), [reportes]);
+
+  const groupedPendingReportes = useMemo(() => {
+    const totalByResId = new Map();
+    for (const r of reportes) {
+      if (!r.resId) continue;
+      totalByResId.set(r.resId, (totalByResId.get(r.resId) || 0) + 1);
+    }
+    const groups = new Map();
+    for (const r of pendingReportes) {
+      const key = r.resId || r.id;
+      const ms = toMillis(r.fecha);
+      const prev = groups.get(key);
+      if (!prev) {
+        groups.set(key, {
+          key,
+          rep: r,
+          count: 1,
+          totalCount: r.resId ? (totalByResId.get(r.resId) || 1) : 1,
+          latestFecha: r.fecha,
+          latestMs: ms,
+          firstFecha: r.fecha,
+          firstMs: ms,
+        });
+      } else {
+        prev.count += 1;
+        if (ms > prev.latestMs) {
+          prev.latestMs = ms;
+          prev.latestFecha = r.fecha;
+          prev.rep = r;
+        }
+        if (ms > 0 && (prev.firstMs === 0 || ms < prev.firstMs)) {
+          prev.firstMs = ms;
+          prev.firstFecha = r.fecha;
+        }
+      }
+    }
+    return [...groups.values()].sort((a, b) => b.count - a.count || b.latestMs - a.latestMs);
+  }, [reportes, pendingReportes]);
+
+  const groupedArchivedReportes = useMemo(() => {
+    const groups = new Map();
+    for (const r of archivedReportes) {
+      const key = `${r.resId || r.id}_${r.estado}`;
+      const prev = groups.get(key);
+      if (!prev) {
+        groups.set(key, { key, rep: r, ids: [r.id], count: 1 });
+      } else {
+        prev.ids.push(r.id);
+        prev.count += 1;
+      }
+    }
+    return [...groups.values()];
+  }, [archivedReportes]);
   const pendingFeedbacks = feedbacks?.filter(f => f.estado !== "archivado") || [];
   const archivedFeedbacks = feedbacks?.filter(f => f.estado === "archivado") || [];
   const unrepliedFeedbacksCount = pendingFeedbacks.filter(f => !f.respuesta).length;
@@ -394,9 +447,9 @@ export default function Admin({
     }
   };
 
-  const destruirReporte = async (id) => {
+  const destruirReporteGrupo = async (ids) => {
     try {
-      await destruirReporteProp(id);
+      await Promise.all(ids.map(id => destruirReporteProp(id)));
       showToast("🗑️ Reporte eliminado permanentemente.");
     } catch (e) {
       console.error("Error al destruir reporte:", e);
@@ -430,7 +483,7 @@ export default function Admin({
     { id: "resenas", icon: "💬", label: "Reseñas", section: "GESTIÓN" },
     { id: "solicitudes", icon: "🗳️", label: "Secciones Pedidas", badge: solicitudes?.length || 0, badgeColor: B, section: "GESTIÓN" },
     { id: "noticias", icon: "📰", label: "Noticias", section: "GESTIÓN" },
-    { id: "reportes", icon: "🚨", label: "Reportes", badge: pendingReportes.length, badgeColor: "#EF4444", section: "MODERACIÓN" },
+    { id: "reportes", icon: "🚨", label: "Reportes", badge: groupedPendingReportes.length, badgeColor: "#EF4444", section: "MODERACIÓN" },
     { id: "feedbacks", icon: "💡", label: "Buzón Sugerencias", badge: unrepliedFeedbacksCount, badgeColor: "#EAB308", section: "MODERACIÓN" },
     { id: "archivo", icon: "🗃️", label: "Historial", section: "MODERACIÓN" }
   ];
@@ -565,7 +618,7 @@ export default function Admin({
                 { label: "Profesores", n: profesores.length, sub: `${profesores.filter(p => (p.totalReseñas || 0) === 0).length} sin reseñas`, icon: "👨‍🏫", color: B, tab: "profesores" },
                 { label: "Cursos Únicos", n: allCursosAdmin.length, sub: diagnostico.autoCambiosLista.length > 0 ? `⚠️ ${diagnostico.autoCambiosLista.length} por unificar` : "✨ Catálogo limpio", icon: "📚", color: "#8B5CF6", tab: "mantenimiento" },
                 { label: "Reseñas Totales", n: totalResenasGlobal, sub: todasResenas.length ? `${todasResenas.length} cargadas` : "Clic para inspeccionar", icon: "💬", color: "#059669", tab: "resenas" },
-                { label: "Reportes Pendientes", n: pendingReportes.length, sub: pendingReportes.length > 0 ? "Requieren revisión" : "Todo en orden", icon: "🚨", color: "#DC2626", tab: "reportes" },
+                { label: "Reportes Pendientes", n: groupedPendingReportes.length, sub: groupedPendingReportes.length > 0 ? `${pendingReportes.length} ${pendingReportes.length === 1 ? "reporte en total" : "reportes acumulados"}` : "Todo en orden", icon: "🚨", color: "#DC2626", tab: "reportes" },
                 { label: "Sugerencias Facultad", n: profsWithSugerenciasCount, sub: "Enviadas por alumnos", icon: "💡", color: "#F59E0B", tab: "profesores", action: () => { setActiveTab("profesores"); setQuickFilterProf("sugerencias"); } },
                 { label: "Buzón sin responder", n: unrepliedFeedbacksCount, sub: `${pendingFeedbacks.length} activas en total`, icon: "🗣️", color: "#EAB308", tab: "feedbacks" }
               ].map(s => (
@@ -1591,36 +1644,70 @@ export default function Admin({
         {activeTab === "reportes" && (
           <div className="fade-in">
             <h2 style={{ fontSize: 22, fontWeight: 800, color: "var(--text-dark)", marginBottom: 16 }}>
-              🚨 Moderación de Reportes ({pendingReportes.length})
+              🚨 Moderación de Reportes ({groupedPendingReportes.length} {groupedPendingReportes.length === 1 ? "reseña" : "reseñas"}{pendingReportes.length > groupedPendingReportes.length ? ` · ${pendingReportes.length} reportes` : ""})
             </h2>
-            {pendingReportes.length === 0 ? (
+            {groupedPendingReportes.length === 0 ? (
               <div className="card" style={{ padding: 48, textAlign: "center", color: "var(--text-light)" }}>
                 <div style={{ fontSize: 44, marginBottom: 12 }}>🎉</div>
                 <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-dark)" }}>¡Todo limpio! No hay reportes pendientes</div>
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {pendingReportes.map(rep => {
+                {groupedPendingReportes.map(group => {
+                  const { rep, count, totalCount, latestFecha, firstFecha } = group;
                   const prof = profesores.find(p => p.id === rep.profId);
                   const resena = (todasResenas || []).find(r => r.id === rep.resId);
+                  const isMultiple = count > 1;
                   return (
-                    <div key={rep.id} className="card" style={{ padding: "20px", borderLeft: "5px solid #ef4444" }}>
+                    <div key={group.key} className="card" style={{ padding: "20px", borderLeft: `5px solid ${isMultiple ? "#dc2626" : "#ef4444"}` }}>
                       <div style={{ display: "flex", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
                         <div style={{ flex: 1, minWidth: 220 }}>
-                          <div style={{ fontSize: 13, color: "#ef4444", fontWeight: 800, marginBottom: 8 }}>
-                            🚨 Reseña reportada en: {prof?.nombre || rep.profNombre || "Profesor"}
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
+                            <span style={{ fontSize: 13, color: "#ef4444", fontWeight: 800 }}>
+                              🚨 Reseña reportada en: {prof?.nombre || rep.profNombre || "Profesor"}
+                            </span>
+                            <span style={{
+                              fontSize: 11.5,
+                              fontWeight: 800,
+                              padding: "3px 10px",
+                              borderRadius: 999,
+                              background: isMultiple ? "#dc2626" : "rgba(239, 68, 68, 0.14)",
+                              color: isMultiple ? "#fff" : "#ef4444",
+                              border: isMultiple ? "none" : "1px solid rgba(239, 68, 68, 0.35)"
+                            }}>
+                              {count} {count === 1 ? "reporte" : "reportes"}
+                            </span>
+                          </div>
+                          <div style={{
+                            fontSize: 12.5,
+                            fontWeight: 700,
+                            color: isMultiple ? "#ef4444" : "var(--text-muted)",
+                            marginBottom: 8
+                          }}>
+                            Esta reseña ha sido reportada {count} {count === 1 ? "vez" : "veces"}
+                            {totalCount > count && (
+                              <span style={{ fontWeight: 600, color: "var(--text-light)" }}>
+                                {" "}({totalCount} en total con reportes previos archivados)
+                              </span>
+                            )}
                           </div>
                           <p style={{ fontSize: 14, color: "var(--text-dark)", lineHeight: 1.6, background: "var(--ghost-bg)", padding: "12px 16px", borderRadius: 12, border: "1px solid var(--border-color)" }}>
-                            "{rep.texto}"
+                            "{resena?.texto || rep.texto}"
                           </p>
-                          {rep.fecha && <div style={{ fontSize: 11.5, color: "var(--text-light)", marginTop: 8, fontWeight: 600 }}>🕐 {formatFecha(rep.fecha)}</div>}
+                          {latestFecha && (
+                            <div style={{ fontSize: 11.5, color: "var(--text-light)", marginTop: 8, fontWeight: 600 }}>
+                              {isMultiple
+                                ? `🕐 Último reporte: ${formatFecha(latestFecha)}${firstFecha && firstFecha !== latestFecha ? ` · Primero: ${formatFecha(firstFecha)}` : ""}`
+                                : `🕐 ${formatFecha(latestFecha)}`}
+                            </div>
+                          )}
                         </div>
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                           <button className="btn btn-red" style={{ fontSize: 12.5, padding: "9px 16px" }} onClick={() => handleEliminarReporte(rep, resena, prof)}>
                             🗑️ Borrar Reseña
                           </button>
                           <button className="btn btn-ghost" style={{ fontSize: 12.5, padding: "9px 16px" }} onClick={() => handleIgnorarReporte(rep)}>
-                            ✅ Descartar Reporte
+                            ✅ Descartar {isMultiple ? `Reportes (${count})` : "Reporte"}
                           </button>
                         </div>
                       </div>
@@ -1854,20 +1941,21 @@ export default function Admin({
         {activeTab === "archivo" && (
           <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <div className="card" style={{ padding: 24 }}>
-              <h4 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)", marginBottom: 14 }}>🚨 Reportes Archivados ({archivedReportes.length})</h4>
-              {archivedReportes.length === 0 ? (
+              <h4 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)", marginBottom: 14 }}>🚨 Reportes Archivados ({groupedArchivedReportes.length})</h4>
+              {groupedArchivedReportes.length === 0 ? (
                 <div style={{ color: "var(--text-light)", fontSize: 13.5 }}>No hay reportes en el historial.</div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {archivedReportes.map(rep => (
-                    <div key={rep.id} style={{ padding: 14, background: "var(--ghost-bg)", borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                  {groupedArchivedReportes.map(({ key, rep, ids, count }) => (
+                    <div key={key} style={{ padding: 14, background: "var(--ghost-bg)", borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                       <div>
                         <div style={{ fontSize: 11.5, fontWeight: 800, color: rep.estado === "borrada" ? "#ef4444" : "#10b981", marginBottom: 4 }}>
                           {rep.estado === "borrada" ? "🗑️ RESEÑA BORRADA" : "✅ REPORTE DESCARTADO"}
+                          {count > 1 ? ` · Reportada ${count} veces` : ""}
                         </div>
                         <div style={{ fontSize: 13.5, color: "var(--text-dark)" }}>{rep.texto}</div>
                       </div>
-                      <button className="btn btn-red" style={{ fontSize: 11.5, padding: "6px 12px", flexShrink: 0 }} onClick={() => destruirReporte(rep.id)}>Eliminar</button>
+                      <button className="btn btn-red" style={{ fontSize: 11.5, padding: "6px 12px", flexShrink: 0 }} onClick={() => destruirReporteGrupo(ids)}>Eliminar</button>
                     </div>
                   ))}
                 </div>
