@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo, Suspense } from "react";
-import { Routes, Route, useNavigate, useParams, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
 import { supabase } from "./services/supabase.js";
 import {
   fromDbProfesor,
@@ -1322,6 +1322,13 @@ export default function App() {
               <Acerca navigate={navigate} profesores={profesores} />
             </div>
           } />
+
+          <Route path="/acerca.html" element={<Navigate to="/acerca" replace />} />
+          <Route path="/ranking.html" element={<Navigate to="/ranking" replace />} />
+          <Route path="/solicitudes.html" element={<Navigate to="/solicitudes" replace />} />
+          <Route path="/feedback.html" element={<Navigate to="/feedback" replace />} />
+          <Route path="/noticias.html" element={<Navigate to="/noticias" replace />} />
+          <Route path="/agregar.html" element={<Navigate to="/agregar" replace />} />
 
           <Route path="/profesor/:profId" element={
             <PerfilRoute 

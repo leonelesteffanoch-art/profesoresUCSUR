@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Helmet } from "react-helmet-async";
+import { SeoHead } from "../components/SEO/SeoHead.jsx";
 import { B, OR } from "../constants.js";
 import {
   NewsIcon,
@@ -136,13 +136,7 @@ export const Noticias = ({
 
   return (
     <div className="page-shell-wide">
-      <Helmet>
-        <title>Noticias UCSUR (BETA) | ProfesoresUCSUR</title>
-        <meta
-          name="description"
-          content="Noticias, avisos académicos y novedades de la comunidad de la Universidad Científica del Sur en fase de prueba."
-        />
-      </Helmet>
+      <SeoHead routeKey="noticias" />
 
       {/* Hero Banner */}
       <section className="page-hero fade-in" aria-label="Noticias de la Universidad">

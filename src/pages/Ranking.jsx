@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { SeoHead } from "../components/SEO/SeoHead.jsx";
 import { B, OR, FACULTADES, FAC_EMOJI, FAC_COLOR } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
@@ -110,6 +111,7 @@ export const Ranking = ({
 
   return (
     <div className="page-shell">
+      <SeoHead routeKey="ranking" />
       {/* Unified Hero Header */}
       <section className="page-hero fade-in" aria-label="Filtros y título del ranking">
         <div className="page-hero-grid" aria-hidden="true" />

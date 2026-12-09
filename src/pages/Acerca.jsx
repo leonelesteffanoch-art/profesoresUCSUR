@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
+import { SeoHead } from "../components/SEO/SeoHead.jsx";
 import {
   AlertTriangleIcon,
   ArrowDownIcon,
@@ -195,13 +195,7 @@ export const Acerca = ({ navigate, profesores = [] }) => {
 
   return (
     <div className="acerca-cinema">
-      <Helmet>
-        <title>Sobre la plataforma | ProfesoresUCSUR</title>
-        <meta
-          name="description"
-          content="La historia real detrás de ProfesoresUCSUR: creada por un estudiante de la Universidad Científica del Sur, con descargo de responsabilidad y principios de anonimato."
-        />
-      </Helmet>
+      <SeoHead routeKey="acerca" />
 
       {/* Barra superior horizontal estilo Apple (sin solapar el contenido) */}
       <div className="acerca-subnav-wrap">

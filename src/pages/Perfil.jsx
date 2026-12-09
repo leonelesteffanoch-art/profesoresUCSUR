@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate as useRouterNav } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
+import { SeoHead } from "../components/SEO/SeoHead.jsx";
 import { FACULTADES_FORM, FAC_COLOR, FAC_EMOJI, B, OR, CRIT, CRIT_LABEL, CRIT_ICON, SEMESTRES } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
@@ -195,13 +195,15 @@ export const Perfil = ({
 
   return (
     <div className="page-shell">
-      <Helmet>
-        <title>{`${selProf.nombre || "Profesor"} | ProfesoresUCSUR`}</title>
-        <meta
-          name="description"
-          content={`Lee las reseñas de ${selProf.nombre}, profesor de la facultad de ${selProf.facultad} en la Universidad Científica del Sur.`}
-        />
-      </Helmet>
+      <SeoHead
+        title={`${selProf.nombre || "Profesor"} | ProfesoresUCSUR`}
+        description={
+          isMemorial
+            ? `Espacio en memoria de ${selProf.nombre}, docente de ${selProf.facultad} en la Universidad Científica del Sur. Recuerdos y homenaje de sus estudiantes.`
+            : `Lee las reseñas de ${selProf.nombre}, profesor de la facultad de ${selProf.facultad} en la Universidad Científica del Sur.`
+        }
+        path={`/profesor/${selProf.id}`}
+      />
 
       {/* Barra superior de acciones */}
       <div className="perfil-topbar">

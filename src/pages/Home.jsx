@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useDeferredValue, Fragment } from "react";
 import { createPortal } from "react-dom";
+import { SeoHead } from "../components/SEO/SeoHead.jsx";
 import { FACULTADES, FAC_COLOR, FAC_EMOJI, B, OR, SEDES } from "../constants.js";
 import { Link } from "react-router-dom";
 import { Avatar } from "../components/UI/Avatar.jsx";
@@ -56,12 +57,6 @@ export const Home = ({
   const [pagination, setPagination] = useState({ key: filterKey, count: 15 });
   const visibleCount = pagination.key === filterKey ? pagination.count : 15;
   const searchBarRef = useRef(null);
-
-  useEffect(() => {
-    document.title = "Profesores UCSUR | Califica y descubre a tus profesores";
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute("content", "Uso exclusivo para alumnos de la Universidad Científica del Sur (UCSUR). Califica y descubre reseñas anónimas y reales de tus profesores.");
-  }, []);
 
   const noticiasInicio = useMemo(
     () => (noticias || []).filter(n => n.autorTipo !== "comunidad"),
@@ -129,6 +124,7 @@ export const Home = ({
 
   return (
     <>
+      <SeoHead routeKey="home" />
       {/* Hero Full Bleed */}
       <section className="hero-fullbleed" aria-label="Bienvenida y búsqueda principal">
         <div className="hero-orb hero-orb--cyan" aria-hidden="true" />

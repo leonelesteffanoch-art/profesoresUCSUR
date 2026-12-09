@@ -8,6 +8,12 @@
     }
   ],
   "rewrites": [
+    { "source": "/acerca", "destination": "/acerca.html" },
+    { "source": "/ranking", "destination": "/ranking.html" },
+    { "source": "/solicitudes", "destination": "/solicitudes.html" },
+    { "source": "/feedback", "destination": "/feedback.html" },
+    { "source": "/noticias", "destination": "/noticias.html" },
+    { "source": "/agregar", "destination": "/agregar.html" },
     { "source": "/((?!api/|assets/|.*\\.(?:html|ico|png|jpg|jpeg|svg|webp|webmanifest|xml|txt|json)$).*)", "destination": "/index.html" }
   ]
 }

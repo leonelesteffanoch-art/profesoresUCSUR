@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef } from "react";
-import { Helmet } from "react-helmet-async";
+import { SeoHead } from "../components/SEO/SeoHead.jsx";
 import { B, OR, SEDES } from "../constants.js";
 import { BallotIcon, FlameIcon, PlusIcon, BookIcon, PinIcon, ClockIcon, ShareIcon, CheckIcon, CloseIcon, UsersIcon, SearchIcon } from "../components/UI/Icons.jsx";
 import { normalizeText, formatFechaCorta, resolveCanonicalCourse } from "../utils/helpers.js";
@@ -77,13 +77,7 @@ export const Solicitudes = ({
 
   return (
     <div className="page-shell-wide">
-      <Helmet>
-        <title>Secciones Adicionales | ProfesoresUCSUR</title>
-        <meta
-          name="description"
-          content="Solicita la apertura de nuevos cursos o secciones adicionales por cruce de horarios en la Universidad Científica del Sur."
-        />
-      </Helmet>
+      <SeoHead routeKey="solicitudes" />
 
       {/* Unified Hero Banner */}
       <section className="page-hero fade-in" aria-label="Solicitudes de secciones adicionales">

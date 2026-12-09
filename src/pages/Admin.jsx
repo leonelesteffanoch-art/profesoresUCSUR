@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { supabase } from "../services/supabase.js";
+import { SeoHead } from "../components/SEO/SeoHead.jsx";
 import { B, BD, OR, CRIT, SEDES, FACULTADES, FAC_COLOR, FAC_EMOJI } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
@@ -460,6 +461,12 @@ export default function Admin({
   if (!adminUser) {
     return (
       <div style={{ maxWidth: 420, margin: "72px auto", padding: "0 16px" }}>
+        <SeoHead
+          title="Administración | ProfesoresUCSUR"
+          description="Panel interno de administración de ProfesoresUCSUR."
+          path="/admin"
+          noindex
+        />
         <div className="card fade-in" style={{ padding: "40px 32px", textAlign: "center", boxShadow: "var(--shadow-lg)", borderTop: `5px solid ${B}` }}>
           <div style={{ width: 64, height: 64, borderRadius: 20, background: "var(--light-blue)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, margin: "0 auto 18px" }}>🔐</div>
           <h2 style={{ fontSize: 24, fontWeight: 800, color: "var(--text-dark)", marginBottom: 6 }}>Centro de Administración</h2>
@@ -492,6 +499,12 @@ export default function Admin({
 
   return (
     <div className="admin-shell">
+      <SeoHead
+        title="Administración | ProfesoresUCSUR"
+        description="Panel interno de administración de ProfesoresUCSUR."
+        path="/admin"
+        noindex
+      />
       {/* SIDEBAR EN ESCRITORIO */}
       <aside className="card admin-sidebar">
         <div style={{ padding: "8px 10px 16px", borderBottom: "1px solid var(--border-color)", marginBottom: 6 }}>

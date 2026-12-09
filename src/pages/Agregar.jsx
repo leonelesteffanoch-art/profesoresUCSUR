@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { SeoHead } from "../components/SEO/SeoHead.jsx";
 import { FACULTADES, FAC_COLOR, B, OR, CRIT, CRIT_LABEL, CRIT_ICON, FACULTADES_FORM, SEMESTRES, SEDES } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { Stars } from "../components/UI/Stars.jsx";
@@ -152,6 +153,7 @@ export const Agregar = ({
 
   return (
     <div className="page-shell">
+      <SeoHead routeKey="agregar" />
       {/* Unified Hero Banner */}
       <section className="page-hero fade-in" aria-label="Agregar profesor o curso">
         <div className="page-hero-grid" aria-hidden="true" />

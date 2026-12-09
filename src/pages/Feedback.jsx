@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Helmet } from "react-helmet-async";
+import { SeoHead } from "../components/SEO/SeoHead.jsx";
 import { B } from "../constants.js";
 import {
   SparklesIcon,
@@ -53,13 +53,7 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
 
   return (
     <div className="page-shell-wide">
-      <Helmet>
-        <title>Buzón de Sugerencias | ProfesoresUCSUR</title>
-        <meta
-          name="description"
-          content="Envía tus sugerencias, ideas o reporta problemas de forma 100% anónima en ProfesoresUCSUR."
-        />
-      </Helmet>
+      <SeoHead routeKey="feedback" />
 
       {/* Unified Hero Banner */}
       <section className="page-hero fade-in" aria-label="Buzón de ideas y sugerencias">
