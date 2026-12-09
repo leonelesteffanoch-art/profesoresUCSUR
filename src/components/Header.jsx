@@ -11,10 +11,13 @@ import {
   SettingsIcon,
   CloseIcon,
   NewsIcon,
+  InfoIcon,
+  ChevronUpIcon,
 } from "./UI/Icons.jsx";
 
 export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [isScrolled, setIsScrolled] = useState(() => (typeof window !== "undefined" ? window.scrollY > 24 : false));
 
@@ -29,6 +32,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
         setHidden(false);
       } else if (currentScroll > lastScroll + 6) {
         setHidden(true);
+        setMoreOpen(false);
       } else if (currentScroll < lastScroll - 4) {
         setHidden(false);
       }
@@ -59,17 +63,37 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
     ["admin", SettingsIcon, "Admin"]
   ];
 
+  const drawerLinks = [
+    ["home", HomeIcon, "Inicio"],
+    ["ranking", TrophyIcon, "Ranking"],
+    ["noticias", NewsIcon, "Noticias", true],
+    ["solicitudes", BallotIcon, "Secciones Adicionales"],
+    ["agregar", PlusIcon, "Agregar Profesor"],
+    ["feedback", LightbulbIcon, "Sugerencias"],
+    ["acerca", InfoIcon, "Sobre la plataforma"],
+    ["admin", SettingsIcon, "Admin"]
+  ];
+
   const mobileTabs = [
     ["home", HomeIcon, "Inicio"],
     ["ranking", TrophyIcon, "Ranking"],
-    ["solicitudes", BallotIcon, "Secciones"],
+    ["noticias", NewsIcon, "Noticias", true],
     ["agregar", PlusIcon, "Agregar"],
     ["feedback", LightbulbIcon, "Sugerir"]
   ];
 
+  const mobileExtraLinks = [
+    { route: "acerca", icon: InfoIcon, label: "Sobre la plataforma", desc: "Historia, principios y descargo" },
+    { route: "solicitudes", icon: BallotIcon, label: "Secciones Adicionales", desc: "Pide o vota cursos y secciones" },
+    { route: "admin", icon: SettingsIcon, label: "Administración", desc: "Panel de moderación" },
+  ];
+
+  const hasActiveExtra = mobileExtraLinks.some((item) => item.route === page);
+
   const handleNav = (p) => {
     navigate(p);
     setMenuOpen(false);
+    setMoreOpen(false);
   };
 
   return (
@@ -133,7 +157,12 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
           <ThemeToggle isDark={darkMode} onToggle={() => setDarkMode((d) => !d)} />
 
           {/* Mobile hamburger */}
-          <button type="button" className="hamburger-btn" onClick={() => setMenuOpen(true)} aria-label="Abrir menú">
+          <button
+            type="button"
+            className="hamburger-btn"
+            onClick={() => { setMoreOpen(false); setMenuOpen(true); }}
+            aria-label="Abrir menú"
+          >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
               <line x1="4" y1="6" x2="20" y2="6" />
               <line x1="4" y1="12" x2="20" y2="12" />
@@ -158,7 +187,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
           </button>
         </div>
 
-        {links.map(([p, IconComp, label, isBeta]) => {
+        {drawerLinks.map(([p, IconComp, label, isBeta]) => {
           const isActive = page === p;
           const isFeedback = p === "feedback";
           return (
@@ -198,16 +227,79 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
         </div>
       </div>
 
+      {/* Backdrop al abrir las opciones extra desde la flechita inferior */}
+      {moreOpen && (
+        <div
+          className="bottom-nav-more-backdrop"
+          onClick={() => setMoreOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Mobile Bottom Navigation */}
       <nav
-        className="mobile-bottom-nav"
+        className={`mobile-bottom-nav${moreOpen ? " is-expanded" : ""}`}
         aria-label="Navegación móvil"
         style={{
           transition: "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-          transform: hidden ? "translateY(150%)" : "translateY(0)"
+          transform: hidden ? "translateY(160%)" : "translateY(0)"
         }}
       >
-        {mobileTabs.map(([p, IconComp, label]) => {
+        {/* Menú desplegable sobre la cinta inferior */}
+        {moreOpen && (
+          <div className="bottom-nav-more-drawer" role="menu" aria-label="Más secciones">
+            <div className="bottom-nav-more-head">
+              <span>Más opciones</span>
+              <button
+                type="button"
+                className="bottom-nav-more-close"
+                onClick={() => setMoreOpen(false)}
+                aria-label="Cerrar más opciones"
+              >
+                <CloseIcon size={12} />
+              </button>
+            </div>
+            <div className="bottom-nav-more-list">
+              {mobileExtraLinks.map((item) => {
+                const IconComp = item.icon;
+                const active = page === item.route;
+                return (
+                  <button
+                    key={item.route}
+                    type="button"
+                    role="menuitem"
+                    className={`bottom-nav-more-item${active ? " active" : ""}`}
+                    onClick={() => handleNav(item.route)}
+                  >
+                    <span className="bottom-nav-more-icon">
+                      <IconComp size={16} />
+                    </span>
+                    <span className="bottom-nav-more-copy">
+                      <span className="bottom-nav-more-label">{item.label}</span>
+                      <span className="bottom-nav-more-desc">{item.desc}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Pestaña de flechita centrada unida al borde superior de la cinta */}
+        <button
+          type="button"
+          className={`bottom-nav-more-tab${moreOpen ? " is-open" : ""}${hasActiveExtra ? " has-active" : ""}`}
+          onClick={() => setMoreOpen((v) => !v)}
+          aria-expanded={moreOpen}
+          aria-label={moreOpen ? "Ocultar más secciones" : "Mostrar más secciones"}
+        >
+          <span className="bottom-nav-more-chevron">
+            <ChevronUpIcon size={14} />
+          </span>
+          {hasActiveExtra && !moreOpen && <span className="bottom-nav-more-active-dot" aria-hidden="true" />}
+        </button>
+
+        {mobileTabs.map(([p, IconComp, label, isBeta]) => {
           const isActive = page === p;
           const isFeedback = p === "feedback";
           return (
@@ -215,11 +307,14 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
               key={p}
               type="button"
               className={`bottom-nav-item${isActive ? " active" : ""}${isFeedback ? " bottom-nav-item--feedback" : ""}`}
-              onClick={() => navigate(p)}
+              onClick={() => handleNav(p)}
               aria-current={isActive ? "page" : undefined}
             >
               {isFeedback && !isActive && (
                 <span aria-hidden="true" className="bottom-nav-dot" />
+              )}
+              {isBeta && (
+                <span aria-hidden="true" className="bottom-nav-beta-pill">BETA</span>
               )}
               <IconComp size={19} />
               <span
