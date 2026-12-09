@@ -714,6 +714,36 @@ GRANT EXECUTE ON FUNCTION public.add_profesor_curso(TEXT, TEXT, TEXT[], TEXT[]) 
 GRANT EXECUTE ON FUNCTION public.vote_solicitud(TEXT, JSONB) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.merge_profesores(TEXT, TEXT) TO authenticated;
 
+-- Contador anónimo de lectores que llegan al final de "Sobre la plataforma"
+INSERT INTO public.app_config (key, value)
+VALUES ('acerca_lecturas', '{"count": 0}'::jsonb)
+ON CONFLICT (key) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION public.increment_acerca_lecturas()
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_count INTEGER;
+BEGIN
+  INSERT INTO public.app_config (key, value, updated_at)
+  VALUES ('acerca_lecturas', '{"count": 1}'::jsonb, NOW())
+  ON CONFLICT (key) DO UPDATE
+    SET value = jsonb_build_object(
+          'count',
+          COALESCE((public.app_config.value ->> 'count')::INTEGER, 0) + 1
+        ),
+        updated_at = NOW()
+  RETURNING (value ->> 'count')::INTEGER INTO v_count;
+
+  RETURN COALESCE(v_count, 1);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.increment_acerca_lecturas() TO anon, authenticated;
+
 -- 7. Permisos explícitos de esquema y tablas (requerido en proyectos nuevos de Supabase)
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 

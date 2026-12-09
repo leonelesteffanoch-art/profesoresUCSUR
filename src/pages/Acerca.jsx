@@ -13,26 +13,29 @@ import {
   UsersIcon,
 } from "../components/UI/Icons.jsx";
 import { FAC_COLOR } from "../constants.js";
+import { fetchAcercaLecturasCount, incrementAcercaLecturasRpc } from "../services/dataService.js";
 import { normalizeText } from "../utils/helpers.js";
+
+const ACERCA_READ_KEY = "rmp_acerca_lectura_v1";
 
 const DOCENTES_DESTACADOS = [
   {
     nombre: "Rolando Garro Aponte",
     tag: "Vocación y dominio",
     accent: "#38bdf8",
-    nota: "Referente por su capacidad de enseñar, claridad en clase y compromiso genuino con sus alumnos.",
+    nota: "Claridad al explicar, dominio total y compromiso real con sus alumnos.",
   },
   {
     nombre: "Bernard Pavel Barreto Veliz",
     tag: "Guía académica",
     accent: "#f97316",
-    nota: "Reconocido por impulsar a los estudiantes a pensar como profesionales y exigir con verdadero criterio.",
+    nota: "Impulsa a pensar como profesional y exige con verdadero criterio.",
   },
   {
     nombre: "Juan Carlos Quesada",
     tag: "Exigencia y cercanía",
     accent: "#a855f7",
-    nota: "Ejemplo de cómo la pasión por enseñar transforma cursos clave en aprendizajes que se quedan para toda la vida.",
+    nota: "Convierte cursos clave en aprendizajes que se quedan para toda la vida.",
   },
 ];
 
@@ -44,11 +47,9 @@ const PRINCIPIOS_BENTO = [
     titulo: "Diseñado y programado por un solo estudiante.",
     texto: (
       <>
-        Detrás de ProfesoresUCSUR no hay una empresa ni un equipo grande: este proyecto fue{" "}
-        <em className="acerca-em">creado íntegramente por un solo estudiante</em> de la Universidad Científica del Sur,
-        con muchas noches de código, café y el apoyo técnico de{" "}
-        <em className="acerca-em acerca-em--pink">Antigravity</em> para transformar una idea estudiantil en una
-        plataforma real para todos.
+        Sin empresas ni equipos grandes: este proyecto nació de un{" "}
+        <em className="acerca-em">estudiante de la UCSUR</em>, entre código, café y el apoyo de{" "}
+        <em className="acerca-em acerca-em--pink">Antigravity</em> para volverlo una herramienta útil para todos.
       </>
     ),
     icono: HeartIcon,
@@ -61,8 +62,8 @@ const PRINCIPIOS_BENTO = [
     titulo: "100% anónimo, sin cuentas ni rastros.",
     texto: (
       <>
-        No pedimos registro ni correos institucionales. Queremos que compartas tu experiencia académica con{" "}
-        <em className="acerca-em">total tranquilidad</em> y sin temor a represalias.
+        Sin registros ni correos institucionales: comparte tu experiencia con{" "}
+        <em className="acerca-em">total tranquilidad</em> y sin miedo a represalias.
       </>
     ),
     icono: ShieldIcon,
@@ -75,8 +76,8 @@ const PRINCIPIOS_BENTO = [
     titulo: "Crítica firme, cero hostilidad.",
     texto: (
       <>
-        Evaluamos enseñanza, claridad, trato y exigencia. Las reseñas con insultos, ataques personales o datos privados{" "}
-        <em className="acerca-em">pueden reportarse</em> y son retiradas en moderación.
+        Evaluamos enseñanza, claridad, trato y exigencia. Insultos o datos privados{" "}
+        <em className="acerca-em">se reportan</em> y se retiran en moderación.
       </>
     ),
     icono: CheckIcon,
@@ -89,9 +90,8 @@ const PRINCIPIOS_BENTO = [
     titulo: "Una guía viva que crece contigo.",
     texto: (
       <>
-        Es una iniciativa <em className="acerca-em">100% independiente</em> de la universidad: cada estudiante puede
-        registrar nuevos profesores, añadir cursos desde cualquier perfil, pedir nuevas secciones o escribir al buzón
-        para seguir mejorándola juntos.
+        Iniciativa <em className="acerca-em">100% independiente</em> de la universidad: cualquiera puede sumar
+        profesores, cursos, pedir secciones adicionales o escribir al buzón.
       </>
     ),
     icono: UsersIcon,
@@ -148,6 +148,49 @@ function RevealBlock({ children, className = "", delay = 0 }) {
 export const Acerca = ({ navigate, profesores = [] }) => {
   const [scrollPct, setScrollPct] = useState(0);
   const [activeChapter, setActiveChapter] = useState("origen");
+  const [lecturasCount, setLecturasCount] = useState(null);
+  const [lecturaEnviando, setLecturaEnviando] = useState(false);
+  const [yaLeyoHastaElFinal, setYaLeyoHastaElFinal] = useState(() => {
+    try {
+      return localStorage.getItem(ACERCA_READ_KEY) === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAcercaLecturasCount()
+      .then((count) => {
+        if (!cancelled) setLecturasCount(count);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleConfirmarLectura = async () => {
+    if (yaLeyoHastaElFinal || lecturaEnviando) return;
+    setLecturaEnviando(true);
+    setYaLeyoHastaElFinal(true);
+    setLecturasCount((prev) => (prev === null ? 1 : prev + 1));
+    try {
+      localStorage.setItem(ACERCA_READ_KEY, "true");
+    } catch {
+      // Ignora bloqueo de almacenamiento en modo privado
+    }
+    try {
+      const nextCount = await incrementAcercaLecturasRpc();
+      if (Number.isFinite(nextCount) && nextCount > 0) {
+        setLecturasCount(nextCount);
+      }
+    } catch {
+      // Mantiene el reconocimiento anónimo local si aún no se creó la RPC en Supabase
+    } finally {
+      setLecturaEnviando(false);
+    }
+  };
 
   useEffect(() => {
     const onScroll = () => {
@@ -244,9 +287,8 @@ export const Acerca = ({ navigate, profesores = [] }) => {
           </h1>
 
           <p className="acerca-hero-lead fade-in">
-            ProfesoresUCSUR no nació como un simple buscador de calificaciones. Nació de vivir en carne propia cómo{" "}
-            <em className="acerca-em">un verdadero mentor en el primer ciclo</em> puede hacer que ames tu profesión para
-            siempre.
+            No nació solo para ver notas: nació de vivir en carne propia cómo{" "}
+            <em className="acerca-em">un verdadero mentor en el primer ciclo</em> te hace amar tu carrera.
           </p>
 
           <div className="acerca-hero-actions fade-in">
@@ -307,35 +349,31 @@ export const Acerca = ({ navigate, profesores = [] }) => {
 
                 <div className="acerca-milestone-card">
                   <div className="acerca-milestone-badge">
-                    HOMENAJE AL PUNTO DE PARTIDA · MI PRIMER MAESTRO (OTRA UNIVERSIDAD)
+                    HOMENAJE · MI PRIMER MAESTRO (OTRA UNIVERSIDAD)
                   </div>
                   <p className="acerca-milestone-quote">
-                    “A pesar de ser el decano de toda mi carrera, enseñaba Introducción con una humildad, paciencia y
-                    dedicación inmensas. Si le hablabas al terminar la clase, te tomaba verdadera importancia, te
-                    escuchaba y siempre te recordaba.”
+                    “A pesar de ser decano, enseñaba Introducción con una humildad y paciencia inmensas. Al terminar la
+                    clase te escuchaba de verdad y siempre te recordaba.”
                   </p>
                   <div className="acerca-milestone-foot">
-                    Gracias a él comprendí lo que significa enseñar con vocación desde el día uno.
+                    Con él entendí qué significa enseñar con vocación desde el día uno.
                   </div>
                 </div>
               </div>
 
               <div className="acerca-story-right">
                 <p className="acerca-prose acerca-prose--highlight">
-                  Antes de estudiar en la Universidad Científica del Sur, pasé por otra universidad privada. Ahí, con
-                  apenas 16 años, conocí al decano que dictaba <em className="acerca-em">Introducción a mi carrera</em>:
-                  su entrega fue tan genuina que logró que me naciera investigar, esforzarme y enamorarme por completo
-                  de lo que iba a estudiar.
+                  Antes de la UCSUR pasé por otra universidad. Con 16 años conocí al decano que dictaba{" "}
+                  <em className="acerca-em">Introducción a mi carrera</em>: su entrega hizo que me naciera investigar y
+                  enamorarme de lo que estudiaba.
                 </p>
                 <p className="acerca-prose">
-                  Él fue la prueba viviente de que <em className="acerca-em">un solo gran docente</em> en el primer
-                  ciclo no solo enseña teoría: te da propósito y entusiasmo para los próximos cinco años de tu vida
-                  universitaria.
+                  Me demostró que <em className="acerca-em">un solo gran docente</em> al inicio te da propósito para
+                  todos tus ciclos universitarios.
                 </p>
                 <p className="acerca-prose">
-                  Cuando decidí trasladarme a la Científica del Sur, opté por no convalidar cursos y volver a llevar
-                  Introducción desde cero. Ese segundo recorrido —viendo la misma materia con otros ojos y otro nivel
-                  de compromiso docente— fue la chispa exacta que dio origen a esta plataforma.
+                  Al trasladarme a la Científica del Sur elegí no convalidar y llevar Introducción desde cero. Vivir ese
+                  contraste tan marcado fue la chispa que dio vida a esta guía.
                 </p>
               </div>
             </div>
@@ -357,8 +395,8 @@ export const Acerca = ({ navigate, profesores = [] }) => {
                 <em className="acerca-em acerca-em--gradient">Dos mundos distintos.</em>
               </h2>
               <p className="acerca-center-sub">
-                Volver a llevar materias base me dio otra perspectiva para entender por qué muchos compañeros pierden la
-                motivación en cursos clave... y por qué otros descubren su mejor versión gracias a grandes docentes.
+                Volver a llevar cursos base me ayudó a entender por qué un docente puede apagar tu motivación... o
+                despertar tu mejor versión.
               </p>
             </div>
           </RevealBlock>
@@ -369,13 +407,12 @@ export const Acerca = ({ navigate, profesores = [] }) => {
                 <div className="acerca-compare-kicker">EL IMPACTO DE LA INDIFERENCIA</div>
                 <h3 className="acerca-compare-title">Cuando parece no importar</h3>
                 <p className="acerca-compare-text">
-                  En cursos fundamentales de carrera, cuando un docente no explica con claridad, se ausenta o transmite
-                  desinterés, el efecto es frustrante:{" "}
-                  <em className="acerca-em">muchos estudiantes terminan odiando partes esenciales de su propia carrera</em>{" "}
-                  y sienten que avanzan sin la preparación que merecen.
+                  Cuando falta claridad o compromiso en cursos base,{" "}
+                  <em className="acerca-em">muchos terminan rechazando partes clave de su propia carrera</em> y sienten
+                  que avanzan sin la base que merecen.
                 </p>
                 <div className="acerca-compare-meta">
-                  Sin referencias previas, cada matrícula se volvía una apuesta a ciegas.
+                  Sin referencias previas, cada matrícula era una apuesta a ciegas.
                 </div>
               </article>
             </RevealBlock>
@@ -385,12 +422,12 @@ export const Acerca = ({ navigate, profesores = [] }) => {
                 <div className="acerca-compare-kicker acerca-compare-kicker--blue">VOCACIÓN EN LA CIENTÍFICA</div>
                 <h3 className="acerca-compare-title">Maestros que nos impulsan</h3>
                 <p className="acerca-compare-text">
-                  Por suerte, la Científica del Sur cuenta con docentes extraordinarios que{" "}
-                  <em className="acerca-em">dominan su materia, comprenden al alumno y quieren vernos sobresalir</em>{" "}
-                  como profesionales capaces de estar a la altura de los retos que nos esperan en el futuro.
+                  Por suerte, la UCSUR tiene docentes extraordinarios que{" "}
+                  <em className="acerca-em">dominan su materia, comprenden al alumno y nos retan</em> a estar a la
+                  altura de nuestra futura profesión.
                 </p>
                 <div className="acerca-compare-meta acerca-compare-meta--blue">
-                  Visibilizar a los buenos maestros eleva el nivel de toda la comunidad.
+                  Visibilizar a los buenos maestros eleva el nivel de todos.
                 </div>
               </article>
             </RevealBlock>
@@ -490,8 +527,7 @@ export const Acerca = ({ navigate, profesores = [] }) => {
                 <em className="acerca-em acerca-em--gradient">Pensado para todos.</em>
               </h2>
               <p className="acerca-center-sub">
-                Cómo nació técnicamente esta plataforma, quién la mantiene y cuáles son las reglas que cuidan tanto a
-                los estudiantes como el respeto académico.
+                Cómo se creó esta plataforma y qué reglas cuidan a los estudiantes y el respeto académico.
               </p>
             </div>
           </RevealBlock>
@@ -558,15 +594,13 @@ export const Acerca = ({ navigate, profesores = [] }) => {
                 </div>
                 <div>
                   <div className="acerca-disclaimer-eyebrow">TRANSPARENCIA LEGAL &amp; ACADÉMICA</div>
-                  <h2 className="acerca-disclaimer-title">Descargo de responsabilidad sobre las reseñas</h2>
+                  <h2 className="acerca-disclaimer-title">Descargo de responsabilidad</h2>
                 </div>
               </div>
               <div className="acerca-disclaimer-body">
                 <p>
-                  ProfesoresUCSUR es una plataforma estudiantil independiente y{" "}
-                  <em className="acerca-em">no avala la publicación de información privada filtrada</em>. Si detectas
-                  algún dato personal o contenido privado compartido sin autorización, puedes reportarlo desde la reseña
-                  o escribirnos en{" "}
+                  Plataforma estudiantil independiente: <em className="acerca-em">no avala información privada filtrada</em>.
+                  Si ves datos personales sin autorización, repórtalos en la reseña o en{" "}
                   <button
                     type="button"
                     className="acerca-inline-link"
@@ -574,8 +608,53 @@ export const Acerca = ({ navigate, profesores = [] }) => {
                   >
                     Sugerencias y Reportes
                   </button>{" "}
-                  para retirarlo.
+                  para retirarlos.
                 </p>
+              </div>
+            </div>
+          </RevealBlock>
+
+          {/* Reconocimiento anónimo para quienes leen hasta el final */}
+          <RevealBlock delay={140}>
+            <div className={`acerca-read-card${yaLeyoHastaElFinal ? " is-done" : ""}`}>
+              <div className="acerca-read-copy">
+                <div className="acerca-read-eyebrow">
+                  {yaLeyoHastaElFinal ? "HUELLA ANÓNIMA REGISTRADA" : "SI LLEGASTE HASTA EL FINAL"}
+                </div>
+                <p className="acerca-read-msg">
+                  {yaLeyoHastaElFinal
+                    ? "Gracias por tomarte el tiempo de leer esta historia completa. ¡Muchos éxitos este ciclo en la Científica!"
+                    : "Gracias por leer hasta aquí. Si esta historia te representó, deja tu señal 100% anónima (solo 1 vez por persona)."}
+                </p>
+              </div>
+
+              <div className="acerca-read-actions">
+                <button
+                  type="button"
+                  className={`acerca-read-btn${yaLeyoHastaElFinal ? " is-done" : ""}`}
+                  onClick={handleConfirmarLectura}
+                  disabled={yaLeyoHastaElFinal || lecturaEnviando}
+                  aria-pressed={yaLeyoHastaElFinal}
+                >
+                  <span className="acerca-read-btn-icon" aria-hidden="true">
+                    {yaLeyoHastaElFinal ? <CheckIcon size={14} /> : <SparklesIcon size={14} />}
+                  </span>
+                  <span>
+                    {yaLeyoHastaElFinal ? "Leído hasta el final" : "¡Leí hasta el final! · Mucho ánimo"}
+                  </span>
+                  {lecturasCount !== null && lecturasCount > 0 && (
+                    <span className="acerca-read-count font-mono tabular-nums">{lecturasCount}</span>
+                  )}
+                </button>
+                <div className="acerca-read-meta font-mono">
+                  {lecturasCount === null || lecturasCount === 0
+                    ? "100% anónimo · Sin registro"
+                    : yaLeyoHastaElFinal
+                    ? lecturasCount === 1
+                      ? "Eres el primer estudiante en llegar hasta aquí"
+                      : `Tú y ${lecturasCount - 1} ${lecturasCount - 1 === 1 ? "estudiante más llegaron" : "estudiantes más llegaron"} al final`
+                    : `${lecturasCount} ${lecturasCount === 1 ? "persona llegó" : "personas llegaron"} hasta aquí`}
+                </div>
               </div>
             </div>
           </RevealBlock>

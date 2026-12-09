@@ -174,6 +174,24 @@ export async function fetchCarreras() {
   return data?.value || {};
 }
 
+export async function fetchAcercaLecturasCount() {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("app_config")
+    .select("value")
+    .eq("key", "acerca_lecturas")
+    .maybeSingle();
+  if (error) throw error;
+  return Number(data?.value?.count || 0);
+}
+
+export async function incrementAcercaLecturasRpc() {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc("increment_acerca_lecturas");
+  if (error) throw error;
+  return Number(data || 0);
+}
+
 export async function fetchNoticias() {
   const client = requireSupabase();
   const { data, error } = await client

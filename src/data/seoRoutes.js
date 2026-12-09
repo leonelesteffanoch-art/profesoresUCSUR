@@ -29,37 +29,37 @@ export const SEO_ROUTES = {
       {
         heading: "Un buen maestro te cambia la carrera",
         paragraphs: [
-          "ProfesoresUCSUR es una plataforma estudiantil independiente de la Universidad Científica del Sur (UCSUR). No nació como un simple buscador de calificaciones: nació de vivir en carne propia cómo un verdadero mentor en el primer ciclo puede hacer que ames tu profesión para siempre.",
+          "ProfesoresUCSUR es una plataforma estudiantil independiente de la Universidad Científica del Sur (UCSUR). No nació solo para ver notas: nació de vivir en carne propia cómo un verdadero mentor en el primer ciclo te hace amar tu carrera.",
         ],
       },
       {
         heading: "Capítulo 01 · El origen y homenaje al primer mentor",
         paragraphs: [
-          "Antes de estudiar en la Universidad Científica del Sur, el creador pasó por otra universidad privada donde, con 16 años, conoció al decano que dictaba Introducción a la carrera: un docente con humildad, paciencia y entrega genuina que despertó el entusiasmo por investigar y amar la profesión.",
-          "Al trasladarse a la Científica del Sur, optó por no convalidar cursos y volver a llevar Introducción desde cero. Ver la misma materia desde distintas experiencias docentes fue la chispa que dio origen a esta guía estudiantil.",
+          "Antes de la UCSUR, el creador pasó por otra universidad privada donde, con 16 años, conoció al decano que dictaba Introducción a la carrera: un maestro humilde y paciente que escuchaba al terminar la clase y despertó su vocación.",
+          "Al trasladarse a la Científica del Sur eligió no convalidar y llevar Introducción desde cero. Vivir ese contraste fue la chispa que dio vida a esta guía.",
         ],
       },
       {
         heading: "Capítulo 02 · Contraste y reconocimiento en la UCSUR",
         paragraphs: [
-          "Sin referencias previas, cada matrícula podía volverse una apuesta a ciegas. Visibilizar a los docentes extraordinarios que dominan su curso, comprenden al alumno y exigen con criterio ayuda a toda la comunidad a aprender mejor.",
-          "Reconocimiento a docentes inspiradores en la UCSUR como Rolando Garro Aponte, Bernard Pavel Barreto Veliz y Juan Carlos Quesada, entre muchos otros maestros que enseñan con verdadera vocación cada ciclo.",
+          "Sin referencias previas, cada matrícula era una apuesta a ciegas. Visibilizar a los docentes extraordinarios que dominan su curso, comprenden al alumno y exigen con criterio eleva el nivel de todos.",
+          "Reconocimiento a docentes inspiradores en la UCSUR como Rolando Garro Aponte, Bernard Pavel Barreto Veliz y Juan Carlos Quesada, entre muchos otros maestros con verdadera vocación.",
         ],
       },
       {
         heading: "Capítulo 03 · Creador, privacidad y principios",
         paragraphs: [
-          "Hecho a pulso por un solo estudiante de la Universidad Científica del Sur, con el apoyo técnico de Antigravity.",
-          "100% anónimo, sin cuentas ni rastros: no pedimos registro ni correos institucionales para que compartas tu experiencia académica con tranquilidad y sin temor a represalias.",
-          "Crítica firme, cero hostilidad: evaluamos enseñanza, claridad, trato y exigencia. Las reseñas con insultos, ataques personales o datos privados pueden reportarse y son retiradas en moderación.",
-          "Comunidad colaborativa e independiente: cada estudiante puede registrar nuevos docentes, añadir cursos, solicitar secciones adicionales o escribir al buzón de sugerencias.",
+          "Hecho a pulso por un solo estudiante de la Universidad Científica del Sur, con el apoyo de Antigravity.",
+          "100% anónimo, sin cuentas ni rastros: sin registros ni correos institucionales para opinar con tranquilidad.",
+          "Crítica firme, cero hostilidad: evaluamos enseñanza, claridad, trato y exigencia. Insultos o datos privados se reportan y se retiran en moderación.",
+          "Guía colaborativa e independiente: cualquiera puede sumar profesores, cursos, pedir secciones adicionales o escribir al buzón.",
         ],
       },
       {
         heading: "Capítulo 04 · Manifiesto y descargo de responsabilidad",
         paragraphs: [
-          "“El cambio está en la unión de todos nosotros, no con hostilidad, sino con las acciones.” El futuro depende de construir como profesionales una universidad mejor y un país mejor.",
-          "Descargo de responsabilidad: ProfesoresUCSUR es una plataforma estudiantil independiente y no avala la publicación de información privada filtrada. Si detectas algún dato personal o contenido privado compartido sin autorización, puedes reportarlo desde la reseña o escribirnos en Sugerencias y Reportes para retirarlo.",
+          "“El cambio está en la unión de todos nosotros, no con hostilidad, sino con las acciones.” Construir una universidad mejor y un país mejor.",
+          "Descargo de responsabilidad: ProfesoresUCSUR es una plataforma estudiantil independiente y no avala información privada filtrada. Si ves datos personales sin autorización, repórtalos en la reseña o en Sugerencias y Reportes para retirarlos.",
         ],
       },
     ],

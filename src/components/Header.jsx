@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { OR } from "../constants.js";
 import { ThemeToggle } from "./UI/ThemeToggle.jsx";
 import { BrandLogo } from "./UI/BrandLogo.jsx";
@@ -18,8 +18,47 @@ import {
 export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [peekState, setPeekState] = useState("idle"); // "idle" | "open" | "closing"
   const [hidden, setHidden] = useState(false);
   const [isScrolled, setIsScrolled] = useState(() => (typeof window !== "undefined" ? window.scrollY > 24 : false));
+  const peekTimersRef = useRef([]);
+  const userInteractedRef = useRef(false);
+
+  const cancelAutoPeek = useCallback(() => {
+    userInteractedRef.current = true;
+    peekTimersRef.current.forEach((id) => clearTimeout(id));
+    peekTimersRef.current = [];
+    setPeekState("idle");
+  }, []);
+
+  // Animación introductoria cada vez que inicia la página en móvil: abre y cierra el menú de la flechita
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isMobile = window.matchMedia?.("(max-width: 720px)")?.matches;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (!isMobile || reduceMotion) return;
+
+    const tOpen = setTimeout(() => {
+      if (userInteractedRef.current) return;
+      setPeekState("open");
+    }, 650);
+
+    const tClosing = setTimeout(() => {
+      if (userInteractedRef.current) return;
+      setPeekState("closing");
+    }, 2450);
+
+    const tEnd = setTimeout(() => {
+      if (userInteractedRef.current) return;
+      setPeekState("idle");
+    }, 2760);
+
+    peekTimersRef.current = [tOpen, tClosing, tEnd];
+    return () => {
+      peekTimersRef.current.forEach((id) => clearTimeout(id));
+      peekTimersRef.current = [];
+    };
+  }, []);
 
   useEffect(() => {
     let lastScroll = window.scrollY;
@@ -33,6 +72,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
       } else if (currentScroll > lastScroll + 6) {
         setHidden(true);
         setMoreOpen(false);
+        cancelAutoPeek();
       } else if (currentScroll < lastScroll - 4) {
         setHidden(false);
       }
@@ -49,7 +89,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [cancelAutoPeek]);
 
   const isHeroOverlay = page === "home" && !isScrolled;
 
@@ -89,8 +129,11 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   ];
 
   const hasActiveExtra = mobileExtraLinks.some((item) => item.route === page);
+  const drawerVisible = moreOpen || peekState !== "idle";
+  const drawerExpanded = moreOpen || peekState === "open";
 
   const handleNav = (p) => {
+    cancelAutoPeek();
     navigate(p);
     setMenuOpen(false);
     setMoreOpen(false);
@@ -238,7 +281,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
 
       {/* Mobile Bottom Navigation */}
       <nav
-        className={`mobile-bottom-nav${moreOpen ? " is-expanded" : ""}`}
+        className={`mobile-bottom-nav${drawerExpanded ? " is-expanded" : ""}`}
         aria-label="Navegación móvil"
         style={{
           transition: "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
@@ -246,14 +289,18 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
         }}
       >
         {/* Menú desplegable sobre la cinta inferior */}
-        {moreOpen && (
-          <div className="bottom-nav-more-drawer" role="menu" aria-label="Más secciones">
+        {drawerVisible && (
+          <div
+            className={`bottom-nav-more-drawer${!moreOpen && peekState === "closing" ? " is-closing" : ""}${!moreOpen && peekState === "open" ? " is-peeking" : ""}`}
+            role="menu"
+            aria-label="Más secciones"
+          >
             <div className="bottom-nav-more-head">
               <span>Más opciones</span>
               <button
                 type="button"
                 className="bottom-nav-more-close"
-                onClick={() => setMoreOpen(false)}
+                onClick={() => { cancelAutoPeek(); setMoreOpen(false); }}
                 aria-label="Cerrar más opciones"
               >
                 <CloseIcon size={12} />
@@ -288,15 +335,23 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
         {/* Pestaña de flechita centrada unida al borde superior de la cinta */}
         <button
           type="button"
-          className={`bottom-nav-more-tab${moreOpen ? " is-open" : ""}${hasActiveExtra ? " has-active" : ""}`}
-          onClick={() => setMoreOpen((v) => !v)}
-          aria-expanded={moreOpen}
-          aria-label={moreOpen ? "Ocultar más secciones" : "Mostrar más secciones"}
+          className={`bottom-nav-more-tab${drawerExpanded ? " is-open" : ""}${hasActiveExtra ? " has-active" : ""}`}
+          onClick={() => {
+            if (peekState !== "idle") {
+              cancelAutoPeek();
+              setMoreOpen(true);
+              return;
+            }
+            cancelAutoPeek();
+            setMoreOpen((v) => !v);
+          }}
+          aria-expanded={drawerExpanded}
+          aria-label={drawerExpanded ? "Ocultar más secciones" : "Mostrar más secciones"}
         >
           <span className="bottom-nav-more-chevron">
             <ChevronUpIcon size={14} />
           </span>
-          {hasActiveExtra && !moreOpen && <span className="bottom-nav-more-active-dot" aria-hidden="true" />}
+          {hasActiveExtra && !drawerExpanded && <span className="bottom-nav-more-active-dot" aria-hidden="true" />}
         </button>
 
         {mobileTabs.map(([p, IconComp, label, isBeta]) => {

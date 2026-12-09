@@ -496,38 +496,27 @@ export const Home = ({
 
             if (newsCollapsed) {
               return (
-                <div
-                  className="card fade-in"
-                  style={{
-                    padding: "10px 16px",
-                    borderRadius: 14,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    flexWrap: "wrap"
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1 }}>
-                    <span style={{ fontSize: 15 }}>📢</span>
-                    <span style={{ fontSize: 12.5, fontWeight: 800, color: "var(--primary-blue)", flexShrink: 0 }}>Novedades:</span>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-dark)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {n.titulo}
-                    </span>
-                    {isNew && (
-                      <span style={{ background: "#EF4444", color: "#fff", fontSize: 9.5, fontWeight: 800, padding: "2px 7px", borderRadius: 99, letterSpacing: 0.4, flexShrink: 0 }}>
-                        NUEVO
+                <div className="card news-collapsed-card fade-in">
+                  <div className="news-collapsed-top">
+                    <div className="news-collapsed-meta">
+                      <span className="news-collapsed-kicker">
+                        <span aria-hidden="true">📢</span>
+                        <span>Novedades</span>
                       </span>
-                    )}
+                      {isNew && (
+                        <span className="news-new-pill">NUEVO</span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost news-collapsed-btn"
+                      onClick={() => setNewsCollapsed(false)}
+                    >
+                      <span>Ver aviso</span>
+                      <span aria-hidden="true">▼</span>
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    style={{ padding: "5px 12px", fontSize: 12, borderRadius: 9 }}
-                    onClick={() => setNewsCollapsed(false)}
-                  >
-                    Ver aviso ▼
-                  </button>
+                  <div className="news-collapsed-title">{n.titulo}</div>
                 </div>
               );
             }
@@ -606,8 +595,8 @@ export const Home = ({
                   )}
 
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
-                      <div style={{ fontSize: 15.5, fontWeight: 800, color: "var(--text-dark)", lineHeight: 1.3 }}>{n.titulo}</div>
+                    <div className="news-banner-title-row">
+                      <div className="news-banner-title">{n.titulo}</div>
                       <span style={{ fontSize: 11.5, color: "var(--text-light)", fontWeight: 600, flexShrink: 0 }}>🗓️ {formatFechaExacta(n.createdAt)}</span>
                     </div>
                     <p className="news-preview-clamp">{n.contenido}</p>
