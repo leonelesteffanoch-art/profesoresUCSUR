@@ -614,17 +614,17 @@ export const Acerca = ({ navigate, profesores = [] }) => {
             </div>
           </RevealBlock>
 
-          {/* Reconocimiento anónimo para quienes leen hasta el final */}
+          {/* Reconocimiento para quienes leen hasta el final */}
           <RevealBlock delay={140}>
             <div className={`acerca-read-card${yaLeyoHastaElFinal ? " is-done" : ""}`}>
               <div className="acerca-read-copy">
                 <div className="acerca-read-eyebrow">
-                  {yaLeyoHastaElFinal ? "HUELLA ANÓNIMA REGISTRADA" : "SI LLEGASTE HASTA EL FINAL"}
+                  {yaLeyoHastaElFinal ? "MARCA REGISTRADA" : "SI LLEGASTE HASTA EL FINAL"}
                 </div>
                 <p className="acerca-read-msg">
                   {yaLeyoHastaElFinal
-                    ? "Gracias por tomarte el tiempo de leer esta historia completa. ¡Muchos éxitos este ciclo en la Científica!"
-                    : "Gracias por leer hasta aquí. Si esta historia te representó, deja tu señal 100% anónima (solo 1 vez por persona)."}
+                    ? "Gracias por leer. ¡Muchos éxitos este ciclo en la Científica!"
+                    : "Gracias por leer."}
                 </p>
               </div>
 
@@ -640,21 +640,21 @@ export const Acerca = ({ navigate, profesores = [] }) => {
                     {yaLeyoHastaElFinal ? <CheckIcon size={14} /> : <SparklesIcon size={14} />}
                   </span>
                   <span>
-                    {yaLeyoHastaElFinal ? "Leído hasta el final" : "¡Leí hasta el final! · Mucho ánimo"}
+                    {yaLeyoHastaElFinal ? "¡Gracias por leer!" : "Deja tu marca"}
                   </span>
                   {lecturasCount !== null && lecturasCount > 0 && (
                     <span className="acerca-read-count font-mono tabular-nums">{lecturasCount}</span>
                   )}
                 </button>
-                <div className="acerca-read-meta font-mono">
-                  {lecturasCount === null || lecturasCount === 0
-                    ? "100% anónimo · Sin registro"
-                    : yaLeyoHastaElFinal
-                    ? lecturasCount === 1
-                      ? "Eres el primer estudiante en llegar hasta aquí"
-                      : `Tú y ${lecturasCount - 1} ${lecturasCount - 1 === 1 ? "estudiante más llegaron" : "estudiantes más llegaron"} al final`
-                    : `${lecturasCount} ${lecturasCount === 1 ? "persona llegó" : "personas llegaron"} hasta aquí`}
-                </div>
+                {lecturasCount !== null && lecturasCount > 0 && (
+                  <div className="acerca-read-meta font-mono">
+                    {yaLeyoHastaElFinal
+                      ? lecturasCount === 1
+                        ? "Eres la primera persona en dejar su marca"
+                        : `Tú y ${lecturasCount - 1} ${lecturasCount - 1 === 1 ? "persona más dejaron" : "personas más dejaron"} su marca`
+                      : `${lecturasCount} ${lecturasCount === 1 ? "persona dejó" : "personas dejaron"} su marca`}
+                  </div>
+                )}
               </div>
             </div>
           </RevealBlock>

@@ -41,17 +41,17 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
     const tOpen = setTimeout(() => {
       if (userInteractedRef.current) return;
       setPeekState("open");
-    }, 650);
+    }, 420);
 
     const tClosing = setTimeout(() => {
       if (userInteractedRef.current) return;
       setPeekState("closing");
-    }, 2450);
+    }, 1420);
 
     const tEnd = setTimeout(() => {
       if (userInteractedRef.current) return;
       setPeekState("idle");
-    }, 2760);
+    }, 1660);
 
     peekTimersRef.current = [tOpen, tClosing, tEnd];
     return () => {
@@ -335,7 +335,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
         {/* Pestaña de flechita centrada unida al borde superior de la cinta */}
         <button
           type="button"
-          className={`bottom-nav-more-tab${drawerExpanded ? " is-open" : ""}${hasActiveExtra ? " has-active" : ""}`}
+          className={`bottom-nav-more-tab${drawerExpanded ? " is-open" : ""}${!moreOpen && peekState !== "idle" ? " is-peeking" : ""}${hasActiveExtra ? " has-active" : ""}`}
           onClick={() => {
             if (peekState !== "idle") {
               cancelAutoPeek();
