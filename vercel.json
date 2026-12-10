@@ -26,6 +26,6 @@
     { "source": "/feedback", "destination": "/feedback.html" },
     { "source": "/noticias", "destination": "/noticias.html" },
     { "source": "/agregar", "destination": "/agregar.html" },
-    { "source": "/((?!api/|assets/|.*\\.(?:html|ico|png|jpg|jpeg|svg|webp|webmanifest|xml|txt|json)$).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|_vercel/|.*\\.(?:html|ico|png|jpg|jpeg|svg|webp|webmanifest|xml|txt|json)$).*)", "destination": "/index.html" }
   ]
 }
