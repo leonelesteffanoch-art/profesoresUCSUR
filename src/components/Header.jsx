@@ -10,7 +10,6 @@ import {
   LightbulbIcon,
   SettingsIcon,
   CloseIcon,
-  NewsIcon,
   InfoIcon,
   ChevronUpIcon,
 } from "./UI/Icons.jsx";
@@ -96,7 +95,6 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const links = [
     ["home", HomeIcon, "Inicio"],
     ["ranking", TrophyIcon, "Ranking"],
-    ["noticias", NewsIcon, "Publicaciones"],
     ["solicitudes", BallotIcon, "Secciones Adicionales"],
     ["agregar", PlusIcon, "Agregar Profesor"],
     ["feedback", LightbulbIcon, "Sugerencias"],
@@ -106,7 +104,6 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const drawerLinks = [
     ["home", HomeIcon, "Inicio"],
     ["ranking", TrophyIcon, "Ranking"],
-    ["noticias", NewsIcon, "Publicaciones"],
     ["solicitudes", BallotIcon, "Secciones Adicionales"],
     ["agregar", PlusIcon, "Agregar Profesor"],
     ["feedback", LightbulbIcon, "Sugerencias"],
@@ -117,14 +114,13 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const mobileTabs = [
     ["home", HomeIcon, "Inicio"],
     ["ranking", TrophyIcon, "Ranking"],
-    ["noticias", NewsIcon, "Publicaciones"],
+    ["solicitudes", BallotIcon, "Secciones"],
     ["agregar", PlusIcon, "Agregar"],
     ["feedback", LightbulbIcon, "Sugerir"]
   ];
 
   const mobileExtraLinks = [
     { route: "acerca", icon: InfoIcon, label: "Sobre la plataforma", desc: "Historia, principios y descargo" },
-    { route: "solicitudes", icon: BallotIcon, label: "Secciones Adicionales", desc: "Pide o vota cursos y secciones" },
     { route: "admin", icon: SettingsIcon, label: "Administración", desc: "Panel de moderación" },
   ];
 

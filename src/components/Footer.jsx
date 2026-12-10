@@ -5,7 +5,6 @@ import {
   HomeIcon,
   InfoIcon,
   LightbulbIcon,
-  NewsIcon,
   PlusIcon,
   SettingsIcon,
   ShieldIcon,
@@ -18,7 +17,6 @@ export const Footer = ({ onNavigate }) => {
   const plataformaLinks = [
     { route: "home", icon: HomeIcon, label: "Inicio / Directorio" },
     { route: "ranking", icon: TrophyIcon, label: "Ranking de Profesores" },
-    { route: "noticias", icon: NewsIcon, label: "Publicaciones UCSUR" },
     { route: "solicitudes", icon: BallotIcon, label: "Secciones Adicionales" },
   ];
 
