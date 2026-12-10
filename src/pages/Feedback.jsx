@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { SeoHead } from "../components/SEO/SeoHead.jsx";
+import { B } from "../constants.js";
 import {
   SparklesIcon,
   ShieldIcon,
@@ -14,10 +15,10 @@ import {
 import { formatFecha, toMillis } from "../utils/helpers.js";
 
 const CATEGORIAS_SUGERENCIA = [
-  { id: "Idea / Mejora", icon: <LightbulbIcon size={15} />, label: "Nueva función", desc: "Propón mejoras para la web", accent: "#0ea5e9" },
-  { id: "Datos / Cursos", icon: <BookIcon size={15} />, label: "Corregir datos", desc: "Curso duplicado o facultad", accent: "#a855f7" },
-  { id: "Error / Bug", icon: <BugIcon size={15} />, label: "Reportar fallo", desc: "Algo no carga o falla", accent: "#f43f5e" },
-  { id: "Comentario", icon: <MessageIcon size={15} />, label: "Otro mensaje", desc: "Duda o saludo al equipo", accent: "#f97316" }
+  { id: "Idea / Mejora", icon: <LightbulbIcon size={15} />, label: "Nueva función", desc: "Propón mejoras para la web" },
+  { id: "Datos / Cursos", icon: <BookIcon size={15} />, label: "Corregir datos", desc: "Curso duplicado o facultad" },
+  { id: "Error / Bug", icon: <BugIcon size={15} />, label: "Reportar fallo", desc: "Algo no carga o falla" },
+  { id: "Comentario", icon: <MessageIcon size={15} />, label: "Otro mensaje", desc: "Duda o saludo al equipo" }
 ];
 
 const parseMensajeCategoria = (rawMensaje = "") => {
@@ -65,20 +66,20 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
               <span>Construido por y para estudiantes</span>
             </div>
             <h1 className="page-hero-title">
-              Buzón de Ideas <em className="cinema-em">y Sugerencias</em>
+              Buzón de Ideas y Sugerencias
             </h1>
             <p className="page-hero-subtitle">
               ¿Qué te gustaría ver en la próxima actualización de <strong>ProfesoresUCSUR</strong>? Tu mensaje llega directo al panel de administración y podemos responderte aquí mismo en el mural público.
             </p>
           </div>
 
-          <div className="feedback-hero-trust" style={{ borderTop: "3px solid #34d399" }}>
-            <span style={{ width: 38, height: 38, borderRadius: 11, background: "rgba(52, 211, 153, 0.16)", color: "#6ee7b7", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, border: "1px solid rgba(52, 211, 153, 0.34)" }}>
+          <div className="feedback-hero-trust">
+            <span style={{ width: 34, height: 34, borderRadius: 10, background: "rgba(74, 222, 128, 0.16)", color: "#86efac", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, border: "1px solid rgba(134, 239, 172, 0.3)" }}>
               <ShieldIcon size={18} />
             </span>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "#fff" }}>100% Anónimo</div>
-              <div style={{ fontSize: 12, color: "rgba(203, 213, 225, 0.88)", marginTop: 2 }}>Sin registros ni correos obligatorios</div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: 14.5, fontWeight: 700, color: "#fff" }}>100% Anónimo</div>
+              <div style={{ fontSize: 12, color: "rgba(226, 232, 240, 0.85)", marginTop: 1 }}>Sin registros ni correos obligatorios</div>
             </div>
           </div>
         </div>
@@ -87,7 +88,7 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
       <div className="feedback-layout">
         {/* Columna Formulario */}
         <div className="feedback-form">
-          <div className="bento-card card-pad fade-in" style={{ "--bento-accent": "#38bdf8" }}>
+          <div className="card card-pad fade-in" style={{ border: "1px solid var(--border-color)" }}>
             {enviadoExito ? (
               <div className="fade-in" style={{ textAlign: "center", padding: "24px 10px" }}>
                 <div style={{ width: 52, height: 52, borderRadius: 16, background: "rgba(16, 185, 129, 0.14)", color: "var(--green-text)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px", border: "1px solid rgba(16, 185, 129, 0.3)" }}>
@@ -112,16 +113,13 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
             ) : (
               <>
                 <div style={{ marginBottom: 18 }}>
-                  <div className="section-kicker section-kicker--cyan" style={{ marginBottom: 6 }}>
-                    ENVÍO ANÓNIMO // DIRECTO AL EQUIPO
-                  </div>
-                  <h2 style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 700, color: "var(--text-dark)", display: "flex", alignItems: "center", gap: 9 }}>
-                    <span className="bento-icon-pill" style={{ width: 32, height: 32, borderRadius: 10, "--bento-accent": "#0ea5e9" }}>
+                  <h2 style={{ fontSize: 18.5, fontWeight: 700, color: "var(--text-dark)", display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ width: 28, height: 28, borderRadius: 9, background: "var(--light-blue)", color: "var(--blue-text)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                       <PenIcon size={14} />
                     </span>
                     <span>Envíanos tu mensaje</span>
                   </h2>
-                  <p style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 5 }}>
+                  <p style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>
                     Elige una categoría para ayudarnos a priorizarlo
                   </p>
                 </div>
@@ -137,19 +135,14 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
                         aria-pressed={active}
                         onClick={() => setCategoria(cat.id)}
                         className={`cat-select-card${active ? " active" : ""}`}
-                        style={active ? {
-                          borderColor: cat.accent,
-                          background: `color-mix(in srgb, ${cat.accent} 13%, var(--card-bg))`,
-                          boxShadow: `0 6px 16px color-mix(in srgb, ${cat.accent} 18%, transparent)`
-                        } : undefined}
                       >
                         {active && (
-                          <span style={{ position: "absolute", top: 9, right: 9, color: cat.accent, display: "inline-flex" }}>
+                          <span style={{ position: "absolute", top: 9, right: 9, color: "var(--blue-text)", display: "inline-flex" }}>
                             <CheckIcon size={13} />
                           </span>
                         )}
-                        <div style={{ fontSize: 13, fontWeight: 700, color: active ? "var(--text-dark)" : "var(--text-dark)", display: "flex", alignItems: "center", gap: 6, paddingRight: active ? 16 : 0 }}>
-                          <span style={{ color: active ? cat.accent : "var(--text-muted)", display: "inline-flex" }}>{cat.icon}</span>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: active ? "var(--blue-text)" : "var(--text-dark)", display: "flex", alignItems: "center", gap: 6, paddingRight: active ? 16 : 0 }}>
+                          <span style={{ color: active ? "var(--blue-text)" : "var(--text-muted)", display: "inline-flex" }}>{cat.icon}</span>
                           <span>{cat.label}</span>
                         </div>
                         <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3, lineHeight: 1.35 }}>{cat.desc}</div>
@@ -246,16 +239,26 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
 
         {/* Columna Mural de Respuestas a la Comunidad */}
         <div className="feedback-answers">
-          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span className="bento-icon-pill" style={{ width: 42, height: 42, borderRadius: 13, "--bento-accent": "#f59e0b" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
+              <span
+                style={{
+                  background: "var(--light-blue)",
+                  color: "var(--blue-text)",
+                  borderRadius: 12,
+                  width: 40,
+                  height: 40,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  border: "1px solid rgba(21, 96, 170, 0.2)"
+                }}
+              >
                 <MessageIcon size={19} />
               </span>
               <div>
-                <div className="section-kicker section-kicker--amber" style={{ marginBottom: 3 }}>
-                  MURAL PÚBLICO // TRANSPARENCIA
-                </div>
-                <h2 style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, color: "var(--text-dark)" }}>
+                <h2 style={{ fontSize: 19, fontWeight: 700, color: "var(--text-dark)" }}>
                   Mural de Respuestas Oficiales
                 </h2>
                 <p style={{ fontSize: 12.5, color: "var(--text-muted)" }}>Sugerencias de alumnos respondidas por administración</p>
@@ -273,15 +276,16 @@ export const Feedback = ({ navigate, crearFeedback, feedbacks }) => {
                 return (
                   <div
                     key={f.id}
-                    className="bento-card card-pad fade-in"
+                    className="card card-pad fade-in"
                     style={{
+                      position: "relative",
+                      overflow: "hidden",
                       display: "flex",
                       flexDirection: "column",
-                      gap: 14,
-                      "--bento-accent": "#38bdf8"
+                      gap: 14
                     }}
                   >
-                    <div className="prof-card-accent-bar" style={{ background: "var(--spectrum-bar)" }} />
+                    <div className="prof-card-accent-bar" style={{ background: `linear-gradient(90deg, ${B}, #38bdf8)` }} />
                     {/* Pregunta del estudiante */}
                     <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                       <div

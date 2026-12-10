@@ -2,6 +2,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
 import App from './App.jsx'
+import { ErrorBoundary } from './components/UI/ErrorBoundary.jsx'
 import { reloadOnceForChunkError } from './utils/lazyWithRetry.js'
 
 window.addEventListener('vite:preloadError', (event) => {
@@ -10,9 +11,11 @@ window.addEventListener('vite:preloadError', (event) => {
 })
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <HelmetProvider>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </HelmetProvider>
+  <ErrorBoundary onGoHome={() => window.location.assign('/')}>
+    <HelmetProvider>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </HelmetProvider>
+  </ErrorBoundary>
 )
