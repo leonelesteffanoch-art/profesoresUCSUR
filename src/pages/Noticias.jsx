@@ -12,6 +12,7 @@ import {
   CheckIcon,
   ShareIcon,
   ArrowRightIcon,
+  SparklesIcon,
 } from "../components/UI/Icons.jsx";
 import { formatFechaExacta, normalizeText, toMillis } from "../utils/helpers.js";
 import { uploadNoticiaImage } from "../utils/imageUpload.js";
@@ -28,6 +29,7 @@ export const Noticias = ({
   const [busqueda, setBusqueda] = useState("");
   const [soloConImagen, setSoloConImagen] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [showPhotoBox, setShowPhotoBox] = useState(false);
   const [showUrlField, setShowUrlField] = useState(false);
   const [titulo, setTitulo] = useState("");
   const [contenido, setContenido] = useState("");
@@ -71,13 +73,12 @@ export const Noticias = ({
     return () => window.removeEventListener("keydown", onKey);
   }, [showForm, expandedNews]);
 
-  const openComposer = ({ focusTitle = true, pickImage = false } = {}) => {
+  // Nunca dispara el selector de archivos automáticamente: solo abre el modal
+  const openComposer = ({ withPhotoZone = false, focusTitle = true } = {}) => {
     setFormErr("");
+    setShowPhotoBox(withPhotoZone || Boolean(imagenUrl));
     setShowForm(true);
-    if (pickImage) {
-      // Llamado síncrono dentro del gesto del usuario para evitar bloqueo en Safari/móvil
-      fileInputRef.current?.click();
-    } else if (focusTitle) {
+    if (focusTitle) {
       setTimeout(() => titleInputRef.current?.focus(), 80);
     }
   };
@@ -91,13 +92,13 @@ export const Noticias = ({
       if (!res.publicUrl) throw new Error("No se pudo obtener la URL pública.");
       setImagenUrl(res.publicUrl);
       setImgMeta({ sizeKB: res.sizeKB, width: res.width, height: res.height });
-      showToast?.(`🖼️ Imagen optimizada a ${res.sizeKB} KB y lista.`);
+      showToast?.(`🖼️ Imagen lista (${res.sizeKB} KB).`);
     } catch (err) {
       console.error("Error subiendo imagen de noticia:", err);
       const msg = err?.message || "No se pudo subir la imagen.";
       setFormErr(
         /bucket|not found|policy|row-level|security/i.test(msg)
-          ? "Aún falta activar el almacenamiento de imágenes en Supabase o verificar permisos. Mientras tanto puedes pegar una URL externa."
+          ? "Aún falta activar el almacenamiento de imágenes en Supabase o verificar permisos. Puedes pegar una URL externa."
           : msg
       );
     } finally {
@@ -119,6 +120,7 @@ export const Noticias = ({
         const file = item.getAsFile();
         if (file) {
           e.preventDefault();
+          setShowPhotoBox(true);
           processImageFile(file);
           return;
         }
@@ -131,6 +133,7 @@ export const Noticias = ({
     setDragOver(false);
     const file = e.dataTransfer?.files?.[0];
     if (file && file.type?.startsWith("image/")) {
+      setShowPhotoBox(true);
       processImageFile(file);
     }
   };
@@ -152,7 +155,7 @@ export const Noticias = ({
       return;
     }
     if (cleanImg && !/^https?:\/\//i.test(cleanImg)) {
-      setFormErr("La URL de la imagen debe empezar por https:// o http://.");
+      setFormErr("La URL debe empezar por https:// o http://.");
       return;
     }
 
@@ -186,6 +189,7 @@ export const Noticias = ({
         setContenido("");
         setImagenUrl("");
         setImgMeta(null);
+        setShowPhotoBox(false);
         setShowUrlField(false);
         setShowForm(false);
       }
@@ -203,13 +207,13 @@ export const Noticias = ({
         return;
       }
     } catch {
-      // Usuario canceló navigator.share o no soportado; hacemos fallback a copiar
+      // Usuario canceló navigator.share o no soportado; fallback a copiar
     }
     try {
       await navigator.clipboard.writeText(`${item.titulo} — ${shareUrl}`);
-      showToast?.("🔗 Enlace copiado para compartir.");
+      showToast?.("🔗 Enlace copiado.");
     } catch {
-      showToast?.("📰 Copia la URL desde tu navegador para compartir.");
+      showToast?.("📰 Copia la URL desde tu navegador.");
     }
   };
 
@@ -218,40 +222,43 @@ export const Noticias = ({
   return (
     <div className="page-shell-wide">
       <SeoHead routeKey="noticias" />
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        onChange={handleImagePick}
-        style={{ display: "none" }}
-        id="noticia-file-input"
-      />
 
-      {/* Hero Banner */}
-      <section className="page-hero fade-in" aria-label="Noticias de la Universidad">
+      {/* Hero Colorido y Centrado */}
+      <section className="page-hero noticias-hero fade-in" aria-label="Noticias de la Universidad">
+        <div className="noticias-hero-orb noticias-hero-orb--cyan" aria-hidden="true" />
+        <div className="noticias-hero-orb noticias-hero-orb--orange" aria-hidden="true" />
+        <div className="noticias-hero-orb noticias-hero-orb--violet" aria-hidden="true" />
         <div className="page-hero-grid" aria-hidden="true" />
         <div className="page-hero-beam" aria-hidden="true" />
-        <div className="page-hero-inner" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
-          <div style={{ flex: "1 1 320px", maxWidth: 660 }}>
-            <div className="page-hero-eyebrow">
-              <NewsIcon size={13} style={{ color: "#fde68a" }} />
-              <span>Comunidad UCSUR</span>
-              <span className="beta-badge">BETA</span>
-            </div>
-            <h1 className="page-hero-title">
-              Noticias de la Universidad
-            </h1>
-            <p className="page-hero-subtitle">
-              Eventos, becas, charlas, ferias y comunicados estudiantiles de la Científica del Sur compartidos por la misma comunidad.
-            </p>
+
+        {/* Elementos gráficos flotantes decorativos */}
+        <div className="noticias-hero-float noticias-hero-float--left" aria-hidden="true">
+          <NewsIcon size={20} style={{ color: "#38bdf8" }} />
+        </div>
+        <div className="noticias-hero-float noticias-hero-float--right" aria-hidden="true">
+          <SparklesIcon size={20} style={{ color: "#fb923c" }} />
+        </div>
+
+        <div className="page-hero-inner noticias-hero-inner">
+          <div className="page-hero-eyebrow">
+            <SparklesIcon size={13} style={{ color: "#fde68a" }} />
+            <span>Comunidad UCSUR</span>
+            <span className="beta-badge">BETA</span>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, flexShrink: 0 }}>
+          <h1 className="page-hero-title noticias-hero-title">
+            Noticias <span className="noticias-hero-accent">UCSUR</span>
+          </h1>
+
+          <p className="page-hero-subtitle noticias-hero-sub">
+            Eventos, becas y comunicados compartidos por estudiantes.
+          </p>
+
+          <div className="noticias-hero-actions">
             <button
               type="button"
-              className="btn-cta"
-              onClick={() => openComposer({ focusTitle: true })}
-              style={{ fontSize: 14, padding: "12px 22px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+              className="btn-cta noticias-hero-cta"
+              onClick={() => openComposer({ withPhotoZone: false, focusTitle: true })}
             >
               <PlusIcon size={16} />
               <span>Crear noticia</span>
@@ -260,52 +267,51 @@ export const Noticias = ({
               type="button"
               className="hero-quick-btn"
               onClick={() => navigate("feedback")}
-              style={{ justifyContent: "center" }}
             >
               <LightbulbIcon size={15} style={{ color: "#fde68a" }} />
-              <span>Sugerir mejora</span>
+              <span>Sugerencias</span>
             </button>
           </div>
         </div>
       </section>
 
-      {/* Barra estilo Facebook: "¿Qué quieres compartir con UCSUR?" */}
+      {/* Barra estilo Facebook limpia y compacta */}
       <div className="card fb-composer-card fade-in">
         <div className="fb-composer-top">
           <div className="noticias-author-avatar" aria-hidden="true">U</div>
           <button
             type="button"
             className="fb-composer-trigger"
-            onClick={() => openComposer({ focusTitle: true })}
+            onClick={() => openComposer({ withPhotoZone: false, focusTitle: true })}
           >
-            ¿Qué evento, comunicado o novedad quieres compartir con UCSUR?
+            ¿Qué noticia quieres compartir hoy?
           </button>
         </div>
 
         <div className="fb-composer-actions">
           <button
             type="button"
-            className="fb-composer-action-btn"
-            onClick={() => openComposer({ pickImage: true })}
+            className="fb-composer-action-btn fb-composer-action-btn--green"
+            onClick={() => openComposer({ withPhotoZone: true, focusTitle: false })}
           >
-            <ImageIcon size={17} style={{ color: "#10b981" }} />
+            <ImageIcon size={16} />
             <span>Foto / Flyer</span>
           </button>
           <button
             type="button"
-            className="fb-composer-action-btn"
-            onClick={() => openComposer({ focusTitle: true })}
+            className="fb-composer-action-btn fb-composer-action-btn--blue"
+            onClick={() => openComposer({ withPhotoZone: false, focusTitle: true })}
           >
-            <NewsIcon size={17} style={{ color: "var(--primary-blue)" }} />
-            <span>Comunicado o evento</span>
+            <NewsIcon size={16} />
+            <span>Aviso o evento</span>
           </button>
         </div>
       </div>
 
       {/* Barra de búsqueda y filtro */}
       {noticiasComunidad.length > 0 && (
-        <div className="card" style={{ padding: "12px 16px", marginBottom: 22, display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
-          <div style={{ position: "relative", flex: "1 1 240px", minWidth: 0 }}>
+        <div className="card noticias-filter-bar">
+          <div style={{ position: "relative", flex: "1 1 220px", minWidth: 0 }}>
             <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-light)", display: "flex", pointerEvents: "none" }}>
               <SearchIcon size={15} />
             </span>
@@ -313,7 +319,7 @@ export const Noticias = ({
               className="input"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar charlas, becas, eventos o sedes..."
+              placeholder="Buscar eventos, charlas, becas..."
               style={{ paddingLeft: 36, paddingRight: busqueda ? 34 : 14, fontSize: 13.5 }}
             />
             {busqueda && (
@@ -344,7 +350,7 @@ export const Noticias = ({
               }}
             >
               <ImageIcon size={13} />
-              <span>Solo con imagen</span>
+              <span>Con foto</span>
             </button>
             <span className="font-mono tabular-nums" style={{ fontSize: 12, fontWeight: 700, color: "var(--text-light)", padding: "0 4px" }}>
               {filteredNoticias.length} {filteredNoticias.length === 1 ? "noticia" : "noticias"}
@@ -353,28 +359,44 @@ export const Noticias = ({
         </div>
       )}
 
-      {/* Lista de Noticias */}
+      {/* Lista o estado vacío centrado con elementos gráficos */}
       {filteredNoticias.length === 0 ? (
-        <div className="card" style={{ padding: "54px 24px", textAlign: "center" }}>
-          <div style={{ width: 64, height: 64, borderRadius: 20, background: "var(--light-blue)", color: "var(--primary-blue)", display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-            <NewsIcon size={28} />
+        <div className="card noticias-empty fade-in">
+          <div className="noticias-empty-graphic" aria-hidden="true">
+            <span className="noticias-empty-ring" />
+            <span className="noticias-empty-badge">
+              <NewsIcon size={28} />
+            </span>
+            <span className="noticias-empty-spark">
+              <SparklesIcon size={14} />
+            </span>
           </div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 18.5, fontWeight: 700, color: "var(--text-dark)", marginBottom: 6 }}>
-            {noticiasComunidad.length === 0 ? "Estrena la sección de Noticias UCSUR" : "No hay noticias que coincidan"}
-          </div>
-          <p style={{ fontSize: 14, color: "var(--text-muted)", maxWidth: 440, margin: "0 auto 22px", lineHeight: 1.6 }}>
+
+          <h2 className="noticias-empty-title">
+            {noticiasComunidad.length === 0 ? "Aún no hay noticias" : "Sin resultados"}
+          </h2>
+          <p className="noticias-empty-desc">
             {noticiasComunidad.length === 0
-              ? "Sé el primero en compartir un evento, charla, beca o aviso útil para toda la comunidad universitaria."
-              : "Prueba con otras palabras clave o quita el filtro de imagen."}
+              ? "Comparte el primer evento, beca o aviso para UCSUR."
+              : "Prueba con otras palabras o quita el filtro."}
           </p>
           {noticiasComunidad.length === 0 ? (
-            <button type="button" className="btn btn-blue" onClick={() => openComposer({ focusTitle: true })} style={{ padding: "11px 22px", fontSize: 14 }}>
+            <button
+              type="button"
+              className="btn btn-blue"
+              onClick={() => openComposer({ withPhotoZone: false, focusTitle: true })}
+              style={{ padding: "11px 22px", fontSize: 14, borderRadius: 14 }}
+            >
               <PlusIcon size={15} />
-              <span>Crear primera publicación</span>
+              <span>Publicar primera noticia</span>
             </button>
           ) : (
-            <button type="button" className="btn btn-ghost" onClick={() => { setBusqueda(""); setSoloConImagen(false); }}>
-              Ver todas las noticias
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => { setBusqueda(""); setSoloConImagen(false); }}
+            >
+              Ver todas
             </button>
           )}
         </div>
@@ -385,14 +407,13 @@ export const Noticias = ({
             const hasValidImg = Boolean(n.imagenUrl) && !brokenImgs[n.id];
             return (
               <article key={n.id} className="card fade-in noticias-card" style={{ animationDelay: `${Math.min(idx, 8) * 0.03}s` }}>
-                {/* Cabecera tipo publicación social */}
                 <div className="noticias-card-head">
-                  <div className="noticias-author-avatar" style={{ width: 32, height: 32, fontSize: 12 }} aria-hidden="true">U</div>
+                  <div className="noticias-author-avatar" style={{ width: 34, height: 34, fontSize: 12 }} aria-hidden="true">U</div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dark)", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                       <span>Comunidad UCSUR</span>
                       {isNew && (
-                        <span className="pill" style={{ background: "#EF4444", color: "#fff", fontSize: 9.5, padding: "1px 7px" }}>
+                        <span className="pill" style={{ background: "linear-gradient(135deg, #ef4444, #f97316)", color: "#fff", fontSize: 9.5, padding: "1px 8px" }}>
                           NUEVO
                         </span>
                       )}
@@ -403,7 +424,6 @@ export const Noticias = ({
                   </div>
                 </div>
 
-                {/* Portada opcional */}
                 {hasValidImg && (
                   <button
                     type="button"
@@ -422,19 +442,19 @@ export const Noticias = ({
                   </button>
                 )}
 
-                <div style={{ padding: "14px 18px 18px", display: "flex", flexDirection: "column", flex: 1, gap: 10 }}>
+                <div className="noticias-card-body">
                   <h2
                     onClick={() => setExpandedNews(n)}
-                    style={{ fontFamily: "var(--font-display)", fontSize: 17.5, fontWeight: 700, color: "var(--text-dark)", lineHeight: 1.3, margin: 0, cursor: "pointer" }}
+                    className="noticias-card-title"
                   >
                     {n.titulo}
                   </h2>
 
-                  <p className="news-preview-clamp" style={{ margin: 0, flex: 1, fontSize: 14, lineHeight: 1.6, color: "var(--text-muted)" }}>
+                  <p className="news-preview-clamp noticias-card-text">
                     {n.contenido}
                   </p>
 
-                  <div style={{ display: "flex", gap: 8, alignItems: "center", paddingTop: 12, borderTop: "1px solid var(--border-color)" }}>
+                  <div className="noticias-card-foot">
                     <button
                       type="button"
                       className="btn btn-blue"
@@ -480,9 +500,8 @@ export const Noticias = ({
             onDrop={handleDrop}
             style={dragOver ? { borderColor: "var(--primary-blue)", boxShadow: "0 0 0 3px rgba(59, 130, 246, 0.35)" } : undefined}
           >
-            {/* Header centrado estilo Facebook */}
             <div className="fb-modal-header">
-              <h2 id="fb-create-title" className="fb-modal-title">Crear publicación</h2>
+              <h2 id="fb-create-title" className="fb-modal-title">Crear noticia</h2>
               <button
                 type="button"
                 className="fb-modal-close"
@@ -494,7 +513,6 @@ export const Noticias = ({
             </div>
 
             <div className="fb-modal-body">
-              {/* Fila de autor / audiencia */}
               <div className="fb-modal-author">
                 <div className="noticias-author-avatar" aria-hidden="true">U</div>
                 <div>
@@ -503,25 +521,21 @@ export const Noticias = ({
                   </div>
                   <div className="fb-audience-pill">
                     <ShieldIcon size={11} style={{ color: "var(--green-text)" }} />
-                    <span>Público en Noticias · Anónimo</span>
+                    <span>Público · Anónimo</span>
                   </div>
                 </div>
               </div>
 
-              {/* Título */}
-              <div>
-                <input
-                  ref={titleInputRef}
-                  id="noticia-titulo"
-                  className="fb-title-input"
-                  maxLength={120}
-                  value={titulo}
-                  onChange={(e) => setTitulo(e.target.value)}
-                  placeholder="Título del comunicado, evento o aviso..."
-                />
-              </div>
+              <input
+                ref={titleInputRef}
+                id="noticia-titulo"
+                className="fb-title-input"
+                maxLength={120}
+                value={titulo}
+                onChange={(e) => setTitulo(e.target.value)}
+                placeholder="Título corto..."
+              />
 
-              {/* Detalles */}
               <div>
                 <textarea
                   id="noticia-contenido"
@@ -529,19 +543,28 @@ export const Noticias = ({
                   maxLength={1000}
                   value={contenido}
                   onChange={(e) => setContenido(e.target.value)}
-                  placeholder="¿Qué quieres compartir con la comunidad? Cuenta fecha, sede, carrera o detalles importantes (también puedes pegar una imagen con Ctrl+V)..."
+                  placeholder="Cuéntanos de qué trata (fecha, sede o detalles)..."
                 />
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, color: "var(--text-light)", fontWeight: 600 }}>
                   <span className="font-mono tabular-nums">{contenido.length} / 1000</span>
                   {contenido.trim().length > 0 && contenido.trim().length < 10 && (
-                    <span style={{ color: "var(--orange-text)" }}>Escribe al menos 10 caracteres</span>
+                    <span style={{ color: "var(--orange-text)" }}>Mínimo 10 caracteres</span>
                   )}
                 </div>
               </div>
 
-              {/* Vista previa de imagen subida o pegada */}
+              {/* Dropzone explícita: solo abre archivos al presionarla */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleImagePick}
+                style={{ display: "none" }}
+                id="noticia-file-input"
+              />
+
               {uploadingImg && (
-                <div style={{ padding: "24px 16px", borderRadius: 16, border: "1.5px dashed var(--primary-blue)", background: "var(--light-blue)", textAlign: "center", fontSize: 13.5, fontWeight: 700, color: "var(--blue-text)" }}>
+                <div className="fb-dropzone-loading">
                   Optimizando y subiendo imagen...
                 </div>
               )}
@@ -565,13 +588,30 @@ export const Noticias = ({
                   {imgMeta && (
                     <div style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 700, color: "var(--green-text)", borderTop: "1px solid var(--border-color)" }}>
                       <CheckIcon size={13} />
-                      <span>Imagen optimizada ({imgMeta.sizeKB} KB · {imgMeta.width}×{imgMeta.height})</span>
+                      <span>Optimizada ({imgMeta.sizeKB} KB)</span>
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Campo opcional de URL de imagen */}
+              {!uploadingImg && !imagenUrl && showPhotoBox && (
+                <button
+                  type="button"
+                  className="fb-dropzone-btn fade-in"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <span className="fb-dropzone-icon">
+                    <ImageIcon size={20} />
+                  </span>
+                  <span style={{ fontWeight: 700, fontSize: 13.5, color: "var(--text-dark)" }}>
+                    Toca para elegir una foto o flyer
+                  </span>
+                  <span style={{ fontSize: 11.5, color: "var(--text-light)" }}>
+                    También puedes arrastrarla o pegarla aquí
+                  </span>
+                </button>
+              )}
+
               {showUrlField && (
                 <div className="fade-in" style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <input
@@ -587,32 +627,36 @@ export const Noticias = ({
                     onClick={() => setShowUrlField(false)}
                     style={{ padding: "8px 11px", fontSize: 12 }}
                   >
-                    Ocultar
+                    Cerrar
                   </button>
                 </div>
               )}
 
-              {/* Barra "Agrega a tu publicación" estilo Facebook */}
+              {/* Barra inferior "Agrega a tu publicación" */}
               <div className="fb-add-bar">
-                <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--text-dark)" }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text-dark)" }}>
                   Agrega a tu publicación
                 </span>
                 <div className="fb-add-bar-tools">
-                  <label
-                    htmlFor="noticia-file-input"
+                  <button
+                    type="button"
                     className="fb-tool-circle fb-tool-circle--green"
-                    title="Subir foto o flyer"
-                    aria-label="Subir foto o flyer"
-                    style={{ cursor: uploadingImg ? "wait" : "pointer" }}
+                    onClick={() => {
+                      setShowPhotoBox(true);
+                      fileInputRef.current?.click();
+                    }}
+                    title="Subir foto"
+                    aria-label="Subir foto"
+                    disabled={uploadingImg}
                   >
                     <ImageIcon size={17} />
-                  </label>
+                  </button>
                   <button
                     type="button"
                     className="fb-tool-circle fb-tool-circle--blue"
                     onClick={() => setShowUrlField((v) => !v)}
-                    title="Pegar enlace de imagen"
-                    aria-label="Pegar enlace de imagen"
+                    title="URL de imagen"
+                    aria-label="URL de imagen"
                     aria-pressed={showUrlField}
                   >
                     <NewsIcon size={16} />
