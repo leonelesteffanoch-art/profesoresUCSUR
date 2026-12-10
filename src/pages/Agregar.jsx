@@ -161,9 +161,11 @@ export const Agregar = ({
         <div className="page-hero-inner">
           <div className="page-hero-eyebrow">
             <UsersIcon size={13} style={{ color: "#fde68a" }} />
-            <span>Contribuir a la guía</span>
+            <span>Contribuir a la guía // Comunidad</span>
           </div>
-          <h1 className="page-hero-title">Agregar Profesor o Curso</h1>
+          <h1 className="page-hero-title">
+            Agregar <em className="cinema-em">Profesor o Curso</em>
+          </h1>
           <p className="page-hero-subtitle">
             Ayuda a mantener actualizada la guía colaborativa de docentes de la Científica del Sur.
           </p>
@@ -184,15 +186,16 @@ export const Agregar = ({
                   className={`mode-switch-card${active ? " active" : ""}`}
                 >
                   <span style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: 10,
+                    width: 36,
+                    height: 36,
+                    borderRadius: 11,
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
                     flexShrink: 0,
-                    background: active ? "rgba(21, 96, 170, 0.12)" : "rgba(255, 255, 255, 0.14)",
-                    color: active ? "#0c447c" : "#ffffff"
+                    background: active ? "linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(37, 99, 235, 0.16))" : "rgba(255, 255, 255, 0.1)",
+                    border: active ? "1px solid rgba(37, 99, 235, 0.25)" : "1px solid rgba(255, 255, 255, 0.16)",
+                    color: active ? "#0c447c" : "#7dd3fc"
                   }}>
                     {icon}
                   </span>
@@ -208,13 +211,17 @@ export const Agregar = ({
       </section>
 
       {addMode === "nuevo" && (
-        <div className="card card-pad fade-in agregar-grid">
+        <div className="bento-card card-pad fade-in agregar-grid" style={{ "--bento-accent": "#38bdf8" }}>
+          <div className="prof-card-accent-bar" style={{ background: "var(--spectrum-bar)" }} />
           
           {/* Columna Izquierda: Datos del Profesor */}
           <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, paddingBottom: 12, borderBottom: "1px solid var(--border-color)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 11, paddingBottom: 14, borderBottom: "1px solid var(--border-color)" }}>
               <span className="step-number">01</span>
-              <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 17, color: "var(--text-dark)" }}>Datos del docente</span>
+              <div>
+                <div className="section-kicker section-kicker--cyan" style={{ marginBottom: 2 }}>IDENTIDAD // PASO 01</div>
+                <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 17.5, color: "var(--text-dark)" }}>Datos del docente</div>
+              </div>
             </div>
 
             <div>
@@ -404,11 +411,12 @@ export const Agregar = ({
           
           {/* Columna Derecha: Reseña Inicial */}
           <div style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 12, borderBottom: "1px solid var(--border-color)", marginBottom: 18, gap: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 14, borderBottom: "1px solid var(--border-color)", marginBottom: 18, gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
                 <span className="step-number step-number--orange">02</span>
                 <div>
-                  <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, color: "var(--text-dark)", fontSize: 17 }}>Tu primera reseña</div>
+                  <div className="section-kicker section-kicker--amber" style={{ marginBottom: 2 }}>CALIFICACIÓN // PASO 02</div>
+                  <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, color: "var(--text-dark)", fontSize: 17.5 }}>Tu primera reseña</div>
                   <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>{addProf.incluirResena ? "Incluir calificación inicial" : "Solo registrar al docente"}</div>
                 </div>
               </div>
@@ -535,9 +543,11 @@ export const Agregar = ({
       )}
 
       {addMode === "curso" && (
-        <div className="card card-pad fade-in" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div className="bento-card card-pad fade-in" style={{ display: "flex", flexDirection: "column", gap: 20, "--bento-accent": "#f97316" }}>
+          <div className="prof-card-accent-bar" style={{ background: "linear-gradient(90deg, #fb923c, #ec4899, #38bdf8)" }} />
           <div>
-            <label htmlFor="assign-prof-search" style={{ fontSize: 14, fontWeight: 700, color: "var(--text-dark)", display: "block", marginBottom: 8 }}>
+            <div className="section-kicker section-kicker--amber" style={{ marginBottom: 6 }}>ASIGNACIÓN // NUEVO CURSO EN PERFIL</div>
+            <label htmlFor="assign-prof-search" style={{ fontFamily: "var(--font-display)", fontSize: 16, fontWeight: 700, color: "var(--text-dark)", display: "block", marginBottom: 9 }}>
               1. Busca y selecciona al profesor existente
             </label>
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>

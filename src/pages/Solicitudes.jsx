@@ -84,57 +84,42 @@ export const Solicitudes = ({
         <div className="page-hero-grid" aria-hidden="true" />
         <div className="page-hero-beam" aria-hidden="true" />
         <div className="page-hero-inner" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
-          <div style={{ flex: "1 1 280px", minWidth: 0 }}>
+          <div style={{ flex: "1 1 300px", minWidth: 0 }}>
             <div className="page-hero-eyebrow">
               <BallotIcon size={13} style={{ color: "#86efac" }} />
-              <span>Organización estudiantil</span>
+              <span>Organización estudiantil // Demanda real</span>
             </div>
             <h1 className="page-hero-title">
-              Secciones Adicionales
+              Secciones <em className="cinema-em">Adicionales</em>
             </h1>
             <p className="page-hero-subtitle">
               ¿Tu curso se cruzó o se cerraron las vacantes? Crea o apoya una solicitud para reunir alumnos interesados y sustentar la demanda de una nueva sección.
             </p>
           </div>
 
-          {/* Quick Stats */}
-          <div className="solicitudes-hero-stats">
-            <div
-              style={{
-                background: "rgba(255,255,255,0.11)",
-                backdropFilter: "blur(10px)",
-                WebkitBackdropFilter: "blur(10px)",
-                border: "1px solid rgba(255,255,255,0.18)",
-                borderRadius: 16,
-                padding: "14px 12px",
-                textAlign: "center"
-              }}
-            >
-              <div className="font-mono tabular-nums" style={{ fontSize: 24, fontWeight: 700, color: "#fff", lineHeight: 1 }}>
-                {(solicitudes || []).length}
-              </div>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: "rgba(226,232,240,0.85)", marginTop: 6 }}>
-                Cursos pedidos
-              </div>
+          {/* Telemetría viva */}
+          <div
+            className="telemetry-strip"
+            style={{ flex: "1 1 280px", maxWidth: 420, padding: "12px 14px" }}
+            role="list"
+            aria-label="Resumen de solicitudes"
+          >
+            <div className="telemetry-item" role="listitem">
+              <span className="telemetry-val telemetry-val--cyan tabular-nums">{(solicitudes || []).length}</span>
+              <span className="telemetry-lbl">Cursos pedidos</span>
             </div>
-            <div
-              style={{
-                background: "rgba(249, 115, 22, 0.22)",
-                backdropFilter: "blur(10px)",
-                WebkitBackdropFilter: "blur(10px)",
-                border: "1px solid rgba(253, 186, 116, 0.42)",
-                borderRadius: 16,
-                padding: "14px 12px",
-                textAlign: "center"
-              }}
-            >
-              <div className="font-mono tabular-nums" style={{ fontSize: 24, fontWeight: 700, color: "#fed7aa", lineHeight: 1, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <FlameIcon size={18} style={{ color: "#fb923c" }} />
-                <span>{totalVotosAcumulados}</span>
+            <div className="telemetry-sep" aria-hidden="true" />
+            <div className="telemetry-item" role="listitem">
+              <div className="telemetry-val-row">
+                <FlameIcon size={16} style={{ color: "#fb923c" }} />
+                <span className="telemetry-val telemetry-val--pink tabular-nums">{totalVotosAcumulados}</span>
               </div>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: "rgba(255,255,255,0.92)", marginTop: 6 }}>
-                Votos totales
-              </div>
+              <span className="telemetry-lbl">Votos totales</span>
+            </div>
+            <div className="telemetry-sep" aria-hidden="true" />
+            <div className="telemetry-item" role="listitem">
+              <span className="telemetry-val telemetry-val--violet tabular-nums">{SEDES.length}</span>
+              <span className="telemetry-lbl">Sedes activas</span>
             </div>
           </div>
         </div>
@@ -143,19 +128,22 @@ export const Solicitudes = ({
       <div className="solicitudes-layout">
         {/* Creation / Search Section */}
         <div
-          className="card card-pad fade-in solicitudes-form-sticky"
-          style={{ border: cursoSeleccionado ? "1.5px solid var(--primary-blue)" : "1px solid var(--border-color)" }}
+          className="bento-card card-pad fade-in solicitudes-form-sticky"
+          style={{ "--bento-accent": cursoSeleccionado ? "#0ea5e9" : "#38bdf8" }}
           ref={formRef}
         >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
           <div>
-            <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--text-dark)", display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ width: 28, height: 28, borderRadius: 9, background: "var(--light-blue)", color: "var(--blue-text)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+            <div className="section-kicker section-kicker--cyan" style={{ marginBottom: 7 }}>
+              01 // NUEVA SOLICITUD
+            </div>
+            <h2 style={{ fontFamily: "var(--font-display)", fontSize: 18.5, fontWeight: 700, color: "var(--text-dark)", display: "flex", alignItems: "center", gap: 9 }}>
+              <span className="bento-icon-pill" style={{ width: 32, height: 32, borderRadius: 10, "--bento-accent": "#0ea5e9" }}>
                 <PlusIcon size={15} />
               </span>
               <span>Solicitar apertura de sección</span>
             </h2>
-            <p style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 5, lineHeight: 1.45 }}>
+            <p style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.45 }}>
               Busca un curso del catálogo o escribe uno nuevo si aún no figura.
             </p>
           </div>
@@ -436,9 +424,12 @@ export const Solicitudes = ({
       <div style={{ minWidth: 0 }}>
       <div className="solicitudes-toolbar">
         <div>
-          <h2 style={{ fontSize: 19, fontWeight: 800, color: "var(--text-dark)" }}>
+          <div className="section-kicker section-kicker--amber" style={{ marginBottom: 4 }}>
+            02 // CONVOCATORIAS ACTIVAS
+          </div>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, color: "var(--text-dark)" }}>
             Solicitudes Activas{" "}
-            <span className="tabular-nums" style={{ fontSize: 14, color: "var(--text-muted)", fontWeight: 700 }}>
+            <span className="font-mono tabular-nums" style={{ fontSize: 14, color: "var(--text-muted)", fontWeight: 700 }}>
               ({solMostradas.length})
             </span>
           </h2>
@@ -469,25 +460,29 @@ export const Solicitudes = ({
             )}
           </div>
           <div className="sede-filter-strip">
-            {["Todas", ...SEDES].map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={filtroSedeVista === s}
-                onClick={() => setFiltroSedeVista(s)}
-                className="tab"
-                style={{
-                  background: filtroSedeVista === s ? "var(--primary-blue)" : "var(--surface-subtle)",
-                  color: filtroSedeVista === s ? "#fff" : "var(--text-medium)",
-                  border: `1px solid ${filtroSedeVista === s ? "var(--primary-blue)" : "var(--border-color)"}`,
-                  whiteSpace: "nowrap",
-                  padding: "8px 14px",
-                  fontSize: 12.5
-                }}
-              >
-                {s}
-              </button>
-            ))}
+            {["Todas", ...SEDES].map((s) => {
+              const active = filtroSedeVista === s;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFiltroSedeVista(s)}
+                  className="tab"
+                  style={{
+                    background: active ? "linear-gradient(135deg, #0ea5e9, #2563eb)" : "var(--surface-subtle)",
+                    color: active ? "#fff" : "var(--text-medium)",
+                    border: `1px solid ${active ? "rgba(56, 189, 248, 0.5)" : "var(--border-color)"}`,
+                    boxShadow: active ? "0 4px 14px rgba(37, 99, 235, 0.28)" : "none",
+                    whiteSpace: "nowrap",
+                    padding: "8px 14px",
+                    fontSize: 12.5
+                  }}
+                >
+                  {s}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -687,11 +682,13 @@ export const Solicitudes = ({
             );
           })
         ) : (
-          <div className="card card-pad" style={{ textAlign: "center", padding: "44px 20px", color: "var(--text-light)" }}>
-            <div style={{ fontSize: 42, marginBottom: 12 }}>🌱</div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-dark)" }}>No hay solicitudes activas con este filtro</div>
-            <div style={{ fontSize: 13, marginTop: 6, color: "var(--text-muted)" }}>
-              Busca un curso en el panel de arriba y sé el primero en abrir la convocatoria.
+          <div className="bento-card card-pad" style={{ textAlign: "center", padding: "48px 20px", "--bento-accent": "#38bdf8" }}>
+            <div className="bento-icon-pill" style={{ width: 48, height: 48, borderRadius: 15, margin: "0 auto 14px", "--bento-accent": "#38bdf8" }}>
+              <BallotIcon size={22} />
+            </div>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 700, color: "var(--text-dark)" }}>No hay solicitudes activas con este filtro</div>
+            <div style={{ fontSize: 13.5, marginTop: 6, color: "var(--text-muted)" }}>
+              Busca un curso en el panel y sé el primero en abrir la convocatoria.
             </div>
           </div>
         )}

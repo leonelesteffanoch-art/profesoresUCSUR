@@ -1,10 +1,28 @@
 import { useState, useMemo } from "react";
 import { supabase } from "../services/supabase.js";
 import { SeoHead } from "../components/SEO/SeoHead.jsx";
-import { B, BD, OR, CRIT, SEDES, FACULTADES, FAC_COLOR, FAC_EMOJI } from "../constants.js";
+import { B, OR, CRIT, SEDES, FACULTADES, FAC_COLOR, FAC_EMOJI } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
-import { BookIcon } from "../components/UI/Icons.jsx";
+import {
+  BookIcon,
+  LayoutGridIcon,
+  WandIcon,
+  UsersIcon,
+  MessageIcon,
+  BallotIcon,
+  MegaphoneIcon,
+  AlertTriangleIcon,
+  LightbulbIcon,
+  ArchiveIcon,
+  LockIcon,
+  LogOutIcon,
+  SettingsIcon,
+  SparklesIcon,
+  CheckIcon,
+  ShieldIcon,
+  ArrowRightIcon,
+} from "../components/UI/Icons.jsx";
 import { formatFecha, toMillis, avg, ratingColor, normalizeText, capitalizeName, formatCourseName, normalizeCourseKey, scoreCourseQuality, resolveCanonicalCourse, courseSimilarity, validateCourseInput, isScoredReview } from "../utils/helpers.js";
 import { uploadNoticiaImage } from "../utils/imageUpload.js";
 
@@ -460,23 +478,40 @@ export default function Admin({
 
   if (!adminUser) {
     return (
-      <div style={{ maxWidth: 420, margin: "72px auto", padding: "0 16px" }}>
+      <div className="admin-login-wrap">
         <SeoHead
           title="Administración | ProfesoresUCSUR"
           description="Panel interno de administración de ProfesoresUCSUR."
           path="/admin"
           noindex
         />
-        <div className="card fade-in" style={{ padding: "40px 32px", textAlign: "center", boxShadow: "var(--shadow-lg)", borderTop: `5px solid ${B}` }}>
-          <div style={{ width: 64, height: 64, borderRadius: 20, background: "var(--light-blue)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, margin: "0 auto 18px" }}>🔐</div>
-          <h2 style={{ fontSize: 24, fontWeight: 800, color: "var(--text-dark)", marginBottom: 6 }}>Centro de Administración</h2>
-          <p style={{ fontSize: 13.5, color: "var(--text-muted)", marginBottom: 28, fontWeight: 500 }}>Inicia sesión con tu cuenta de administrador UCSUR</p>
+        <div className="admin-login-card fade-in">
+          <div className="prof-card-accent-bar" style={{ background: "var(--spectrum-bar)" }} />
+          <div className="bento-icon-pill" style={{ display: "flex", width: 58, height: 58, borderRadius: 18, margin: "0 auto 16px", "--bento-accent": "#0ea5e9" }}>
+            <LockIcon size={25} />
+          </div>
+          <div className="section-kicker section-kicker--cyan" style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
+            ACCESO RESTRINGIDO // UCSUR
+          </div>
+          <h1 style={{ fontFamily: "var(--font-display)", fontSize: 26, fontWeight: 700, color: "var(--text-dark)", letterSpacing: "-0.03em", marginBottom: 6 }}>
+            Centro de <em className="cinema-em">Administración</em>
+          </h1>
+          <p style={{ fontSize: 13.5, color: "var(--text-muted)", marginBottom: 26, fontWeight: 500, lineHeight: 1.5 }}>
+            Inicia sesión con tu cuenta de administrador para moderar reseñas y mantener la plataforma.
+          </p>
           <input className="input" type="email" value={adminEmail} onChange={e => setAdminEmail(e.target.value)} placeholder="Correo electrónico" style={{ marginBottom: 12, padding: "14px 16px" }} />
           <input className="input" type="password" value={adminPass} onChange={e => setAdminPass(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter") handleLogin(); }}
             placeholder="Contraseña" style={{ marginBottom: 18, padding: "14px 16px" }} />
-          <button className="btn btn-blue" style={{ width: "100%", padding: 15, fontSize: 15 }} disabled={adminLoading} onClick={handleLogin}>
-            {adminLoading ? "Verificando acceso..." : "Ingresar al Panel →"}
+          <button
+            type="button"
+            className="btn-cta"
+            style={{ width: "100%", padding: 15, fontSize: 15, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+            disabled={adminLoading}
+            onClick={handleLogin}
+          >
+            <span>{adminLoading ? "Verificando acceso..." : "Ingresar al Panel"}</span>
+            {!adminLoading && <ArrowRightIcon size={16} />}
           </button>
         </div>
       </div>
@@ -484,15 +519,15 @@ export default function Admin({
   }
 
   const navItems = [
-    { id: "dashboard", icon: "📊", label: "Centro de Control", section: "GENERAL" },
-    { id: "mantenimiento", icon: "🪄", label: "Cursos y Limpieza", badge: diagnostico.totalIssues, badgeColor: OR, section: "GENERAL" },
-    { id: "profesores", icon: "👨‍🏫", label: "Profesores", badge: profsWithSugerenciasCount, badgeColor: "#F59E0B", section: "GESTIÓN" },
-    { id: "resenas", icon: "💬", label: "Reseñas", section: "GESTIÓN" },
-    { id: "solicitudes", icon: "🗳️", label: "Secciones Pedidas", badge: solicitudes?.length || 0, badgeColor: B, section: "GESTIÓN" },
-    { id: "noticias", icon: "📢", label: "Avisos y Publicaciones", section: "GESTIÓN" },
-    { id: "reportes", icon: "🚨", label: "Reportes", badge: groupedPendingReportes.length, badgeColor: "#EF4444", section: "MODERACIÓN" },
-    { id: "feedbacks", icon: "💡", label: "Buzón Sugerencias", badge: unrepliedFeedbacksCount, badgeColor: "#EAB308", section: "MODERACIÓN" },
-    { id: "archivo", icon: "🗃️", label: "Historial", section: "MODERACIÓN" }
+    { id: "dashboard", Icon: LayoutGridIcon, label: "Centro de Control", section: "GENERAL" },
+    { id: "mantenimiento", Icon: WandIcon, label: "Cursos y Limpieza", badge: diagnostico.totalIssues, badgeColor: OR, section: "GENERAL" },
+    { id: "profesores", Icon: UsersIcon, label: "Profesores", badge: profsWithSugerenciasCount, badgeColor: "#F59E0B", section: "GESTIÓN" },
+    { id: "resenas", Icon: MessageIcon, label: "Reseñas", section: "GESTIÓN" },
+    { id: "solicitudes", Icon: BallotIcon, label: "Secciones Pedidas", badge: solicitudes?.length || 0, badgeColor: B, section: "GESTIÓN" },
+    { id: "noticias", Icon: MegaphoneIcon, label: "Avisos y Publicaciones", section: "GESTIÓN" },
+    { id: "reportes", Icon: AlertTriangleIcon, label: "Reportes", badge: groupedPendingReportes.length, badgeColor: "#EF4444", section: "MODERACIÓN" },
+    { id: "feedbacks", Icon: LightbulbIcon, label: "Buzón Sugerencias", badge: unrepliedFeedbacksCount, badgeColor: "#EAB308", section: "MODERACIÓN" },
+    { id: "archivo", Icon: ArchiveIcon, label: "Historial", section: "MODERACIÓN" }
   ];
 
   const totalResenasGlobal = profesores.reduce((sum, p) => sum + (p.totalReseñas || 0), 0);
@@ -507,55 +542,61 @@ export default function Admin({
       />
       {/* SIDEBAR EN ESCRITORIO */}
       <aside className="card admin-sidebar">
-        <div style={{ padding: "8px 10px 16px", borderBottom: "1px solid var(--border-color)", marginBottom: 6 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 38, height: 38, borderRadius: 12, background: `linear-gradient(135deg, ${B}, ${BD})`, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 800 }}>
-              ⚙️
-            </div>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ fontSize: 14.5, fontWeight: 800, color: "var(--text-dark)" }}>Admin UCSUR</div>
-              <div style={{ fontSize: 11, color: "var(--text-light)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{adminUser.email}</div>
-            </div>
+        <div className="admin-sidebar-brand">
+          <div className="admin-sidebar-avatar">
+            <SettingsIcon size={19} />
+          </div>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "var(--text-dark)" }}>Admin UCSUR</div>
+            <div className="font-mono" style={{ fontSize: 10.5, color: "var(--text-light)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{adminUser.email}</div>
           </div>
         </div>
 
         {["GENERAL", "GESTIÓN", "MODERACIÓN"].map(sec => (
-          <div key={sec} style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 10.5, fontWeight: 800, color: "var(--text-light)", padding: "6px 12px 4px", letterSpacing: 0.8 }}>{sec}</div>
-            {navItems.filter(item => item.section === sec).map(item => (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`admin-nav-btn${activeTab === item.id ? " active" : ""}`}
-              >
-                <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ fontSize: 16 }}>{item.icon}</span>
-                  <span>{item.label}</span>
-                </span>
-                {item.badge > 0 && (
-                  <span style={{
-                    background: activeTab === item.id ? "#fff" : item.badgeColor,
-                    color: activeTab === item.id ? B : "#fff",
-                    fontSize: 11,
-                    fontWeight: 800,
-                    padding: "2px 8px",
-                    borderRadius: 999
-                  }}>
-                    {item.badge}
+          <div key={sec} style={{ marginBottom: 6 }}>
+            <div className="admin-nav-section-label">{sec}</div>
+            {navItems.filter(item => item.section === sec).map(item => {
+              const IconComp = item.Icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`admin-nav-btn${isActive ? " active" : ""}`}
+                >
+                  <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                    <IconComp size={16} style={{ color: isActive ? "#38bdf8" : "var(--text-light)" }} />
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.label}</span>
                   </span>
-                )}
-              </button>
-            ))}
+                  {item.badge > 0 && (
+                    <span className="font-mono tabular-nums" style={{
+                      background: isActive ? "var(--primary-blue)" : item.badgeColor,
+                      color: "#fff",
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: 999,
+                      flexShrink: 0
+                    }}>
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         ))}
 
         <div style={{ marginTop: 8, paddingTop: 12, borderTop: "1px solid var(--border-color)" }}>
           <button
+            type="button"
             className="btn btn-ghost"
-            style={{ width: "100%", fontSize: 12.5, padding: "10px" }}
+            style={{ width: "100%", fontSize: 12.5, padding: "10px", gap: 7 }}
             onClick={async () => { if (supabase) await supabase.auth.signOut(); navigate("home"); }}
           >
-            🚪 Cerrar sesión
+            <LogOutIcon size={14} />
+            <span>Cerrar sesión</span>
           </button>
         </div>
       </aside>
@@ -563,126 +604,151 @@ export default function Admin({
       {/* CONTENIDO PRINCIPAL */}
       <div style={{ minWidth: 0 }}>
         {/* Barra superior compacta en Móvil */}
-        <div className="admin-mobile-tabs custom-scrollbar">
-          {navItems.map(item => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className="tab"
-              style={{
-                background: activeTab === item.id ? B : "var(--card-bg)",
-                color: activeTab === item.id ? "#fff" : "var(--text-muted)",
-                border: `1px solid ${activeTab === item.id ? B : "var(--border-color)"}`,
-                whiteSpace: "nowrap",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "8px 14px",
-                borderRadius: 999,
-                flexShrink: 0
-              }}
-            >
-              <span>{item.icon}</span>
-              <span>{item.label}</span>
-              {item.badge > 0 && (
-                <span style={{
-                  background: activeTab === item.id ? "#fff" : item.badgeColor,
-                  color: activeTab === item.id ? B : "#fff",
-                  fontSize: 10.5,
-                  fontWeight: 800,
-                  padding: "1px 6px",
-                  borderRadius: 999
-                }}>
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          ))}
+        <div className="admin-mobile-tabs hide-scrollbar">
+          {navItems.map(item => {
+            const IconComp = item.Icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`admin-subtab-btn${isActive ? " active" : ""}`}
+                style={{ padding: "8px 13px", borderRadius: 999, fontSize: 12.5 }}
+              >
+                <IconComp size={14} />
+                <span>{item.label}</span>
+                {item.badge > 0 && (
+                  <span className="font-mono tabular-nums" style={{
+                    background: isActive ? "var(--primary-blue)" : item.badgeColor,
+                    color: "#fff",
+                    fontSize: 10,
+                    fontWeight: 700,
+                    padding: "1px 6px",
+                    borderRadius: 999
+                  }}>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="admin-subtab-btn"
+            style={{ padding: "8px 13px", borderRadius: 999, fontSize: 12, color: "var(--danger-text)", borderColor: "var(--danger-border)" }}
+            onClick={async () => { if (supabase) await supabase.auth.signOut(); navigate("home"); }}
+          >
+            <LogOutIcon size={13} />
+            <span>Salir</span>
+          </button>
         </div>
 
         {/* 📊 TAB 1: DASHBOARD INTERACTIVO ("CENTRO DE CONTROL") */}
         {activeTab === "dashboard" && (
           <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-            {/* Banner de Bienvenida y Estado de Salud */}
-            <div className="card" style={{ padding: "24px 26px", background: `linear-gradient(135deg, ${BD} 0%, ${B} 100%)`, color: "#fff", border: "none", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 18 }}>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.8, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 4 }}>
-                  Panel de Control v2 · Tiempo Real
+            {/* Banner de Bienvenida estilo Hero Acerca */}
+            <section className="page-hero" style={{ marginBottom: 0 }}>
+              <div className="page-hero-grid" aria-hidden="true" />
+              <div className="page-hero-beam" aria-hidden="true" />
+              <div className="page-hero-inner" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 18 }}>
+                <div>
+                  <div className="page-hero-eyebrow">
+                    <SparklesIcon size={13} style={{ color: "#fde68a" }} />
+                    <span>Panel de Control // Tiempo real</span>
+                  </div>
+                  <h2 className="page-hero-title" style={{ marginBottom: 8 }}>
+                    Centro de Control <em className="cinema-em">UCSUR</em>
+                  </h2>
+                  <p className="page-hero-subtitle">
+                    Limpia cursos duplicados en 1 clic, modera reportes y gestiona toda la comunidad estudiantil desde un solo lugar.
+                  </p>
                 </div>
-                <h2 style={{ fontSize: 24, fontWeight: 800, marginBottom: 6 }}>¡Hola, Administrador! 👋</h2>
-                <p style={{ fontSize: 13.5, opacity: 0.88, maxWidth: 520, lineHeight: 1.5 }}>
-                  Desde aquí puedes limpiar cursos duplicados en 1 clic, moderar reseñas y gestionar toda la comunidad de ProfesoresUCSUR.
-                </p>
-              </div>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 <button
+                  type="button"
                   onClick={() => { setActiveTab("mantenimiento"); setMaintSubTab("asistente"); }}
-                  className="btn"
-                  style={{ background: OR, color: "#fff", fontWeight: 800, padding: "11px 18px", boxShadow: "0 6px 20px rgba(0,0,0,0.2)" }}
+                  className="btn-cta"
+                  style={{ padding: "12px 20px", display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0 }}
                 >
-                  🪄 Ir al Limpiador de Cursos ({diagnostico.autoCambiosLista.length})
+                  <WandIcon size={15} />
+                  <span>Ir al Limpiador ({diagnostico.autoCambiosLista.length})</span>
                 </button>
               </div>
-            </div>
+            </section>
 
-            {/* Tarjetas KPI Interactivas (Clic para ir a la sección) */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: 14 }}>
+            {/* Tarjetas KPI Bento Interactivas */}
+            <div className="admin-kpi-grid">
               {[
-                { label: "Profesores", n: profesores.length, sub: `${profesores.filter(p => (p.totalReseñas || 0) === 0).length} sin reseñas`, icon: "👨‍🏫", color: B, tab: "profesores" },
-                { label: "Cursos Únicos", n: allCursosAdmin.length, sub: diagnostico.autoCambiosLista.length > 0 ? `⚠️ ${diagnostico.autoCambiosLista.length} por unificar` : "✨ Catálogo limpio", icon: "📚", color: "#8B5CF6", tab: "mantenimiento" },
-                { label: "Reseñas Totales", n: totalResenasGlobal, sub: todasResenas.length ? `${todasResenas.length} cargadas` : "Clic para inspeccionar", icon: "💬", color: "#059669", tab: "resenas" },
-                { label: "Reportes Pendientes", n: groupedPendingReportes.length, sub: groupedPendingReportes.length > 0 ? `${pendingReportes.length} ${pendingReportes.length === 1 ? "reporte en total" : "reportes acumulados"}` : "Todo en orden", icon: "🚨", color: "#DC2626", tab: "reportes" },
-                { label: "Sugerencias Facultad", n: profsWithSugerenciasCount, sub: "Enviadas por alumnos", icon: "💡", color: "#F59E0B", tab: "profesores", action: () => { setActiveTab("profesores"); setQuickFilterProf("sugerencias"); } },
-                { label: "Buzón sin responder", n: unrepliedFeedbacksCount, sub: `${pendingFeedbacks.length} activas en total`, icon: "🗣️", color: "#EAB308", tab: "feedbacks" }
-              ].map(s => (
-                <div
-                  key={s.label}
-                  onClick={() => s.action ? s.action() : setActiveTab(s.tab)}
-                  className="card card-hover"
-                  style={{ padding: "18px 20px", borderLeft: `5px solid ${s.color}`, display: "flex", flexDirection: "column", justifyContent: "space-between" }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                    <span style={{ fontSize: 24 }}>{s.icon}</span>
-                    <span style={{ fontSize: 11, color: "var(--text-light)", fontWeight: 700 }}>Ver →</span>
-                  </div>
-                  <div style={{ fontSize: 30, fontWeight: 800, color: "var(--text-dark)", lineHeight: 1.1 }}>{s.n}</div>
-                  <div style={{ fontSize: 13, color: "var(--text-dark)", fontWeight: 700, marginTop: 4 }}>{s.label}</div>
-                  <div style={{ fontSize: 11.5, color: s.color, fontWeight: 600, marginTop: 4 }}>{s.sub}</div>
-                </div>
-              ))}
+                { label: "Profesores", n: profesores.length, sub: `${profesores.filter(p => (p.totalReseñas || 0) === 0).length} sin reseñas`, Icon: UsersIcon, color: "#38bdf8", tab: "profesores" },
+                { label: "Cursos Únicos", n: allCursosAdmin.length, sub: diagnostico.autoCambiosLista.length > 0 ? `${diagnostico.autoCambiosLista.length} por unificar` : "Catálogo limpio", Icon: BookIcon, color: "#a855f7", tab: "mantenimiento" },
+                { label: "Reseñas Totales", n: totalResenasGlobal, sub: todasResenas.length ? `${todasResenas.length} cargadas` : "Clic para inspeccionar", Icon: MessageIcon, color: "#10b981", tab: "resenas" },
+                { label: "Reportes Pendientes", n: groupedPendingReportes.length, sub: groupedPendingReportes.length > 0 ? `${pendingReportes.length} ${pendingReportes.length === 1 ? "reporte en total" : "reportes acumulados"}` : "Todo en orden", Icon: AlertTriangleIcon, color: "#ef4444", tab: "reportes" },
+                { label: "Sugerencias Facultad", n: profsWithSugerenciasCount, sub: "Enviadas por alumnos", Icon: LightbulbIcon, color: "#f59e0b", tab: "profesores", action: () => { setActiveTab("profesores"); setQuickFilterProf("sugerencias"); } },
+                { label: "Buzón sin responder", n: unrepliedFeedbacksCount, sub: `${pendingFeedbacks.length} activas en total`, Icon: MegaphoneIcon, color: "#ec4899", tab: "feedbacks" }
+              ].map(s => {
+                const IconComp = s.Icon;
+                return (
+                  <button
+                    key={s.label}
+                    type="button"
+                    onClick={() => s.action ? s.action() : setActiveTab(s.tab)}
+                    className="admin-kpi-card"
+                    style={{ "--bento-accent": s.color }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+                      <span className="bento-icon-pill" style={{ "--bento-accent": s.color }}>
+                        <IconComp size={18} />
+                      </span>
+                      <span className="font-mono" style={{ fontSize: 10.5, color: "var(--text-light)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <span>VER</span>
+                        <ArrowRightIcon size={11} />
+                      </span>
+                    </div>
+                    <div>
+                      <div className="tabular-nums" style={{ fontFamily: "var(--font-display)", fontSize: 30, fontWeight: 700, color: "var(--text-dark)", lineHeight: 1.05 }}>{s.n}</div>
+                      <div style={{ fontSize: 13.5, color: "var(--text-dark)", fontWeight: 700, marginTop: 4 }}>{s.label}</div>
+                      <div style={{ fontSize: 11.5, color: s.color, fontWeight: 700, marginTop: 3 }}>{s.sub}</div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Acciones Rápidas de Salud + Distribución por Facultad */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 18 }}>
               {/* Tarjeta de Diagnóstico Rápido */}
-              <div className="card" style={{ padding: 22 }}>
-                <h3 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-dark)", marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}>
-                  <span>🩺</span> Diagnóstico Rápido de Base de Datos
+              <div className="bento-card card-pad" style={{ "--bento-accent": "#38bdf8" }}>
+                <div className="section-kicker section-kicker--cyan" style={{ marginBottom: 4 }}>SALUD DE DATOS // DIAGNÓSTICO</div>
+                <h3 style={{ fontFamily: "var(--font-display)", fontSize: 17.5, fontWeight: 700, color: "var(--text-dark)", marginBottom: 16, display: "flex", alignItems: "center", gap: 9 }}>
+                  <span className="bento-icon-pill" style={{ width: 32, height: 32, borderRadius: 10, "--bento-accent": "#38bdf8" }}>
+                    <ShieldIcon size={16} />
+                  </span>
+                  <span>Diagnóstico Rápido de Base</span>
                 </h3>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
                   {[
                     {
                       label: "Cursos con variaciones o tildes faltantes",
                       count: diagnostico.autoCambiosLista.length,
-                      okText: "0 variaciones pendientes",
+                      okText: "0 pendientes",
                       go: () => { setActiveTab("mantenimiento"); setMaintSubTab("asistente"); }
                     },
                     {
-                      label: "Cursos con nombres parecidos (posibles typos)",
+                      label: "Cursos con nombres parecidos (typos)",
                       count: diagnostico.fuzzySimilarGroups.length,
-                      okText: "Sin typos detectados",
+                      okText: "Sin typos",
                       go: () => { setActiveTab("mantenimiento"); setMaintSubTab("asistente"); }
                     },
                     {
                       label: "Cursos sospechosos o combinados",
                       count: diagnostico.cursosSospechosos.length,
-                      okText: "Sin cursos inválidos",
+                      okText: "Sin inválidos",
                       go: () => { setActiveTab("mantenimiento"); setMaintSubTab("asistente"); }
                     },
                     {
                       label: "Profesores posiblemente duplicados",
                       count: diagnostico.profDuplicates.length,
-                      okText: "Sin profesores duplicados",
+                      okText: "Sin duplicados",
                       go: () => { setActiveTab("mantenimiento"); setMaintSubTab("profes_dup"); }
                     },
                     {
@@ -692,38 +758,63 @@ export default function Admin({
                       go: () => { setActiveTab("profesores"); setQuickFilterProf("sugerencias"); }
                     }
                   ].map((item, idx) => (
-                    <div key={idx} onClick={item.go} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "11px 14px", background: "var(--ghost-bg)", borderRadius: 12, cursor: "pointer", gap: 10 }}>
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={item.go}
+                      style={{
+                        width: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "11px 14px",
+                        background: "var(--surface-subtle)",
+                        border: "1px solid var(--border-color)",
+                        borderRadius: 13,
+                        cursor: "pointer",
+                        gap: 10,
+                        fontFamily: "inherit",
+                        textAlign: "left"
+                      }}
+                    >
                       <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-dark)" }}>{item.label}</span>
                       {item.count > 0 ? (
-                        <span style={{ background: `${OR}20`, color: OR, fontWeight: 800, fontSize: 12, padding: "3px 10px", borderRadius: 999, flexShrink: 0 }}>
+                        <span className="font-mono tabular-nums" style={{ background: "rgba(249, 115, 22, 0.16)", color: "var(--orange-text)", fontWeight: 700, fontSize: 11.5, padding: "3px 10px", borderRadius: 999, flexShrink: 0 }}>
                           {item.count} →
                         </span>
                       ) : (
-                        <span style={{ color: "#10b981", fontWeight: 800, fontSize: 12, flexShrink: 0 }}>✓ {item.okText}</span>
+                        <span className="font-mono" style={{ color: "var(--green-text)", fontWeight: 700, fontSize: 11.5, flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <CheckIcon size={12} />
+                          <span>{item.okText}</span>
+                        </span>
                       )}
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>
 
               {/* Distribución por Facultad */}
-              <div className="card" style={{ padding: 22 }}>
-                <h3 style={{ fontSize: 16, fontWeight: 800, color: "var(--text-dark)", marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}>
-                  <span>🏫</span> Profesores por Facultad
+              <div className="bento-card card-pad" style={{ "--bento-accent": "#a855f7" }}>
+                <div className="section-kicker" style={{ color: "#a855f7", marginBottom: 4 }}>COBERTURA // FACULTADES</div>
+                <h3 style={{ fontFamily: "var(--font-display)", fontSize: 17.5, fontWeight: 700, color: "var(--text-dark)", marginBottom: 16, display: "flex", alignItems: "center", gap: 9 }}>
+                  <span className="bento-icon-pill" style={{ width: 32, height: 32, borderRadius: 10, "--bento-accent": "#a855f7" }}>
+                    <LayoutGridIcon size={16} />
+                  </span>
+                  <span>Profesores por Facultad</span>
                 </h3>
-                <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {FACULTADES.filter(f => f !== "Todas").map(f => {
                     const count = profesores.filter(p => p.facultades?.includes(f)).length;
                     const pct = profesores.length ? Math.round((count / profesores.length) * 100) : 0;
                     const c = FAC_COLOR[f] || B;
                     return (
                       <div key={f} onClick={() => { setActiveTab("profesores"); setFacFiltroAdmin(f); setQuickFilterProf("todos"); }} style={{ cursor: "pointer" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, marginBottom: 3 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700, marginBottom: 4, gap: 8 }}>
                           <span style={{ color: "var(--text-dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{FAC_EMOJI[f] || ""} {f}</span>
-                          <span style={{ color: c, flexShrink: 0 }}>{count} ({pct}%)</span>
+                          <span className="font-mono tabular-nums" style={{ color: c, flexShrink: 0 }}>{count} ({pct}%)</span>
                         </div>
-                        <div style={{ height: 6, background: "var(--ghost-bg)", borderRadius: 999, overflow: "hidden" }}>
-                          <div style={{ width: `${pct}%`, height: "100%", background: c, borderRadius: 999 }} />
+                        <div style={{ height: 7, background: "var(--surface-subtle)", border: "1px solid var(--border-color)", borderRadius: 999, overflow: "hidden" }}>
+                          <div style={{ width: `${pct}%`, height: "100%", background: `linear-gradient(90deg, ${c}, ${c}aa)`, borderRadius: 999 }} />
                         </div>
                       </div>
                     );
@@ -737,31 +828,31 @@ export default function Admin({
         {/* 🪄 TAB 2: CURSOS Y LIMPIEZA (ORGANIZADO EN SUB-PESTAÑAS CLARAS) */}
         {activeTab === "mantenimiento" && (
           <div className="fade-in">
-            <div style={{ marginBottom: 20 }}>
-              <h2 style={{ fontSize: 22, fontWeight: 800, color: "var(--text-dark)", marginBottom: 4 }}>🪄 Centro Inteligente de Cursos y Limpieza</h2>
-              <p style={{ fontSize: 13.5, color: "var(--text-muted)" }}>
-                Mantén el catálogo de cursos limpio, unifica duplicados en 1 clic sin perder relaciones con ningún profesor y edita cualquier curso.
-              </p>
+            <div className="admin-section-head">
+              <div>
+                <div className="section-kicker section-kicker--amber" style={{ marginBottom: 5 }}>CATÁLOGO // HIGIENE AUTOMÁTICA</div>
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 700, color: "var(--text-dark)", letterSpacing: "-0.025em", marginBottom: 4 }}>
+                  Centro Inteligente de Cursos y Limpieza
+                </h2>
+                <p style={{ fontSize: 13.5, color: "var(--text-muted)" }}>
+                  Mantén el catálogo limpio, unifica duplicados en 1 clic sin perder reseñas y edita cualquier curso.
+                </p>
+              </div>
             </div>
 
             {/* Sub-navegación de Mantenimiento */}
-            <div className="custom-scrollbar" style={{ display: "flex", gap: 8, overflowX: "auto", marginBottom: 22, paddingBottom: 4 }}>
+            <div className="admin-subtabs hide-scrollbar">
               {[
-                { id: "asistente", label: `🪄 Asistente 1-Clic (${diagnostico.autoCambiosLista.length + diagnostico.fuzzySimilarGroups.length + diagnostico.cursosSospechosos.length})` },
-                { id: "catalogo", label: `📚 Catálogo Maestro (${allCursosAdmin.length})` },
-                { id: "manual", label: "🔗 Fusión / División Manual" },
-                { id: "profes_dup", label: `👨‍🏫 Profes Duplicados (${diagnostico.profDuplicates.length + diagnostico.uppercaseProfs.length})` }
+                { id: "asistente", label: `Asistente 1-Clic (${diagnostico.autoCambiosLista.length + diagnostico.fuzzySimilarGroups.length + diagnostico.cursosSospechosos.length})` },
+                { id: "catalogo", label: `Catálogo Maestro (${allCursosAdmin.length})` },
+                { id: "manual", label: "Fusión / División" },
+                { id: "profes_dup", label: `Profes Duplicados (${diagnostico.profDuplicates.length + diagnostico.uppercaseProfs.length})` }
               ].map(st => (
                 <button
                   key={st.id}
+                  type="button"
                   onClick={() => setMaintSubTab(st.id)}
-                  className="tab"
-                  style={{
-                    background: maintSubTab === st.id ? "var(--text-dark)" : "var(--card-bg)",
-                    color: maintSubTab === st.id ? "var(--bg-main)" : "var(--text-muted)",
-                    border: "1px solid var(--border-color)",
-                    whiteSpace: "nowrap"
-                  }}
+                  className={`admin-subtab-btn${maintSubTab === st.id ? " active" : ""}`}
                 >
                   {st.label}
                 </button>
@@ -771,7 +862,7 @@ export default function Admin({
             {/* SUB-TAB A: ASISTENTE 1-CLIC */}
             {maintSubTab === "asistente" && (
               <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-                <div className="card" style={{ padding: 24, border: `2px solid ${OR}` }}>
+                <div className="bento-card card-pad" style={{ "--bento-accent": "#f97316" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
                     <div style={{ flex: 1, minWidth: 240 }}>
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: `${OR}20`, color: OR, padding: "4px 10px", borderRadius: 12, fontSize: 11, fontWeight: 800, marginBottom: 8 }}>
@@ -965,7 +1056,7 @@ export default function Admin({
                 {selectedCatalogCursos.length > 0 && (
                   <div className="fade-in" style={{ marginBottom: 16, padding: 16, borderRadius: 14, background: "var(--light-blue)", border: `1.5px solid ${B}` }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: selectedCatalogCursos.length >= 2 ? 12 : 0 }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 800, color: BD }}>
+                      <span style={{ fontSize: 13.5, fontWeight: 800, color: "var(--blue-text)" }}>
                         ☑️ {selectedCatalogCursos.length} curso{selectedCatalogCursos.length === 1 ? "" : "s"} seleccionado{selectedCatalogCursos.length === 1 ? "" : "s"}
                         {selectedCatalogCursos.length === 1 && <span style={{ fontWeight: 600, fontSize: 12 }}> — marca al menos 1 curso más para fusionarlos</span>}
                       </span>
@@ -1302,22 +1393,26 @@ export default function Admin({
               {allCursosAdmin.map(c => <option key={c} value={c} />)}
             </datalist>
 
-            <div className="card" style={{ padding: 20, marginBottom: 20 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 14 }}>
-                <h3 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)" }}>
-                  👨‍🏫 Directorio de Profesores ({filteredProfesores.length})
-                </h3>
+            <div className="bento-card card-pad" style={{ marginBottom: 20, "--bento-accent": "#38bdf8" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+                <div>
+                  <div className="section-kicker section-kicker--cyan" style={{ marginBottom: 4 }}>DIRECTORIO // DOCENTES</div>
+                  <h2 style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 700, color: "var(--text-dark)" }}>
+                    Profesores Registrados <span className="font-mono tabular-nums" style={{ fontSize: 14, color: "var(--text-muted)" }}>({filteredProfesores.length})</span>
+                  </h2>
+                </div>
                 {/* Filtros rápidos tipo chip */}
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {[
                     { id: "todos", label: "Todos" },
-                    { id: "sugerencias", label: `💡 Con sugerencias (${profsWithSugerenciasCount})` },
-                    { id: "alertas", label: "⚠️ Con alerta" },
-                    { id: "sin_resenas", label: "🆕 Sin reseñas" },
-                    { id: "homenaje", label: "🕯️ En memoria" }
+                    { id: "sugerencias", label: `Con sugerencias (${profsWithSugerenciasCount})` },
+                    { id: "alertas", label: "Con alerta" },
+                    { id: "sin_resenas", label: "Sin reseñas" },
+                    { id: "homenaje", label: "En memoria" }
                   ].map(qf => (
                     <button
                       key={qf.id}
+                      type="button"
                       onClick={() => setQuickFilterProf(qf.id)}
                       className="pill"
                       style={{
@@ -1326,7 +1421,7 @@ export default function Admin({
                         fontSize: 12,
                         fontWeight: 700,
                         border: "1px solid var(--border-color)",
-                        background: quickFilterProf === qf.id ? B : "var(--ghost-bg)",
+                        background: quickFilterProf === qf.id ? "linear-gradient(135deg, #0ea5e9, #2563eb)" : "var(--surface-subtle)",
                         color: quickFilterProf === qf.id ? "#fff" : "var(--text-muted)"
                       }}
                     >
@@ -1566,19 +1661,25 @@ export default function Admin({
         {activeTab === "resenas" && (
           <div className="fade-in">
             {todasResenas.length === 0 ? (
-              <div className="card" style={{ padding: 48, textAlign: "center" }}>
-                <div style={{ fontSize: 44, marginBottom: 14 }}>📥</div>
-                <h4 style={{ fontSize: 19, fontWeight: 800, color: "var(--text-dark)", marginBottom: 8 }}>Explorador Global de Reseñas</h4>
-                <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 24, maxWidth: 420, margin: "0 auto 24px", lineHeight: 1.5 }}>
+              <div className="bento-card card-pad" style={{ padding: 48, textAlign: "center", "--bento-accent": "#10b981" }}>
+                <div className="bento-icon-pill" style={{ width: 52, height: 52, borderRadius: 16, margin: "0 auto 14px", "--bento-accent": "#10b981" }}>
+                  <MessageIcon size={24} />
+                </div>
+                <div className="section-kicker section-kicker--green" style={{ justifyContent: "center", marginBottom: 6 }}>AUDITORÍA // RESEÑAS</div>
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, color: "var(--text-dark)", marginBottom: 8 }}>Explorador Global de Reseñas</h2>
+                <p style={{ fontSize: 14, color: "var(--text-muted)", maxWidth: 430, margin: "0 auto 24px", lineHeight: 1.55 }}>
                   Carga todas las reseñas de la plataforma en paralelo cuando necesites buscarlas, filtrarlas o auditarlas.
                 </p>
-                <button className="btn btn-blue" onClick={cargarTodasLasResenas} style={{ padding: "13px 26px", fontSize: 15, fontWeight: 800 }}>
-                  ⚡ Cargar todas las reseñas ({totalResenasGlobal})
+                <button type="button" className="btn btn-blue" onClick={cargarTodasLasResenas} style={{ padding: "13px 26px", fontSize: 14.5, fontWeight: 700, borderRadius: 999 }}>
+                  <SparklesIcon size={15} />
+                  <span>Cargar todas las reseñas ({totalResenasGlobal})</span>
                 </button>
               </div>
             ) : (
               <>
-                <div className="card" style={{ padding: 20, marginBottom: 20 }}>
+                <div className="bento-card card-pad" style={{ marginBottom: 20, "--bento-accent": "#10b981" }}>
+                  <div className="section-kicker section-kicker--green" style={{ marginBottom: 6 }}>AUDITORÍA // RESEÑAS</div>
+                  <h2 style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 700, color: "var(--text-dark)", marginBottom: 14 }}>Explorador Global de Reseñas</h2>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
                     <input className="input" value={busquedaResena} onChange={e => setBusquedaResena(e.target.value)} placeholder="🔍 Buscar en comentario o profe..." style={{ padding: "10px 14px", fontSize: 13 }} />
                     <select className="input" style={{ padding: "10px 14px", fontSize: 13, cursor: "pointer" }} value={facFiltroResena} onChange={e => setFacFiltroResena(e.target.value)}>
@@ -1656,13 +1757,23 @@ export default function Admin({
         {/* 🚨 TAB 5: REPORTES */}
         {activeTab === "reportes" && (
           <div className="fade-in">
-            <h2 style={{ fontSize: 22, fontWeight: 800, color: "var(--text-dark)", marginBottom: 16 }}>
-              🚨 Moderación de Reportes ({groupedPendingReportes.length} {groupedPendingReportes.length === 1 ? "reseña" : "reseñas"}{pendingReportes.length > groupedPendingReportes.length ? ` · ${pendingReportes.length} reportes` : ""})
-            </h2>
+            <div className="admin-section-head">
+              <div>
+                <div className="section-kicker" style={{ color: "var(--danger-text)", marginBottom: 4 }}>MODERACIÓN // REPORTES</div>
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 700, color: "var(--text-dark)", letterSpacing: "-0.025em" }}>
+                  Moderación de Reportes{" "}
+                  <span className="font-mono tabular-nums" style={{ fontSize: 14, color: "var(--text-muted)" }}>
+                    ({groupedPendingReportes.length} {groupedPendingReportes.length === 1 ? "reseña" : "reseñas"}{pendingReportes.length > groupedPendingReportes.length ? ` · ${pendingReportes.length} reportes` : ""})
+                  </span>
+                </h2>
+              </div>
+            </div>
             {groupedPendingReportes.length === 0 ? (
-              <div className="card" style={{ padding: 48, textAlign: "center", color: "var(--text-light)" }}>
-                <div style={{ fontSize: 44, marginBottom: 12 }}>🎉</div>
-                <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-dark)" }}>¡Todo limpio! No hay reportes pendientes</div>
+              <div className="bento-card card-pad" style={{ padding: 48, textAlign: "center", "--bento-accent": "#10b981" }}>
+                <div className="bento-icon-pill" style={{ width: 52, height: 52, borderRadius: 16, margin: "0 auto 14px", "--bento-accent": "#10b981" }}>
+                  <CheckIcon size={24} />
+                </div>
+                <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 700, color: "var(--text-dark)" }}>¡Todo limpio! No hay reportes pendientes</div>
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1672,7 +1783,7 @@ export default function Admin({
                   const resena = (todasResenas || []).find(r => r.id === rep.resId);
                   const isMultiple = count > 1;
                   return (
-                    <div key={group.key} className="card" style={{ padding: "20px", borderLeft: `5px solid ${isMultiple ? "#dc2626" : "#ef4444"}` }}>
+                    <div key={group.key} className="bento-card card-pad" style={{ "--bento-accent": isMultiple ? "#dc2626" : "#ef4444" }}>
                       <div style={{ display: "flex", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
                         <div style={{ flex: 1, minWidth: 220 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
@@ -1735,27 +1846,34 @@ export default function Admin({
         {/* 💡 TAB 6: SUGERENCIAS / FEEDBACKS */}
         {activeTab === "feedbacks" && (
           <div className="fade-in">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 18 }}>
-              <h2 style={{ fontSize: 22, fontWeight: 800, color: "var(--text-dark)" }}>💡 Buzón de la Comunidad</h2>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button className="tab" onClick={() => setFeedbackSubTab("pending")} style={{ background: feedbackSubTab === "pending" ? B : "var(--card-bg)", color: feedbackSubTab === "pending" ? "#fff" : "var(--text-muted)", border: "1px solid var(--border-color)" }}>
+            <div className="admin-section-head">
+              <div>
+                <div className="section-kicker section-kicker--amber" style={{ marginBottom: 4 }}>COMUNIDAD // BUZÓN</div>
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 700, color: "var(--text-dark)", letterSpacing: "-0.025em" }}>
+                  Buzón de la Comunidad
+                </h2>
+              </div>
+              <div className="admin-subtabs" style={{ marginBottom: 0 }}>
+                <button type="button" className={`admin-subtab-btn${feedbackSubTab === "pending" ? " active" : ""}`} onClick={() => setFeedbackSubTab("pending")}>
                   Activas ({pendingFeedbacks.length})
                 </button>
-                <button className="tab" onClick={() => setFeedbackSubTab("archived")} style={{ background: feedbackSubTab === "archived" ? B : "var(--card-bg)", color: feedbackSubTab === "archived" ? "#fff" : "var(--text-muted)", border: "1px solid var(--border-color)" }}>
+                <button type="button" className={`admin-subtab-btn${feedbackSubTab === "archived" ? " active" : ""}`} onClick={() => setFeedbackSubTab("archived")}>
                   Archivadas ({archivedFeedbacks.length})
                 </button>
               </div>
             </div>
 
             {((feedbackSubTab === "archived" ? archivedFeedbacks : pendingFeedbacks) || []).length === 0 ? (
-              <div className="card" style={{ padding: 48, textAlign: "center", color: "var(--text-light)" }}>
-                <div style={{ fontSize: 40, marginBottom: 12 }}>📬</div>
-                <div style={{ fontSize: 16, fontWeight: 700 }}>No hay mensajes en esta bandeja.</div>
+              <div className="bento-card card-pad" style={{ padding: 48, textAlign: "center", "--bento-accent": "#f59e0b" }}>
+                <div className="bento-icon-pill" style={{ width: 50, height: 50, borderRadius: 15, margin: "0 auto 12px", "--bento-accent": "#f59e0b" }}>
+                  <LightbulbIcon size={22} />
+                </div>
+                <div style={{ fontFamily: "var(--font-display)", fontSize: 16.5, fontWeight: 700, color: "var(--text-dark)" }}>No hay mensajes en esta bandeja.</div>
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {(feedbackSubTab === "archived" ? archivedFeedbacks : pendingFeedbacks).map(f => (
-                  <div key={f.id} className="card" style={{ padding: "18px 22px", borderLeft: f.respuesta ? "4px solid #10b981" : "4px solid #eab308" }}>
+                  <div key={f.id} className="bento-card card-pad" style={{ "--bento-accent": f.respuesta ? "#10b981" : "#eab308" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
                       <div style={{ flex: "1 1 260px", minWidth: 0 }}>
                         <p style={{ fontSize: 14.5, color: "var(--text-dark)", lineHeight: 1.6, marginBottom: 8, whiteSpace: "pre-wrap", background: "var(--ghost-bg)", padding: "12px 16px", borderRadius: 12 }}>
@@ -1808,15 +1926,20 @@ export default function Admin({
         {/* 🗳️ TAB 7: SOLICITUDES */}
         {activeTab === "solicitudes" && (
           <div className="fade-in">
-            <h2 style={{ fontSize: 22, fontWeight: 800, color: "var(--text-dark)", marginBottom: 16 }}>
-              🗳️ Solicitudes de Secciones ({solicitudes?.length || 0})
-            </h2>
+            <div className="admin-section-head">
+              <div>
+                <div className="section-kicker section-kicker--cyan" style={{ marginBottom: 4 }}>DEMANDA // SECCIONES</div>
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 700, color: "var(--text-dark)", letterSpacing: "-0.025em" }}>
+                  Solicitudes de Secciones <span className="font-mono tabular-nums" style={{ fontSize: 14, color: "var(--text-muted)" }}>({solicitudes?.length || 0})</span>
+                </h2>
+              </div>
+            </div>
             {(!solicitudes || solicitudes.length === 0) ? (
-              <div className="card" style={{ padding: 48, textAlign: "center", color: "var(--text-light)" }}>No hay solicitudes activas.</div>
+              <div className="bento-card card-pad" style={{ padding: 48, textAlign: "center", color: "var(--text-light)", "--bento-accent": "#38bdf8" }}>No hay solicitudes activas.</div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 {[...solicitudes].sort((a, b) => b.votos - a.votos).map(sol => (
-                  <div key={sol.id} className="card" style={{ padding: 20 }}>
+                  <div key={sol.id} className="bento-card card-pad" style={{ "--bento-accent": "#38bdf8" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
                       <div>
                         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
@@ -1863,8 +1986,9 @@ export default function Admin({
         {/* 📰 TAB 8: NOTICIAS */}
         {activeTab === "noticias" && (
           <div className="fade-in">
-            <div className="card" style={{ padding: 24, marginBottom: 24 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)", marginBottom: 4 }}>📢 Publicar Aviso Principal (Inicio)</h3>
+            <div className="bento-card card-pad" style={{ marginBottom: 24, "--bento-accent": "#a855f7" }}>
+              <div className="section-kicker" style={{ color: "#a855f7", marginBottom: 5 }}>DIFUSIÓN // AVISOS Y PUBLICACIONES</div>
+              <h3 style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, color: "var(--text-dark)", marginBottom: 4 }}>Publicar Aviso Principal (Inicio)</h3>
               <p style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 14 }}>
                 Estos avisos oficiales aparecen en el banner principal del Inicio (pueden incluir enlace de WhatsApp o difusión). Las publicaciones de alumnos en la sección Publicaciones aparecen abajo para moderación.
               </p>
@@ -1953,8 +2077,9 @@ export default function Admin({
         {/* 🗃️ TAB 9: HISTORIAL */}
         {activeTab === "archivo" && (
           <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            <div className="card" style={{ padding: 24 }}>
-              <h4 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)", marginBottom: 14 }}>🚨 Reportes Archivados ({groupedArchivedReportes.length})</h4>
+            <div className="bento-card card-pad" style={{ "--bento-accent": "#ef4444" }}>
+              <div className="section-kicker" style={{ color: "var(--danger-text)", marginBottom: 4 }}>ARCHIVO // REPORTES</div>
+              <h4 style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 700, color: "var(--text-dark)", marginBottom: 14 }}>Reportes Archivados ({groupedArchivedReportes.length})</h4>
               {groupedArchivedReportes.length === 0 ? (
                 <div style={{ color: "var(--text-light)", fontSize: 13.5 }}>No hay reportes en el historial.</div>
               ) : (
@@ -1975,8 +2100,9 @@ export default function Admin({
               )}
             </div>
 
-            <div className="card" style={{ padding: 24 }}>
-              <h4 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)", marginBottom: 14 }}>💡 Sugerencias Archivadas ({archivedFeedbacks.length})</h4>
+            <div className="bento-card card-pad" style={{ "--bento-accent": "#f59e0b" }}>
+              <div className="section-kicker section-kicker--amber" style={{ marginBottom: 4 }}>ARCHIVO // BUZÓN</div>
+              <h4 style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 700, color: "var(--text-dark)", marginBottom: 14 }}>Sugerencias Archivadas ({archivedFeedbacks.length})</h4>
               {archivedFeedbacks.length === 0 ? (
                 <div style={{ color: "var(--text-light)", fontSize: 13.5 }}>No hay sugerencias archivadas.</div>
               ) : (

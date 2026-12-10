@@ -194,30 +194,31 @@ export const Home = ({
             </button>
           </div>
 
-          {/* Animated Stats bar */}
-          <div className="hero-stats-grid" style={{ width: "100%", maxWidth: 680, margin: "0 auto" }}>
+          {/* Animated Telemetry bar */}
+          <div className="telemetry-strip" style={{ maxWidth: 740, margin: "0 auto" }} role="list" aria-label="Estadísticas de la plataforma">
             {[
-              { id: "profesores", n: profesores.length, l: "profesores", icon: <UsersIcon />, accent: "#7dd3fc" },
-              { id: "resenas", n: totalResenas, l: "reseñas", icon: <MessageIcon size={17} />, accent: "#fdba74" },
-              { id: "facultades", n: FACULTADES.length - 1, l: "facultades", icon: <BuildingIcon />, accent: "#a5b4fc" },
-              { id: "solicitudes", n: solicitudesCount, l: "secciones pedidas", icon: <BallotIcon />, accent: "#86efac" }
-            ].map(s => (
-              <button
-                key={s.l}
-                type="button"
-                className="hero-stat-card"
-                onClick={() => handleStatClick(s.id)}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
-                  <span style={{ color: s.accent, display: "inline-flex", alignItems: "center" }}>{s.icon}</span>
-                  <span className="font-mono tabular-nums" style={{ color: "#fff", fontWeight: 700, fontSize: 20, lineHeight: 1 }}>
-                    <AnimatedCounter end={s.n} duration={1100} />
-                  </span>
-                </div>
-                <div style={{ color: "rgba(226, 232, 240, 0.85)", fontSize: 12, fontWeight: 600, lineHeight: 1.2, textAlign: "center" }}>
-                  {s.l}
-                </div>
-              </button>
+              { id: "profesores", n: profesores.length, l: "profesores", icon: <UsersIcon size={15} />, valClass: "telemetry-val--cyan", accent: "#38bdf8" },
+              { id: "resenas", n: totalResenas, l: "reseñas", icon: <MessageIcon size={15} />, valClass: "telemetry-val--pink", accent: "#fb923c" },
+              { id: "facultades", n: FACULTADES.length - 1, l: "facultades", icon: <BuildingIcon size={15} />, valClass: "telemetry-val--violet", accent: "#c084fc" },
+              { id: "solicitudes", n: solicitudesCount, l: "secciones pedidas", icon: <BallotIcon size={15} />, valClass: "telemetry-val--green", accent: "#4ade80" }
+            ].map((s, idx) => (
+              <Fragment key={s.l}>
+                {idx > 0 && <div className="telemetry-sep" aria-hidden="true" />}
+                <button
+                  type="button"
+                  role="listitem"
+                  className="telemetry-item"
+                  onClick={() => handleStatClick(s.id)}
+                >
+                  <div className="telemetry-val-row">
+                    <span style={{ color: s.accent, display: "inline-flex", alignItems: "center" }}>{s.icon}</span>
+                    <span className={`telemetry-val tabular-nums ${s.valClass}`}>
+                      <AnimatedCounter end={s.n} duration={1100} />
+                    </span>
+                  </div>
+                  <span className="telemetry-lbl">{s.l}</span>
+                </button>
+              </Fragment>
             ))}
           </div>
 
@@ -632,17 +633,19 @@ export const Home = ({
 
       {/* BANNER compacto "¿No encuentras a tu profe?" */}
       <div className="home-container" style={{ marginTop: 18 }}>
-        <div className="add-banner hero-grid-pattern" style={{ marginBottom: 0, padding: "16px 22px", borderRadius: 18 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14, flex: 1 }}>
-            <div style={{ width: 42, height: 42, borderRadius: 13, background: "rgba(255,255,255,0.14)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fde68a", flexShrink: 0, border: "1px solid rgba(255,255,255,0.22)" }}>
+        <div className="add-banner hero-grid-pattern" style={{ marginBottom: 0, padding: "18px 24px", borderRadius: 22 }}>
+          <div className="page-hero-beam" aria-hidden="true" />
+          <div style={{ display: "flex", alignItems: "center", gap: 14, flex: 1, position: "relative", zIndex: 1 }}>
+            <div style={{ width: 44, height: 44, borderRadius: 14, background: "linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(249, 115, 22, 0.18))", display: "flex", alignItems: "center", justifyContent: "center", color: "#fde68a", flexShrink: 0, border: "1px solid rgba(255,255,255,0.22)" }}>
               <UsersIcon size={20} />
             </div>
             <div>
-              <div style={{ fontFamily: "var(--font-display)", color: "#fff", fontWeight: 700, fontSize: 15.5, marginBottom: 2 }}>¿No encuentras a tu profesor?</div>
-              <div style={{ color: "rgba(226, 232, 240, 0.88)", fontSize: 13, fontWeight: 500 }}>Agrégalo en segundos o súmale un curso para ayudar a toda la UCSUR.</div>
+              <div className="section-kicker" style={{ color: "#7dd3fc", marginBottom: 3 }}>GUÍA COLABORATIVA // UCSUR</div>
+              <div style={{ fontFamily: "var(--font-display)", color: "#fff", fontWeight: 700, fontSize: 16, marginBottom: 2 }}>¿No encuentras a tu profesor?</div>
+              <div style={{ color: "rgba(203, 213, 225, 0.88)", fontSize: 13, fontWeight: 500 }}>Agrégalo en segundos o súmale un curso para ayudar a toda la UCSUR.</div>
             </div>
           </div>
-          <button type="button" className="btn-cta promo-banner-btn" style={{ fontSize: 13.5, padding: "11px 18px", borderRadius: 12, display: "inline-flex", alignItems: "center", gap: 7 }} onClick={() => navigate("agregar")}>
+          <button type="button" className="btn-cta promo-banner-btn" style={{ fontSize: 13.5, padding: "11px 18px", borderRadius: 12, display: "inline-flex", alignItems: "center", gap: 7, position: "relative", zIndex: 1 }} onClick={() => navigate("agregar")}>
             <PlusIcon size={15} />
             <span>Agregar Profesor</span>
           </button>
@@ -707,7 +710,10 @@ export const Home = ({
                   Limpiar filtros
                 </button>
                 {!onlySaved && (
-                  <button className="btn btn-orange" onClick={() => navigate("agregar")}>➕ Agregar profesor nuevo</button>
+                  <button className="btn btn-orange" onClick={() => navigate("agregar")}>
+                    <PlusIcon size={15} />
+                    <span>Agregar profesor nuevo</span>
+                  </button>
                 )}
               </div>
             </div>
@@ -726,19 +732,25 @@ export const Home = ({
                   <div
                     className="card whatsapp-cta fade-in"
                     style={{
-                      backgroundColor: "#062142",
-                      backgroundImage: `radial-gradient(ellipse 60% 90% at 88% 20%, rgba(56, 189, 248, 0.22) 0%, transparent 60%), linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(135deg, #072247, #0c447c)`,
-                      backgroundSize: "100% 100%, 26px 26px, 26px 26px, 100% 100%",
+                      position: "relative",
+                      overflow: "hidden",
+                      borderRadius: 22,
+                      backgroundColor: "#030712",
+                      backgroundImage: `radial-gradient(ellipse 65% 90% at 88% 20%, rgba(56, 189, 248, 0.24) 0%, transparent 62%), radial-gradient(ellipse 50% 80% at 15% 90%, rgba(168, 85, 247, 0.18) 0%, transparent 62%), linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(150deg, #030712, #071330 60%, #091d3e)`,
+                      backgroundSize: "100% 100%, 100% 100%, 34px 34px, 34px 34px, 100% 100%",
                       border: "1px solid rgba(255,255,255,0.16)"
                     }}
                   >
-                    <div>
-                      <div style={{ fontFamily: "var(--font-display)", color: "#fff", fontWeight: 700, fontSize: 17.5, marginBottom: 4 }}>¿Tus amigos andan perdidos con la matrícula?</div>
-                      <div style={{ color: "rgba(226,232,240,0.88)", fontSize: 13.5, fontWeight: 500 }}>¡Pásales el link de la página y sálvales el ciclo!</div>
+                    <div className="prof-card-accent-bar" style={{ background: "var(--spectrum-bar)" }} />
+                    <div style={{ position: "relative", zIndex: 1 }}>
+                      <div className="section-kicker" style={{ color: "#38bdf8", marginBottom: 4 }}>COMUNIDAD // MATRÍCULA</div>
+                      <div style={{ fontFamily: "var(--font-display)", color: "#fff", fontWeight: 700, fontSize: 18, marginBottom: 4 }}>¿Tus amigos andan perdidos con la matrícula?</div>
+                      <div style={{ color: "rgba(203,213,225,0.9)", fontSize: 13.5, fontWeight: 500 }}>¡Pásales el link de la página y sálvales el ciclo!</div>
                     </div>
                     <button
                       type="button"
                       className="btn btn-whatsapp promo-banner-btn"
+                      style={{ position: "relative", zIndex: 1 }}
                       onClick={(e) => {
                         e.preventDefault();
                         const text = "Mira las reseñas de los profes antes de matricularte y salva tu ciclo 🚀 👉 " + window.location.origin;
@@ -755,19 +767,25 @@ export const Home = ({
                   <div
                     className="card whatsapp-cta fade-in"
                     style={{
-                      backgroundColor: "#c2410c",
-                      backgroundImage: `radial-gradient(ellipse 60% 90% at 88% 20%, rgba(253, 224, 71, 0.2) 0%, transparent 60%), linear-gradient(rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px), linear-gradient(135deg, #c2410c, #ea580c)`,
-                      backgroundSize: "100% 100%, 26px 26px, 26px 26px, 100% 100%",
-                      border: "1px solid rgba(255,255,255,0.2)"
+                      position: "relative",
+                      overflow: "hidden",
+                      borderRadius: 22,
+                      backgroundColor: "#0b1024",
+                      backgroundImage: `radial-gradient(ellipse 65% 90% at 88% 20%, rgba(251, 146, 60, 0.34) 0%, transparent 60%), radial-gradient(ellipse 55% 80% at 15% 85%, rgba(236, 72, 153, 0.22) 0%, transparent 62%), linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(135deg, #1b0b08, #7c2d12 52%, #c2410c)`,
+                      backgroundSize: "100% 100%, 100% 100%, 34px 34px, 34px 34px, 100% 100%",
+                      border: "1px solid rgba(251, 146, 60, 0.32)"
                     }}
                   >
-                    <div>
-                      <div style={{ fontFamily: "var(--font-display)", color: "#fff", fontWeight: 700, fontSize: 17.5, marginBottom: 4 }}>Ayuda a que la comunidad crezca</div>
+                    <div className="prof-card-accent-bar" style={{ background: "linear-gradient(90deg, #fb923c, #ec4899, #fde68a)" }} />
+                    <div style={{ position: "relative", zIndex: 1 }}>
+                      <div className="section-kicker" style={{ color: "#fde68a", marginBottom: 4 }}>CRECE LA GUÍA // UCSUR</div>
+                      <div style={{ fontFamily: "var(--font-display)", color: "#fff", fontWeight: 700, fontSize: 18, marginBottom: 4 }}>Ayuda a que la comunidad crezca</div>
                       <div style={{ color: "rgba(255,255,255,0.92)", fontSize: 13.5, fontWeight: 500 }}>Mientras más personas califiquen, ¡mejores referencias tendremos todos!</div>
                     </div>
                     <button
                       type="button"
                       className="btn btn-whatsapp promo-banner-btn"
+                      style={{ position: "relative", zIndex: 1 }}
                       onClick={(e) => {
                         e.preventDefault();
                         const text = "Únete a la comunidad y revisa qué profes valen la pena en UCSUR 🌱 👉 " + window.location.origin;
@@ -783,6 +801,7 @@ export const Home = ({
                 <Link
                   to={`/profesor/${p.id}`}
                   className={`card card-hover prof-card${isMemorial ? " prof-card--memorial" : ""}`}
+                  style={{ "--prof-accent": accent }}
                 >
                   {/* Barra y halo de acento superior por facultad */}
                   <div
@@ -910,7 +929,8 @@ export const Home = ({
               style={{ padding: "13px 28px", fontSize: 14.5, fontWeight: 800, borderRadius: 999 }}
               onClick={() => setPagination({ key: filterKey, count: visibleCount + 15 })}
             >
-              ⬇️ Mostrar más profesores ({filtered.length - visibleCount} restantes)
+              <ArrowDownIcon size={16} />
+              <span>Mostrar más profesores ({filtered.length - visibleCount} restantes)</span>
             </button>
           </div>
         )}

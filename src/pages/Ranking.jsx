@@ -118,18 +118,18 @@ export const Ranking = ({
         <div className="page-hero-beam" aria-hidden="true" />
         <div className="page-hero-inner" style={{ textAlign: "center" }}>
           <div className="page-hero-eyebrow">
-            <TrophyIcon size={13} style={{ color: "#fbbf24" }} />
-            <span>Ranking ponderado en tiempo real</span>
+            <TrophyIcon size={13} style={{ color: "#fde68a" }} />
+            <span>Ranking ponderado // Tiempo real</span>
           </div>
           <h1 className="page-hero-title">
-            Mejores Profesores UCSUR
+            Mejores Profesores <em className="cinema-em">UCSUR</em>
           </h1>
           <p className="page-hero-subtitle" style={{ margin: "0 auto 22px" }}>
             Calculado con promedio bayesiano: combina la calificación promedio con el volumen de reseñas para un ranking justo.
           </p>
 
-          {/* Filtros combinados de Facultad y Curso */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, maxWidth: 640, margin: "0 auto" }}>
+          {/* Filtros combinados de Facultad y Curso en cápsula glass */}
+          <div className="hero-filter-glass">
             <select
               className="page-hero-select"
               aria-label="Filtrar ranking por facultad"
@@ -161,11 +161,25 @@ export const Ranking = ({
             </select>
           </div>
 
+          <div className="telemetry-strip" style={{ maxWidth: 680, margin: "16px auto 0", padding: "10px 14px" }} role="list" aria-label="Resumen del filtro actual">
+            <div className="telemetry-item" role="listitem">
+              <span className="telemetry-val telemetry-val--cyan tabular-nums">{profesoresFiltrados.length}</span>
+              <span className="telemetry-lbl">Docentes</span>
+            </div>
+            <div className="telemetry-sep" aria-hidden="true" />
+            <div className="telemetry-item" role="listitem">
+              <span className="telemetry-val telemetry-val--pink tabular-nums">{withR.length}</span>
+              <span className="telemetry-lbl">Con reseñas</span>
+            </div>
+            <div className="telemetry-sep" aria-hidden="true" />
+            <div className="telemetry-item" role="listitem">
+              <span className="telemetry-val telemetry-val--violet tabular-nums">{todosLosCursos.length}</span>
+              <span className="telemetry-lbl">Cursos activos</span>
+            </div>
+          </div>
+
           {hasFilters && (
             <div style={{ marginTop: 14, display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-              <span className="font-mono tabular-nums" style={{ fontSize: 12, color: "rgba(226, 232, 240, 0.9)", fontWeight: 600 }}>
-                Mostrando {profesoresFiltrados.length} docentes ({withR.length} con reseñas)
-              </span>
               <button
                 type="button"
                 onClick={() => {
@@ -176,12 +190,12 @@ export const Ranking = ({
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 5,
-                  background: "rgba(255,255,255,0.16)",
+                  background: "rgba(255,255,255,0.14)",
                   color: "#fff",
                   border: "1px solid rgba(255,255,255,0.28)",
                   borderRadius: 999,
-                  padding: "5px 12px",
-                  fontSize: 11.5,
+                  padding: "6px 14px",
+                  fontSize: 12,
                   fontWeight: 700,
                   cursor: "pointer",
                   fontFamily: "inherit",
@@ -216,9 +230,9 @@ export const Ranking = ({
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 6,
-                background: active ? "linear-gradient(135deg, var(--primary-blue), var(--dark-blue))" : "transparent",
+                background: active ? "linear-gradient(135deg, #0ea5e9 0%, #2563eb 52%, #7c3aed 100%)" : "transparent",
                 color: active ? "#fff" : "var(--text-muted)",
-                boxShadow: active ? "0 4px 14px rgba(21,96,170,.3)" : "none",
+                boxShadow: active ? "0 6px 18px rgba(37, 99, 235, 0.32)" : "none",
               }}
             >
               {icon}
@@ -321,6 +335,7 @@ export const Ranking = ({
                     key={p.id}
                     to={`/profesor/${p.id}`}
                     className="card card-hover ranking-row-card"
+                    style={{ "--row-accent": FAC_COLOR[p.facultad] || B }}
                   >
                     <span className="font-mono tabular-nums" style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700, minWidth: 32, padding: "4px 5px", borderRadius: 8, background: "var(--surface-subtle)", border: "1px solid var(--border-color)", textAlign: "center", flexShrink: 0 }}>
                       #{i + 4}
@@ -387,6 +402,7 @@ export const Ranking = ({
                     key={p.id}
                     to={`/profesor/${p.id}`}
                     className="card card-hover ranking-row-card"
+                    style={{ "--row-accent": FAC_COLOR[p.facultad] || B }}
                   >
                     <span className="font-mono tabular-nums" style={{ fontSize: 12, minWidth: 32, padding: "4px 5px", borderRadius: 8, background: i < 3 ? "var(--danger-bg)" : "var(--surface-subtle)", border: `1px solid ${i < 3 ? "var(--danger-border)" : "var(--border-color)"}`, textAlign: "center", fontWeight: 700, color: i < 3 ? "var(--danger-text)" : "var(--text-muted)", flexShrink: 0 }}>
                       #{i + 1}
@@ -447,6 +463,7 @@ export const Ranking = ({
                     key={p.id}
                     to={`/profesor/${p.id}`}
                     className="card card-hover ranking-row-card"
+                    style={{ "--row-accent": FAC_COLOR[p.facultad] || B }}
                   >
                     <span className="font-mono tabular-nums" style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 700, minWidth: 32, padding: "4px 5px", borderRadius: 8, background: "var(--surface-subtle)", border: "1px solid var(--border-color)", textAlign: "center", flexShrink: 0 }}>
                       #{i + 1}

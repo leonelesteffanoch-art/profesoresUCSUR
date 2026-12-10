@@ -353,6 +353,67 @@ export const ImageIcon = ({ size = 16, style }) => (
   </svg>
 );
 
+export const LayoutGridIcon = ({ size = 16, style }) => (
+  <svg {...iconProps(size, style)}>
+    <rect width="7" height="7" x="3" y="3" rx="1.5" />
+    <rect width="7" height="7" x="14" y="3" rx="1.5" />
+    <rect width="7" height="7" x="14" y="14" rx="1.5" />
+    <rect width="7" height="7" x="3" y="14" rx="1.5" />
+  </svg>
+);
+
+export const WandIcon = ({ size = 16, style }) => (
+  <svg {...iconProps(size, style)}>
+    <path d="M15 4V2" />
+    <path d="M15 16v-2" />
+    <path d="M8 9h2" />
+    <path d="M20 9h2" />
+    <path d="M17.8 11.8 19 13" />
+    <path d="M15 9h.01" />
+    <path d="M17.8 6.2 19 5" />
+    <path d="m3 21 9-9" />
+    <path d="M12.2 6.2 11 5" />
+  </svg>
+);
+
+export const MegaphoneIcon = ({ size = 16, style }) => (
+  <svg {...iconProps(size, style)}>
+    <path d="m3 11 18-5v12L3 14v-3z" />
+    <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+  </svg>
+);
+
+export const ArchiveIcon = ({ size = 16, style }) => (
+  <svg {...iconProps(size, style)}>
+    <rect width="20" height="5" x="2" y="3" rx="1" />
+    <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+    <path d="M10 12h4" />
+  </svg>
+);
+
+export const LockIcon = ({ size = 16, style }) => (
+  <svg {...iconProps(size, style)}>
+    <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+  </svg>
+);
+
+export const LogOutIcon = ({ size = 16, style }) => (
+  <svg {...iconProps(size, style)}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" y1="12" x2="9" y2="12" />
+  </svg>
+);
+
+export const TrashIcon = ({ size = 15, style }) => (
+  <svg {...iconProps(size, style)}>
+    <path d="M3 6h18" />
+    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+  </svg>
+);
+
 export const MemorialEmblem = ({ size = 70, style }) => (
   <svg width={size} height={size} viewBox="0 0 80 80" fill="none" aria-hidden="true" style={{ flexShrink: 0, ...style }}>
     <defs>
