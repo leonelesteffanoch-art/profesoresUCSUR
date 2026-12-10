@@ -128,19 +128,19 @@ export const SEO_ROUTES = {
   noticias: {
     path: "/noticias",
     file: "noticias.html",
-    title: "Noticias UCSUR (BETA) | ProfesoresUCSUR",
+    title: "Publicaciones UCSUR | ProfesoresUCSUR",
     description:
-      "Noticias, avisos académicos y novedades de la comunidad de la Universidad Científica del Sur.",
-    ogTitle: "Noticias UCSUR | ProfesoresUCSUR",
+      "Publicaciones, eventos académicos y avisos de la comunidad estudiantil de la Universidad Científica del Sur.",
+    ogTitle: "Publicaciones UCSUR | ProfesoresUCSUR",
     ogDescription:
-      "Avisos, comunicados y novedades estudiantiles de la Universidad Científica del Sur.",
+      "Eventos, becas, comunicados y publicaciones de estudiantes de la Universidad Científica del Sur.",
     changefreq: "weekly",
     priority: "0.7",
     fallbackSections: [
       {
-        heading: "Noticias de la Universidad Científica del Sur",
+        heading: "Publicaciones de Estudiantes UCSUR",
         paragraphs: [
-          "Sección de noticias, avisos académicos y novedades compartidas por y para estudiantes de la UCSUR.",
+          "Espacio de publicaciones, eventos académicos y avisos compartidos por estudiantes de la Universidad Científica del Sur.",
         ],
       },
     ],

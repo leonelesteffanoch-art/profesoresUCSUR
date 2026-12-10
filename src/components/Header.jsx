@@ -96,7 +96,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const links = [
     ["home", HomeIcon, "Inicio"],
     ["ranking", TrophyIcon, "Ranking"],
-    ["noticias", NewsIcon, "Noticias", true],
+    ["noticias", NewsIcon, "Publicaciones"],
     ["solicitudes", BallotIcon, "Secciones Adicionales"],
     ["agregar", PlusIcon, "Agregar Profesor"],
     ["feedback", LightbulbIcon, "Sugerencias"],
@@ -106,7 +106,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const drawerLinks = [
     ["home", HomeIcon, "Inicio"],
     ["ranking", TrophyIcon, "Ranking"],
-    ["noticias", NewsIcon, "Noticias", true],
+    ["noticias", NewsIcon, "Publicaciones"],
     ["solicitudes", BallotIcon, "Secciones Adicionales"],
     ["agregar", PlusIcon, "Agregar Profesor"],
     ["feedback", LightbulbIcon, "Sugerencias"],
@@ -117,7 +117,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
   const mobileTabs = [
     ["home", HomeIcon, "Inicio"],
     ["ranking", TrophyIcon, "Ranking"],
-    ["noticias", NewsIcon, "Noticias", true],
+    ["noticias", NewsIcon, "Publicaciones"],
     ["agregar", PlusIcon, "Agregar"],
     ["feedback", LightbulbIcon, "Sugerir"]
   ];
@@ -374,7 +374,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
               <IconComp size={19} />
               <span
                 style={{
-                  fontSize: 10.5,
+                  fontSize: "clamp(8.5px, 2.35vw, 10.5px)",
                   fontWeight: 700,
                   color: "inherit",
                   whiteSpace: "nowrap",

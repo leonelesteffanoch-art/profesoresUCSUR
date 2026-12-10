@@ -164,7 +164,7 @@ export const Noticias = ({
       const diff = Date.now() - lastTs;
       if (lastTs && diff < COOLDOWN_MS) {
         const secs = Math.ceil((COOLDOWN_MS - diff) / 1000);
-        setFormErr(`Espera ${secs}s antes de publicar otra noticia.`);
+        setFormErr(`Espera ${secs}s antes de volver a publicar.`);
         return;
       }
     } catch {
@@ -199,7 +199,7 @@ export const Noticias = ({
   };
 
   const handleShareNews = async (item) => {
-    const shareText = `${item.titulo}\n\n${item.contenido?.slice(0, 160) || ""} — Noticias UCSUR`;
+    const shareText = `${item.titulo}\n\n${item.contenido?.slice(0, 160) || ""} — Publicaciones UCSUR`;
     const shareUrl = `${window.location.origin}/noticias`;
     try {
       if (navigator.share) {
@@ -224,7 +224,7 @@ export const Noticias = ({
       <SeoHead routeKey="noticias" />
 
       {/* Hero Colorido y Centrado */}
-      <section className="page-hero noticias-hero fade-in" aria-label="Noticias de la Universidad">
+      <section className="page-hero noticias-hero fade-in" aria-label="Publicaciones de Estudiantes UCSUR">
         <div className="noticias-hero-orb noticias-hero-orb--cyan" aria-hidden="true" />
         <div className="noticias-hero-orb noticias-hero-orb--orange" aria-hidden="true" />
         <div className="noticias-hero-orb noticias-hero-orb--violet" aria-hidden="true" />
@@ -242,16 +242,15 @@ export const Noticias = ({
         <div className="page-hero-inner noticias-hero-inner">
           <div className="page-hero-eyebrow">
             <SparklesIcon size={13} style={{ color: "#fde68a" }} />
-            <span>Comunidad UCSUR</span>
-            <span className="beta-badge">BETA</span>
+            <span>Comunidad estudiantil</span>
           </div>
 
           <h1 className="page-hero-title noticias-hero-title">
-            Noticias <span className="noticias-hero-accent">UCSUR</span>
+            Publicaciones <span className="noticias-hero-accent">UCSUR</span>
           </h1>
 
           <p className="page-hero-subtitle noticias-hero-sub">
-            Eventos, becas y comunicados compartidos por estudiantes.
+            Eventos, becas y avisos compartidos por alumnos.
           </p>
 
           <div className="noticias-hero-actions">
@@ -261,7 +260,7 @@ export const Noticias = ({
               onClick={() => openComposer({ withPhotoZone: false, focusTitle: true })}
             >
               <PlusIcon size={16} />
-              <span>Crear noticia</span>
+              <span>Crear publicación</span>
             </button>
             <button
               type="button"
@@ -284,7 +283,7 @@ export const Noticias = ({
             className="fb-composer-trigger"
             onClick={() => openComposer({ withPhotoZone: false, focusTitle: true })}
           >
-            ¿Qué noticia quieres compartir hoy?
+            ¿Qué quieres compartir hoy con UCSUR?
           </button>
         </div>
 
@@ -353,7 +352,7 @@ export const Noticias = ({
               <span>Con foto</span>
             </button>
             <span className="font-mono tabular-nums" style={{ fontSize: 12, fontWeight: 700, color: "var(--text-light)", padding: "0 4px" }}>
-              {filteredNoticias.length} {filteredNoticias.length === 1 ? "noticia" : "noticias"}
+              {filteredNoticias.length} {filteredNoticias.length === 1 ? "publicación" : "publicaciones"}
             </span>
           </div>
         </div>
@@ -373,7 +372,7 @@ export const Noticias = ({
           </div>
 
           <h2 className="noticias-empty-title">
-            {noticiasComunidad.length === 0 ? "Aún no hay noticias" : "Sin resultados"}
+            {noticiasComunidad.length === 0 ? "Aún no hay publicaciones" : "Sin resultados"}
           </h2>
           <p className="noticias-empty-desc">
             {noticiasComunidad.length === 0
@@ -388,7 +387,7 @@ export const Noticias = ({
               style={{ padding: "11px 22px", fontSize: 14, borderRadius: 14 }}
             >
               <PlusIcon size={15} />
-              <span>Publicar primera noticia</span>
+              <span>Crear primera publicación</span>
             </button>
           ) : (
             <button
@@ -429,7 +428,7 @@ export const Noticias = ({
                     type="button"
                     className="noticias-card-media-btn"
                     onClick={() => setExpandedNews(n)}
-                    aria-label={`Ampliar noticia ${n.titulo}`}
+                    aria-label={`Ampliar publicación ${n.titulo}`}
                   >
                     <img
                       src={n.imagenUrl}
@@ -501,7 +500,7 @@ export const Noticias = ({
             style={dragOver ? { borderColor: "var(--primary-blue)", boxShadow: "0 0 0 3px rgba(59, 130, 246, 0.35)" } : undefined}
           >
             <div className="fb-modal-header">
-              <h2 id="fb-create-title" className="fb-modal-title">Crear noticia</h2>
+              <h2 id="fb-create-title" className="fb-modal-title">Crear publicación</h2>
               <button
                 type="button"
                 className="fb-modal-close"
@@ -697,7 +696,7 @@ export const Noticias = ({
             <button
               type="button"
               onClick={() => setExpandedNews(null)}
-              aria-label="Cerrar noticia"
+              aria-label="Cerrar publicación"
               style={{ position: "absolute", top: 14, right: 14, background: "rgba(0,0,0,0.68)", color: "white", border: "1px solid rgba(255,255,255,0.2)", width: 34, height: 34, borderRadius: "50%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100 }}
             >
               <CloseIcon size={15} />

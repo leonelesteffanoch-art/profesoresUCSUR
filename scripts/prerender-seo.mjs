@@ -51,7 +51,7 @@ function buildFallbackRootHtml(route) {
     `<a href="/acerca">Acerca de</a>` +
     `<a href="/solicitudes">Secciones Adicionales</a>` +
     `<a href="/feedback">Sugerencias</a>` +
-    `<a href="/noticias">Noticias</a>` +
+    `<a href="/noticias">Publicaciones</a>` +
     `<a href="/agregar">Agregar Profesor</a>` +
     `</nav>` +
     `</div>` +

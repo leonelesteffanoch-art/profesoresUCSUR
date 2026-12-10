@@ -1088,11 +1088,11 @@ export default function App() {
       const created = await insertNoticiaPublic({ titulo, contenido, imagenUrl, link });
       setNoticias(prev => [created, ...prev]);
       invalidateCache("noticias");
-      showToast("📢 ¡Noticia publicada en la comunidad!");
+      showToast("📢 ¡Publicación compartida con la comunidad!");
       return true;
     } catch (e) {
-      console.error("Error al publicar noticia comunitaria:", e);
-      showToast("❌ No se pudo publicar la noticia. Verifica los campos o intenta más tarde.");
+      console.error("Error al publicar en comunidad:", e);
+      showToast("❌ No se pudo guardar tu publicación. Verifica los campos.");
       return false;
     }
   };
@@ -1328,6 +1328,7 @@ export default function App() {
           <Route path="/solicitudes.html" element={<Navigate to="/solicitudes" replace />} />
           <Route path="/feedback.html" element={<Navigate to="/feedback" replace />} />
           <Route path="/noticias.html" element={<Navigate to="/noticias" replace />} />
+          <Route path="/publicaciones" element={<Navigate to="/noticias" replace />} />
           <Route path="/agregar.html" element={<Navigate to="/agregar" replace />} />
 
           <Route path="/profesor/:profId" element={

@@ -489,7 +489,7 @@ export default function Admin({
     { id: "profesores", icon: "👨‍🏫", label: "Profesores", badge: profsWithSugerenciasCount, badgeColor: "#F59E0B", section: "GESTIÓN" },
     { id: "resenas", icon: "💬", label: "Reseñas", section: "GESTIÓN" },
     { id: "solicitudes", icon: "🗳️", label: "Secciones Pedidas", badge: solicitudes?.length || 0, badgeColor: B, section: "GESTIÓN" },
-    { id: "noticias", icon: "📰", label: "Noticias", section: "GESTIÓN" },
+    { id: "noticias", icon: "📢", label: "Avisos y Publicaciones", section: "GESTIÓN" },
     { id: "reportes", icon: "🚨", label: "Reportes", badge: groupedPendingReportes.length, badgeColor: "#EF4444", section: "MODERACIÓN" },
     { id: "feedbacks", icon: "💡", label: "Buzón Sugerencias", badge: unrepliedFeedbacksCount, badgeColor: "#EAB308", section: "MODERACIÓN" },
     { id: "archivo", icon: "🗃️", label: "Historial", section: "MODERACIÓN" }
@@ -1866,7 +1866,7 @@ export default function Admin({
             <div className="card" style={{ padding: 24, marginBottom: 24 }}>
               <h3 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-dark)", marginBottom: 4 }}>📢 Publicar Aviso Principal (Inicio)</h3>
               <p style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 14 }}>
-                Estos avisos oficiales aparecen en el banner principal del Inicio (pueden incluir enlace de WhatsApp o difusión). Las publicaciones de alumnos en /noticias aparecen abajo para moderación.
+                Estos avisos oficiales aparecen en el banner principal del Inicio (pueden incluir enlace de WhatsApp o difusión). Las publicaciones de alumnos en la sección Publicaciones aparecen abajo para moderación.
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 <input className="input" placeholder="Título de la noticia" value={notiTitulo} onChange={e => setNotiTitulo(e.target.value)} />
@@ -1935,7 +1935,7 @@ export default function Admin({
                         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
                           <span style={{ fontSize: 15, fontWeight: 800, color: "var(--text-dark)" }}>{n.titulo}</span>
                           <span className="pill" style={{ fontSize: 10.5, padding: "2px 8px", background: n.autorTipo === "comunidad" ? "rgba(232, 119, 34, 0.14)" : "var(--light-blue)", color: n.autorTipo === "comunidad" ? "var(--orange-text)" : "var(--blue-text)" }}>
-                            {n.autorTipo === "comunidad" ? "📰 Comunidad (/noticias)" : "📢 Inicio (Admin)"}
+                            {n.autorTipo === "comunidad" ? "💬 Publicación Alumno" : "📢 Aviso Inicio (Admin)"}
                           </span>
                         </div>
                         <div style={{ fontSize: 12, color: "var(--text-light)", marginBottom: 6 }}>🗓️ {formatFecha(n.createdAt)}</div>
