@@ -98,6 +98,7 @@ export const Header = ({ page, navigate, darkMode, setDarkMode }) => {
     ["solicitudes", BallotIcon, "Secciones Adicionales"],
     ["agregar", PlusIcon, "Agregar Profesor"],
     ["feedback", LightbulbIcon, "Sugerencias"],
+    ["acerca", InfoIcon, "Información"],
     ["admin", SettingsIcon, "Admin"]
   ];
 
