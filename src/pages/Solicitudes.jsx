@@ -651,35 +651,34 @@ export const Solicitudes = ({
                   </div>
                 )}
 
-                {/* Contactos */}
+                {/* Contactos: mostrar todos los alumnos que dejaron su nombre/usuario */}
                 {sol.contactos && sol.contactos.length > 0 && (
-                  <div style={{ width: "100%", marginTop: 4, paddingTop: 12, borderTop: "1px dashed var(--border-color)" }}>
-                    <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, color: "var(--text-muted)", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.4, display: "flex", alignItems: "center", gap: 6 }}>
-                      <UsersIcon size={13} />
-                      <span>Alumnos coordinando ({sol.contactos.length})</span>
+                  <div className="solicitudes-coord-wrap">
+                    <div className="solicitudes-coord-head">
+                      <div className="solicitudes-coord-title">
+                        <UsersIcon size={13} />
+                        <span>Alumnos coordinando ({sol.contactos.length})</span>
+                      </div>
                     </div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                      {sol.contactos.slice(0, 8).map((c, idx) => (
-                        <span
-                          key={idx}
-                          className="pill"
-                          style={{
-                            fontSize: 11.5,
-                            background: "var(--surface-subtle)",
-                            border: "1px solid var(--border-color)",
-                            padding: "4px 10px",
-                            color: "var(--text-dark)",
-                            wordBreak: "break-word"
-                          }}
-                        >
-                          {c.nombre || "Estudiante"} {c.correo ? `· ${c.correo}` : ""}
-                        </span>
-                      ))}
-                      {sol.contactos.length > 8 && (
-                        <span className="pill font-mono" style={{ fontSize: 11, background: "var(--surface-subtle)", border: "1px solid var(--border-color)", padding: "4px 10px", color: "var(--text-muted)" }}>
-                          +{sol.contactos.length - 8} más
-                        </span>
-                      )}
+                    <div className="solicitudes-coord-grid">
+                      {sol.contactos.map((c, idx) => {
+                        const displayName = (c.nombre || "").trim() || "Estudiante";
+                        const displayContact = (c.correo || "").trim();
+                        const initial = displayName.charAt(0).toUpperCase();
+                        return (
+                          <div key={idx} className="solicitudes-coord-card">
+                            <span className="solicitudes-coord-avatar" aria-hidden="true">
+                              {initial}
+                            </span>
+                            <div className="solicitudes-coord-info">
+                              <span className="solicitudes-coord-name">{displayName}</span>
+                              {displayContact && (
+                                <span className="solicitudes-coord-contact">{displayContact}</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

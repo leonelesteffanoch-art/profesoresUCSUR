@@ -1048,8 +1048,8 @@ h1, h2, h3, .font-display {
   width: 100%;
   overflow: hidden;
   margin-top: calc(var(--header-height) * -1);
-  padding: calc(var(--header-height) + clamp(38px, 6.5vh, 76px)) clamp(16px, 3vw, 32px) clamp(44px, 6vh, 68px);
-  min-height: clamp(540px, 78vh, 760px);
+  padding: calc(var(--header-height) + clamp(28px, 5vh, 52px)) clamp(16px, 3vw, 32px) clamp(38px, 5.5vh, 58px);
+  min-height: clamp(520px, 74vh, 720px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1204,6 +1204,7 @@ h1, h2, h3, .font-display {
   color: #ffffff;
   max-inline-size: 18ch;
   text-wrap: balance;
+  text-align: center;
   margin: 0 auto 16px;
   text-shadow: 0 8px 28px rgba(2, 12, 28, 0.32);
 }
@@ -5595,6 +5596,103 @@ h1, h2, h3, .font-display {
   .acerca-btn-glass {
     width: 100%;
     justify-content: center;
+  }
+}
+
+/* Solicitudes: lista completa y ordenada de alumnos coordinando */
+.solicitudes-coord-wrap {
+  width: 100%;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-color);
+}
+
+.solicitudes-coord-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.solicitudes-coord-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.solicitudes-coord-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+}
+
+.solicitudes-coord-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  min-width: 0;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.solicitudes-coord-card:hover {
+  border-color: rgba(21, 96, 170, 0.35);
+}
+
+.solicitudes-coord-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--primary-blue);
+  background: var(--light-blue);
+  border: 1px solid rgba(21, 96, 170, 0.18);
+}
+
+.solicitudes-coord-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.solicitudes-coord-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.solicitudes-coord-contact {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .solicitudes-coord-grid {
+    grid-template-columns: 1fr;
   }
 }
 

@@ -135,11 +135,6 @@ export const Home = ({
         <div className="hero-bottom-beam" aria-hidden="true" />
 
         <div className="hero-content">
-          <div className="hero-eyebrow" style={{ textAlign: "center", maxWidth: "100%" }}>
-            <span className="hero-eyebrow-dot" aria-hidden="true" />
-            <span>Uso exclusivo para alumnos de la Científica del Sur</span>
-          </div>
-
           <h1 className="hero-title">
             {tituloInicio.lead}{" "}
             <span className="hero-title-accent">{tituloInicio.accent}</span>

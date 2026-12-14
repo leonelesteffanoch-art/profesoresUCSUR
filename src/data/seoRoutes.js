@@ -5,7 +5,7 @@ export const SEO_ROUTES = {
   home: {
     path: "/",
     file: "index.html",
-    title: "Profesores UCSUR — Califica a tus profesores",
+    title: "ProfesoresUCSUR",
     description:
       "Uso exclusivo para alumnos de la Universidad Científica del Sur (UCSUR). Califica y descubre reseñas anónimas y reales de tus profesores.",
     ogTitle: "Profesores UCSUR — Califica a tus profesores",

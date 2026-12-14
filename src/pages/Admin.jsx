@@ -1661,11 +1661,11 @@ export default function Admin({
         {activeTab === "resenas" && (
           <div className="fade-in">
             {todasResenas.length === 0 ? (
-              <div className="bento-card card-pad" style={{ padding: 48, textAlign: "center", "--bento-accent": "#10b981" }}>
-                <div className="bento-icon-pill" style={{ width: 52, height: 52, borderRadius: 16, margin: "0 auto 14px", "--bento-accent": "#10b981" }}>
+              <div className="bento-card card-pad" style={{ padding: 48, textAlign: "center", "--bento-accent": "#10b981", display: "flex", flexDirection: "column", alignItems: "center" }}>
+                <div className="bento-icon-pill" style={{ display: "flex", width: 52, height: 52, borderRadius: 16, margin: "0 auto 14px", "--bento-accent": "#10b981" }}>
                   <MessageIcon size={24} />
                 </div>
-                <div className="section-kicker section-kicker--green" style={{ justifyContent: "center", marginBottom: 6 }}>AUDITORÍA // RESEÑAS</div>
+                <div className="section-kicker section-kicker--green" style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>AUDITORÍA // RESEÑAS</div>
                 <h2 style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, color: "var(--text-dark)", marginBottom: 8 }}>Explorador Global de Reseñas</h2>
                 <p style={{ fontSize: 14, color: "var(--text-muted)", maxWidth: 430, margin: "0 auto 24px", lineHeight: 1.55 }}>
                   Carga todas las reseñas de la plataforma en paralelo cuando necesites buscarlas, filtrarlas o auditarlas.
