@@ -22,6 +22,7 @@ import {
   CrownIcon,
   WhatsAppIcon,
   CandleIcon,
+  ArrowDownIcon,
 } from "../components/UI/Icons.jsx";
 import { formatFechaExacta, normalizeText, safeExternalHref, toMillis } from "../utils/helpers.js";
 
@@ -214,6 +215,17 @@ export const Home = ({
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            className="hero-scroll-cue"
+            onClick={scrollToDirectory}
+          >
+            <span>Explorar directorio</span>
+            <span className="hero-scroll-cue-arrow" aria-hidden="true">
+              <ArrowDownIcon size={14} />
+            </span>
+          </button>
         </div>
       </section>
 

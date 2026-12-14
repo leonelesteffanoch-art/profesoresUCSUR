@@ -1048,8 +1048,8 @@ h1, h2, h3, .font-display {
   width: 100%;
   overflow: hidden;
   margin-top: calc(var(--header-height) * -1);
-  padding: calc(var(--header-height) + clamp(18px, 3.2vh, 32px)) clamp(16px, 3vw, 32px) clamp(22px, 3.5vh, 34px);
-  min-height: clamp(330px, 44vh, 430px);
+  padding: calc(var(--header-height) + clamp(28px, 4.8vh, 48px)) clamp(16px, 3vw, 32px) clamp(28px, 4vh, 44px);
+  min-height: clamp(500px, 68vh, 640px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1217,12 +1217,12 @@ h1, h2, h3, .font-display {
 }
 
 .hero-subtitle {
-  font-size: clamp(0.95rem, 1.55vw, 1.1rem);
+  font-size: clamp(1rem, 1.75vw, 1.15rem);
   color: rgba(226, 232, 240, 0.88);
   max-width: 54ch;
-  line-height: 1.5;
+  line-height: 1.55;
   font-weight: 500;
-  margin: 0 auto 18px;
+  margin: 0 auto 24px;
 }
 
 .hero-search-form {
@@ -1236,7 +1236,7 @@ h1, h2, h3, .font-display {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 18px 42px rgba(2, 12, 28, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  margin: 0 auto 16px;
+  margin: 0 auto 20px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
@@ -1337,8 +1337,8 @@ h1, h2, h3, .font-display {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 10px;
+  margin-bottom: 24px;
 }
 
 .hero-quick-btn {
@@ -1365,11 +1365,11 @@ h1, h2, h3, .font-display {
 
 .hero-stat-card {
   background: rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  padding: 9px 12px;
+  border-radius: 16px;
+  padding: 13px 14px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
   align-items: center;
   justify-content: center;
   text-align: center;
@@ -1381,15 +1381,15 @@ h1, h2, h3, .font-display {
 }
 .hero-stat-num {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
   color: #ffffff;
   line-height: 1.05;
 }
 .hero-stat-lbl {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.78);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.8);
   letter-spacing: 0.45px;
   text-transform: uppercase;
 }
@@ -1403,26 +1403,38 @@ h1, h2, h3, .font-display {
 }
 
 .hero-scroll-cue {
-  margin-top: 26px;
+  margin-top: 22px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 14px;
+  padding: 8px 16px;
   border-radius: 999px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: rgba(226, 232, 240, 0.85);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(241, 245, 249, 0.92);
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
 }
 
 .hero-scroll-cue:hover {
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.4);
   transform: translateY(2px);
+}
+
+.hero-scroll-cue-arrow {
+  display: inline-flex;
+  align-items: center;
+  animation: heroCueNudge 1.9s ease-in-out infinite;
+}
+
+@keyframes heroCueNudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
 }
 
 /* Filter Drawer (Non-sticky) & Chips */
@@ -3480,44 +3492,47 @@ h1, h2, h3, .font-display {
     padding: 24px 14px 28px;
   }
   .hero-fullbleed {
-    min-height: auto;
-    padding: calc(var(--header-height) + 14px) 14px 20px;
+    min-height: clamp(520px, 72vh, 640px);
+    padding: calc(var(--header-height) + 26px) 14px 28px;
   }
   .hero-subtitle {
-    margin: 0 auto 12px;
-    font-size: 0.92rem;
+    margin: 0 auto 18px;
+    font-size: 0.96rem;
   }
   .hero-quick-actions {
-    margin-bottom: 12px;
-    gap: 6px;
+    margin-bottom: 18px;
+    gap: 8px;
   }
   .hero-quick-btn {
-    padding: 7px 12px;
-    font-size: 12px;
+    padding: 8px 14px;
+    font-size: 12.5px;
   }
   .hero-stat-card {
-    padding: 7px 8px;
-    border-radius: 12px;
+    padding: 10px 10px;
+    border-radius: 14px;
   }
   .hero-stat-num {
-    font-size: 17px;
+    font-size: 19px;
   }
   .hero-stat-lbl {
-    font-size: 9.5px;
+    font-size: 10px;
   }
   .hero-search-form {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
     padding: 6px;
-    margin-bottom: 10px;
+    margin-bottom: 16px;
   }
   .hero-search-input {
-    height: 42px;
+    height: 44px;
   }
   .hero-search-submit {
     width: 100%;
-    height: 40px;
+    height: 42px;
+  }
+  .hero-scroll-cue {
+    margin-top: 18px;
   }
   .filter-chips-wrap {
     flex-wrap: nowrap;
