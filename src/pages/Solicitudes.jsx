@@ -1,8 +1,23 @@
 import { useState, useMemo, useRef } from "react";
 import { SeoHead } from "../components/SEO/SeoHead.jsx";
-import { B, OR, SEDES } from "../constants.js";
-import { BallotIcon, FlameIcon, PlusIcon, BookIcon, PinIcon, ClockIcon, ShareIcon, CheckIcon, CloseIcon, UsersIcon, SearchIcon } from "../components/UI/Icons.jsx";
-import { normalizeText, formatFechaCorta, resolveCanonicalCourse } from "../utils/helpers.js";
+import { B, OR, SEDES, PERIODOS_SOLICITUD } from "../constants.js";
+import {
+  BallotIcon,
+  FlameIcon,
+  PlusIcon,
+  BookIcon,
+  PinIcon,
+  ClockIcon,
+  CalendarIcon,
+  ShareIcon,
+  CheckIcon,
+  CloseIcon,
+  UsersIcon,
+  SearchIcon,
+  ChevronDownIcon,
+  SparklesIcon,
+} from "../components/UI/Icons.jsx";
+import { normalizeText, formatFechaCorta, resolveCanonicalCourse, toMillis } from "../utils/helpers.js";
 
 export const Solicitudes = ({
   profesores,
@@ -14,17 +29,42 @@ export const Solicitudes = ({
   const [busqueda, setBusqueda] = useState("");
   const [cursoSeleccionado, setCursoSeleccionado] = useState("");
   const [sedeSeleccionada, setSedeSeleccionada] = useState(SEDES[0]);
+  const [periodoSeleccionado, setPeriodoSeleccionado] = useState(PERIODOS_SOLICITUD[0]);
   const [contactoVisible, setContactoVisible] = useState(false);
   const [nombreContacto, setNombreContacto] = useState("");
   const [correoContacto, setCorreoContacto] = useState("");
   const [filtroSedeVista, setFiltroSedeVista] = useState("Todas");
   const [filtroTextoActivas, setFiltroTextoActivas] = useState("");
+  const [ordenActivas, setOrdenActivas] = useState("votos"); // "votos" | "recientes" | "contactos"
+  const [soloConContactos, setSoloConContactos] = useState(false);
+  const [expandedContactIds, setExpandedContactIds] = useState({});
+  const [expandedPeriodoIds, setExpandedPeriodoIds] = useState({});
+  const [copiedContactKey, setCopiedContactKey] = useState("");
 
   const [votandoId, setVotandoId] = useState(null);
+  const [votoPeriodo, setVotoPeriodo] = useState(PERIODOS_SOLICITUD[0]);
   const [votoNombre, setVotoNombre] = useState("");
   const [votoCorreo, setVotoCorreo] = useState("");
 
   const formRef = useRef(null);
+  const copyTimerRef = useRef(null);
+
+  const toggleContactos = (solId) => {
+    setExpandedContactIds((prev) => ({ ...prev, [solId]: !prev[solId] }));
+  };
+
+  const togglePeriodos = (solId) => {
+    setExpandedPeriodoIds((prev) => ({ ...prev, [solId]: !prev[solId] }));
+  };
+
+  const handleCopyContacto = (key, text) => {
+    if (!text || typeof navigator === "undefined" || !navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedContactKey(key);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedContactKey(""), 1600);
+    }).catch(() => {});
+  };
 
   const todosLosCursos = useMemo(() => {
     return [...new Set(profesores.flatMap((p) => p.cursos || []))].sort();
@@ -43,20 +83,27 @@ export const Solicitudes = ({
 
   const handleCrear = async () => {
     if (!cursoSeleccionado) return;
-    await crearSolicitud(cursoSeleccionado, sedeSeleccionada, {
-      nombre: nombreContacto,
-      correo: correoContacto
-    });
+    await crearSolicitud(
+      cursoSeleccionado,
+      sedeSeleccionada,
+      {
+        nombre: nombreContacto,
+        correo: correoContacto
+      },
+      periodoSeleccionado
+    );
     setBusqueda("");
     setCursoSeleccionado("");
+    setPeriodoSeleccionado(PERIODOS_SOLICITUD[0]);
     setNombreContacto("");
     setCorreoContacto("");
     setContactoVisible(false);
   };
 
   const handleVotar = async (solId) => {
-    await votarSolicitud(solId, { nombre: votoNombre, correo: votoCorreo });
+    await votarSolicitud(solId, { nombre: votoNombre, correo: votoCorreo }, votoPeriodo);
     setVotandoId(null);
+    setVotoPeriodo(PERIODOS_SOLICITUD[0]);
     setVotoNombre("");
     setVotoCorreo("");
   };
@@ -70,10 +117,34 @@ export const Solicitudes = ({
     return (solicitudes || []).reduce((acc, s) => acc + (s.votos || 0), 0);
   }, [solicitudes]);
 
-  const solMostradas = (solicitudes || [])
-    .filter((s) => filtroSedeVista === "Todas" || s.sede === filtroSedeVista)
-    .filter((s) => normalizeText(s.curso).includes(normalizeText(filtroTextoActivas)))
-    .sort((a, b) => b.votos - a.votos);
+  const totalCoordinando = useMemo(() => {
+    return (solicitudes || []).reduce((acc, s) => acc + (s.contactos?.length || 0), 0);
+  }, [solicitudes]);
+
+  const sedeCounts = useMemo(() => {
+    const counts = { Todas: (solicitudes || []).length };
+    SEDES.forEach((s) => { counts[s] = 0; });
+    (solicitudes || []).forEach((sol) => {
+      if (sol.sede) counts[sol.sede] = (counts[sol.sede] || 0) + 1;
+    });
+    return counts;
+  }, [solicitudes]);
+
+  const solMostradas = useMemo(() => {
+    return (solicitudes || [])
+      .filter((s) => filtroSedeVista === "Todas" || s.sede === filtroSedeVista)
+      .filter((s) => !soloConContactos || (s.contactos?.length || 0) > 0)
+      .filter((s) => normalizeText(s.curso).includes(normalizeText(filtroTextoActivas)))
+      .sort((a, b) => {
+        if (ordenActivas === "recientes") {
+          return toMillis(b.ultimoVoto || b.createdAt) - toMillis(a.ultimoVoto || a.createdAt);
+        }
+        if (ordenActivas === "contactos") {
+          return (b.contactos?.length || 0) - (a.contactos?.length || 0) || (b.votos || 0) - (a.votos || 0);
+        }
+        return (b.votos || 0) - (a.votos || 0);
+      });
+  }, [solicitudes, filtroSedeVista, soloConContactos, filtroTextoActivas, ordenActivas]);
 
   return (
     <div className="page-shell-wide">
@@ -95,46 +166,34 @@ export const Solicitudes = ({
             <p className="page-hero-subtitle">
               ¿Tu curso se cruzó o se cerraron las vacantes? Crea o apoya una solicitud para reunir alumnos interesados y sustentar la demanda de una nueva sección.
             </p>
+            <div className="solicitudes-hero-steps">
+              <span className="solicitudes-step-pill"><strong>1.</strong> Busca o crea tu curso</span>
+              <span className="solicitudes-step-pill"><strong>2.</strong> Suma votos (meta: 15)</span>
+              <span className="solicitudes-step-pill"><strong>3.</strong> Coordina con tu grupo</span>
+            </div>
           </div>
 
           {/* Quick Stats */}
           <div className="solicitudes-hero-stats">
-            <div
-              style={{
-                background: "rgba(255,255,255,0.11)",
-                backdropFilter: "blur(10px)",
-                WebkitBackdropFilter: "blur(10px)",
-                border: "1px solid rgba(255,255,255,0.18)",
-                borderRadius: 16,
-                padding: "14px 12px",
-                textAlign: "center"
-              }}
-            >
-              <div className="font-mono tabular-nums" style={{ fontSize: 24, fontWeight: 700, color: "#fff", lineHeight: 1 }}>
+            <div className="solicitudes-stat-box">
+              <div className="font-mono tabular-nums solicitudes-stat-val" style={{ color: "#fff" }}>
                 {(solicitudes || []).length}
               </div>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: "rgba(226,232,240,0.85)", marginTop: 6 }}>
-                Cursos pedidos
-              </div>
+              <div className="solicitudes-stat-lbl">Cursos pedidos</div>
             </div>
-            <div
-              style={{
-                background: "rgba(249, 115, 22, 0.22)",
-                backdropFilter: "blur(10px)",
-                WebkitBackdropFilter: "blur(10px)",
-                border: "1px solid rgba(253, 186, 116, 0.42)",
-                borderRadius: 16,
-                padding: "14px 12px",
-                textAlign: "center"
-              }}
-            >
-              <div className="font-mono tabular-nums" style={{ fontSize: 24, fontWeight: 700, color: "#fed7aa", lineHeight: 1, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <FlameIcon size={18} style={{ color: "#fb923c" }} />
+            <div className="solicitudes-stat-box solicitudes-stat-box--hot">
+              <div className="font-mono tabular-nums solicitudes-stat-val" style={{ color: "#fed7aa", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+                <FlameIcon size={17} style={{ color: "#fb923c" }} />
                 <span>{totalVotosAcumulados}</span>
               </div>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: "rgba(255,255,255,0.92)", marginTop: 6 }}>
-                Votos totales
+              <div className="solicitudes-stat-lbl" style={{ color: "rgba(255,255,255,0.92)" }}>Votos totales</div>
+            </div>
+            <div className="solicitudes-stat-box solicitudes-stat-box--coord">
+              <div className="font-mono tabular-nums solicitudes-stat-val" style={{ color: "#bae6fd", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+                <UsersIcon size={16} style={{ color: "#38bdf8" }} />
+                <span>{totalCoordinando}</span>
               </div>
+              <div className="solicitudes-stat-lbl" style={{ color: "rgba(224,242,254,0.92)" }}>Coordinando</div>
             </div>
           </div>
         </div>
@@ -350,6 +409,53 @@ export const Solicitudes = ({
                 </div>
               </div>
 
+              <div>
+                <div
+                  style={{
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: "var(--text-muted)",
+                    marginBottom: 9,
+                    textTransform: "uppercase",
+                    letterSpacing: 0.5,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6
+                  }}
+                >
+                  <CalendarIcon size={12} />
+                  <span>Periodo de apertura</span>
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  {PERIODOS_SOLICITUD.map((per) => {
+                    const active = periodoSeleccionado === per;
+                    return (
+                      <button
+                        key={per}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setPeriodoSeleccionado(per)}
+                        className="choice-pill"
+                        style={
+                          active
+                            ? {
+                                borderColor: "var(--primary-blue)",
+                                background: "var(--primary-blue)",
+                                color: "#fff",
+                                boxShadow: "0 4px 12px rgba(21, 96, 170, 0.28)"
+                              }
+                            : undefined
+                        }
+                      >
+                        <CalendarIcon size={12} />
+                        <span>{per}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <label
                 style={{
                   display: "flex",
@@ -435,17 +541,40 @@ export const Solicitudes = ({
       {/* Filters and List */}
       <div style={{ minWidth: 0 }}>
       <div className="solicitudes-toolbar">
-        <div>
-          <h2 style={{ fontSize: 19, fontWeight: 800, color: "var(--text-dark)" }}>
+        <div className="solicitudes-toolbar-head">
+          <h2 style={{ fontSize: 19, fontWeight: 800, color: "var(--text-dark)", margin: 0 }}>
             Solicitudes Activas{" "}
             <span className="tabular-nums" style={{ fontSize: 14, color: "var(--text-muted)", fontWeight: 700 }}>
               ({solMostradas.length})
             </span>
           </h2>
+
+          <div className="solicitudes-sort-row">
+            <button
+              type="button"
+              aria-pressed={soloConContactos}
+              onClick={() => setSoloConContactos((v) => !v)}
+              className={`solicitudes-mini-toggle${soloConContactos ? " is-active" : ""}`}
+            >
+              <UsersIcon size={13} />
+              <span>Con alumnos coordinando</span>
+            </button>
+
+            <select
+              className="input solicitudes-sort-select"
+              aria-label="Ordenar solicitudes"
+              value={ordenActivas}
+              onChange={(e) => setOrdenActivas(e.target.value)}
+            >
+              <option value="votos">🔥 Más votados</option>
+              <option value="contactos">👥 Más coordinando</option>
+              <option value="recientes">🕒 Más recientes</option>
+            </select>
+          </div>
         </div>
 
         <div className="solicitudes-controls">
-          <div style={{ position: "relative", display: "flex", alignItems: "center", width: "100%", maxWidth: 380 }}>
+          <div className="solicitudes-search-wrap">
             <span style={{ position: "absolute", left: 13, color: "var(--text-light)", pointerEvents: "none", display: "flex", alignItems: "center" }}>
               <SearchIcon size={15} />
             </span>
@@ -469,25 +598,47 @@ export const Solicitudes = ({
             )}
           </div>
           <div className="sede-filter-strip">
-            {["Todas", ...SEDES].map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={filtroSedeVista === s}
-                onClick={() => setFiltroSedeVista(s)}
-                className="tab"
-                style={{
-                  background: filtroSedeVista === s ? "var(--primary-blue)" : "var(--surface-subtle)",
-                  color: filtroSedeVista === s ? "#fff" : "var(--text-medium)",
-                  border: `1px solid ${filtroSedeVista === s ? "var(--primary-blue)" : "var(--border-color)"}`,
-                  whiteSpace: "nowrap",
-                  padding: "8px 14px",
-                  fontSize: 12.5
-                }}
-              >
-                {s}
-              </button>
-            ))}
+            {["Todas", ...SEDES].map((s) => {
+              const active = filtroSedeVista === s;
+              const cnt = sedeCounts[s] || 0;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFiltroSedeVista(s)}
+                  className="tab"
+                  style={{
+                    background: active ? "var(--primary-blue)" : "var(--surface-subtle)",
+                    color: active ? "#fff" : "var(--text-medium)",
+                    border: `1px solid ${active ? "var(--primary-blue)" : "var(--border-color)"}`,
+                    whiteSpace: "nowrap",
+                    padding: "8px 13px",
+                    fontSize: 12.5,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6
+                  }}
+                >
+                  <span>{s}</span>
+                  {cnt > 0 && (
+                    <span
+                      className="font-mono tabular-nums"
+                      style={{
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        padding: "1px 6px",
+                        borderRadius: 999,
+                        background: active ? "rgba(255,255,255,0.22)" : "var(--card-bg)",
+                        color: active ? "#fff" : "var(--text-light)",
+                      }}
+                    >
+                      {cnt}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -498,8 +649,29 @@ export const Solicitudes = ({
             const yaVoto = votadosSol[sol.id];
             const metaVotos = 15;
             const progress = Math.min((sol.votos / metaVotos) * 100, 100);
-            const esAltaDemanda = sol.votos >= 10;
+            const metaAlcanzada = sol.votos >= metaVotos;
+            const esAltaDemanda = !metaAlcanzada && sol.votos >= 10;
+            const faltanFirmas = Math.max(metaVotos - (sol.votos || 0), 0);
             const estaVotando = votandoId === sol.id;
+            const contactos = Array.isArray(sol.contactos) ? sol.contactos : [];
+            const isContactsOpen = Boolean(expandedContactIds[sol.id]);
+            const isPeriodoOpen = Boolean(expandedPeriodoIds[sol.id]);
+            const rawPeriodos = sol.periodos && typeof sol.periodos === "object" ? sol.periodos : {};
+            const periodoEntries = Object.entries(rawPeriodos)
+              .map(([label, cnt]) => [label, Number(cnt || 0)])
+              .filter(([, cnt]) => cnt > 0)
+              .sort((a, b) => b[1] - a[1]);
+            if (periodoEntries.length === 0 && sol.periodo) {
+              periodoEntries.push([sol.periodo, sol.votos || 1]);
+            }
+            const assignedPeriodVotes = periodoEntries.reduce((sum, [, cnt]) => sum + cnt, 0);
+            const unspecifiedVotes = Math.max(0, (sol.votos || 0) - assignedPeriodVotes);
+            const primaryPeriodo = sol.periodo || periodoEntries[0]?.[0] || "";
+            const accentGradient = metaAlcanzada
+              ? "linear-gradient(90deg, #10b981, #059669)"
+              : esAltaDemanda
+              ? `linear-gradient(90deg, ${OR}, #ef4444)`
+              : `linear-gradient(90deg, ${B}, #38bdf8)`;
 
             return (
               <div
@@ -510,20 +682,25 @@ export const Solicitudes = ({
                   overflow: "hidden"
                 }}
               >
-                <div
-                  className="prof-card-accent-bar"
-                  style={{
-                    background: esAltaDemanda
-                      ? `linear-gradient(90deg, ${OR}, #ef4444)`
-                      : `linear-gradient(90deg, ${B}, #38bdf8)`
-                  }}
-                />
+                <div className="prof-card-accent-bar" style={{ background: accentGradient }} />
                 <div style={{ flex: "1 1 250px", minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 9, flexWrap: "wrap" }}>
                     <span className="pill" style={{ background: "var(--light-blue)", color: "var(--blue-text)", textTransform: "uppercase", fontSize: 11 }}>
                       <PinIcon size={11} />
                       <span>{sol.sede}</span>
                     </span>
+                    {primaryPeriodo && (
+                      <span className="pill solicitudes-period-pill">
+                        <CalendarIcon size={11} />
+                        <span>{periodoEntries.length > 1 ? `${periodoEntries.length} periodos` : primaryPeriodo}</span>
+                      </span>
+                    )}
+                    {metaAlcanzada && (
+                      <span className="pill" style={{ background: "rgba(16, 185, 129, 0.14)", color: "var(--green-text)", border: "1px solid rgba(16, 185, 129, 0.34)", fontSize: 11 }}>
+                        <SparklesIcon size={11} />
+                        <span>Meta alcanzada</span>
+                      </span>
+                    )}
                     {esAltaDemanda && (
                       <span className="pill" style={{ background: "rgba(232,119,34,0.14)", color: "var(--orange-text)", border: "1px solid rgba(232,119,34,0.3)", fontSize: 11 }}>
                         <FlameIcon size={11} />
@@ -544,17 +721,19 @@ export const Solicitudes = ({
                       className="solicitud-progress-fill"
                       style={{
                         width: `${progress}%`,
-                        background: esAltaDemanda ? `linear-gradient(90deg, ${OR}, #ef4444)` : "linear-gradient(90deg, var(--primary-blue), #38bdf8)",
+                        background: accentGradient,
                       }}
                     />
                   </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5, color: "var(--text-muted)", fontWeight: 600, gap: 8 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5, color: "var(--text-muted)", fontWeight: 600, gap: 8, flexWrap: "wrap" }}>
                     <span className="tabular-nums">
-                      <strong className="font-mono" style={{ color: esAltaDemanda ? "var(--orange-text)" : "var(--blue-text)", fontSize: 14.5 }}>{sol.votos}</strong>{" "}
+                      <strong className="font-mono" style={{ color: metaAlcanzada ? "var(--green-text)" : esAltaDemanda ? "var(--orange-text)" : "var(--blue-text)", fontSize: 14.5 }}>{sol.votos}</strong>{" "}
                       {sol.votos === 1 ? "estudiante interesado" : "estudiantes interesados"}
                     </span>
-                    <span className="font-mono tabular-nums" style={{ fontSize: 11, color: "var(--text-light)", fontWeight: 600 }}>
-                      {sol.votos}/{metaVotos} firmas
+                    <span className="font-mono tabular-nums" style={{ fontSize: 11, color: metaAlcanzada ? "var(--green-text)" : "var(--text-light)", fontWeight: 700 }}>
+                      {metaAlcanzada
+                        ? `🎯 ¡${sol.votos} firmas reunidas!`
+                        : `Faltan ${faltanFirmas} (${sol.votos}/${metaVotos})`}
                     </span>
                   </div>
                 </div>
@@ -588,7 +767,10 @@ export const Solicitudes = ({
                         boxShadow: yaVoto ? "none" : "0 6px 16px rgba(234, 88, 12, 0.3)",
                       }}
                       onClick={() => {
-                        if (!yaVoto) setVotandoId(sol.id);
+                        if (!yaVoto) {
+                          setVotoPeriodo(PERIODOS_SOLICITUD[0]);
+                          setVotandoId(sol.id);
+                        }
                       }}
                       disabled={yaVoto}
                     >
@@ -627,6 +809,42 @@ export const Solicitudes = ({
                       </button>
                     </div>
 
+                    <div style={{ marginBottom: 11 }}>
+                      <div style={{ fontFamily: "var(--font-mono)", fontSize: 10.5, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 0.45, marginBottom: 7, display: "flex", alignItems: "center", gap: 5 }}>
+                        <CalendarIcon size={12} />
+                        <span>¿Para qué periodo solicitas la sección?</span>
+                      </div>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        {PERIODOS_SOLICITUD.map((per) => {
+                          const active = votoPeriodo === per;
+                          return (
+                            <button
+                              key={per}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setVotoPeriodo(per)}
+                              className="choice-pill"
+                              style={
+                                active
+                                  ? {
+                                      borderColor: "var(--primary-blue)",
+                                      background: "var(--primary-blue)",
+                                      color: "#fff",
+                                      padding: "6px 14px",
+                                      minHeight: 34,
+                                      fontSize: 12.5,
+                                    }
+                                  : { padding: "6px 14px", minHeight: 34, fontSize: 12.5 }
+                              }
+                            >
+                              <CalendarIcon size={12} />
+                              <span>{per}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 11 }}>
                       <input
                         className="input"
@@ -646,40 +864,161 @@ export const Solicitudes = ({
 
                     <button type="button" className="btn btn-blue" style={{ width: "100%", padding: "11px 16px", fontSize: 13.5 }} onClick={() => handleVotar(sol.id)}>
                       <CheckIcon size={15} />
-                      <span>Confirmar voto {votoNombre || votoCorreo ? "con contacto" : "anónimo"}</span>
+                      <span>{votoNombre || votoCorreo ? `Confirmar firma (${votoPeriodo}) con contacto` : `Confirmar firma (${votoPeriodo}) anónima`}</span>
                     </button>
                   </div>
                 )}
 
-                {/* Contactos: mostrar todos los alumnos que dejaron su nombre/usuario */}
-                {sol.contactos && sol.contactos.length > 0 && (
-                  <div className="solicitudes-coord-wrap">
-                    <div className="solicitudes-coord-head">
-                      <div className="solicitudes-coord-title">
-                        <UsersIcon size={13} />
-                        <span>Alumnos coordinando ({sol.contactos.length})</span>
-                      </div>
-                    </div>
-                    <div className="solicitudes-coord-grid">
-                      {sol.contactos.map((c, idx) => {
-                        const displayName = (c.nombre || "").trim() || "Estudiante";
-                        const displayContact = (c.correo || "").trim();
-                        const initial = displayName.charAt(0).toUpperCase();
-                        return (
-                          <div key={idx} className="solicitudes-coord-card">
-                            <span className="solicitudes-coord-avatar" aria-hidden="true">
-                              {initial}
-                            </span>
-                            <div className="solicitudes-coord-info">
-                              <span className="solicitudes-coord-name">{displayName}</span>
-                              {displayContact && (
-                                <span className="solicitudes-coord-contact">{displayContact}</span>
-                              )}
+                {/* Desglose colapsable por periodo solicitado */}
+                <div className="solicitudes-period-wrap">
+                  <button
+                    type="button"
+                    className={`solicitudes-period-toggle${isPeriodoOpen ? " is-open" : ""}`}
+                    onClick={() => togglePeriodos(sol.id)}
+                    aria-expanded={isPeriodoOpen}
+                  >
+                    <span className="solicitudes-period-toggle-left">
+                      <CalendarIcon size={13} />
+                      <span>Periodo solicitado:</span>
+                      <strong className="solicitudes-period-summary">
+                        {primaryPeriodo
+                          ? periodoEntries.length > 1
+                            ? periodoEntries.map(([lbl, cnt]) => `${lbl} (${cnt})`).join(" · ")
+                            : `${primaryPeriodo}${assignedPeriodVotes > 0 ? ` · ${assignedPeriodVotes} ${assignedPeriodVotes === 1 ? "firma" : "firmas"}` : ""}`
+                          : "Sin periodo registrado aún"}
+                      </strong>
+                    </span>
+                    <span className="solicitudes-period-toggle-right">
+                      <span>{isPeriodoOpen ? "Ocultar" : "Ver detalle"}</span>
+                      <span className={`solicitudes-coord-chevron${isPeriodoOpen ? " is-open" : ""}`} aria-hidden="true">
+                        <ChevronDownIcon size={13} />
+                      </span>
+                    </span>
+                  </button>
+
+                  {isPeriodoOpen && (
+                    <div className="solicitudes-period-panel fade-in">
+                      {periodoEntries.length > 0 ? (
+                        <div className="solicitudes-period-list">
+                          {periodoEntries.map(([perLabel, cnt]) => {
+                            const pct = sol.votos > 0 ? Math.min(100, Math.round((cnt / sol.votos) * 100)) : 0;
+                            return (
+                              <div key={perLabel} className="solicitudes-period-row">
+                                <div className="solicitudes-period-row-top">
+                                  <span className="solicitudes-period-tag font-mono">
+                                    <CalendarIcon size={11} />
+                                    <span>{perLabel}</span>
+                                  </span>
+                                  <span className="font-mono tabular-nums solicitudes-period-count">
+                                    {cnt} {cnt === 1 ? "firma" : "firmas"} ({pct}%)
+                                  </span>
+                                </div>
+                                <div className="solicitudes-period-bar">
+                                  <div className="solicitudes-period-bar-fill" style={{ width: `${pct}%` }} />
+                                </div>
+                              </div>
+                            );
+                          })}
+                          {unspecifiedVotes > 0 && (
+                            <div className="solicitudes-period-legacy">
+                              <span>Firmas previas sin periodo especificado:</span>
+                              <strong className="font-mono tabular-nums">
+                                {unspecifiedVotes} {unspecifiedVotes === 1 ? "firma" : "firmas"}
+                              </strong>
                             </div>
-                          </div>
-                        );
-                      })}
+                          )}
+                        </div>
+                      ) : (
+                        <div className="solicitudes-period-empty">
+                          Estas {sol.votos} {sol.votos === 1 ? "firma se registró" : "firmas se registraron"} antes de habilitar la selección de periodo. Las próximas firmas mostrarán su ciclo aquí (ej. {PERIODOS_SOLICITUD[0]}).
+                        </div>
+                      )}
                     </div>
+                  )}
+                </div>
+
+                {/* Contactos: barra llamativa colapsable + lista completa */}
+                {contactos.length > 0 && (
+                  <div className="solicitudes-coord-wrap">
+                    <button
+                      type="button"
+                      className={`solicitudes-coord-toggle${isContactsOpen ? " is-open" : ""}`}
+                      onClick={() => toggleContactos(sol.id)}
+                      aria-expanded={isContactsOpen}
+                    >
+                      <div className="solicitudes-coord-toggle-left">
+                        <div className="solicitudes-coord-avatars" aria-hidden="true">
+                          {contactos.slice(0, 3).map((c, idx) => {
+                            const letter = ((c.nombre || "").trim() || "E").charAt(0).toUpperCase();
+                            return (
+                              <span key={idx} className="solicitudes-coord-stack-dot">
+                                {letter}
+                              </span>
+                            );
+                          })}
+                          {contactos.length > 3 && (
+                            <span className="solicitudes-coord-stack-more">+{contactos.length - 3}</span>
+                          )}
+                        </div>
+                        <div className="solicitudes-coord-toggle-copy">
+                          <span className="solicitudes-coord-toggle-title">
+                            {contactos.length} {contactos.length === 1 ? "alumno dejó su contacto" : "alumnos dejaron su contacto"} para coordinar
+                          </span>
+                          <span className="solicitudes-coord-toggle-sub">
+                            {isContactsOpen ? "Toca un contacto para copiarlo y armar grupo" : "Toca para ver todos los nombres y usuarios"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <span className={`solicitudes-coord-cta${isContactsOpen ? " is-open" : ""}`}>
+                        <span>{isContactsOpen ? "Ocultar" : `Ver lista (${contactos.length})`}</span>
+                        <span className={`solicitudes-coord-chevron${isContactsOpen ? " is-open" : ""}`} aria-hidden="true">
+                          <ChevronDownIcon size={14} />
+                        </span>
+                      </span>
+                    </button>
+
+                    {isContactsOpen && (
+                      <div className="solicitudes-coord-grid fade-in">
+                        {contactos.map((c, idx) => {
+                          const displayName = (c.nombre || "").trim() || "Estudiante";
+                          const displayContact = (c.correo || "").trim();
+                          const initial = displayName.charAt(0).toUpperCase();
+                          const copyVal = displayContact || displayName;
+                          const itemKey = `${sol.id}_${idx}`;
+                          const isCopied = copiedContactKey === itemKey;
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => handleCopyContacto(itemKey, copyVal)}
+                              title={`Copiar ${copyVal}`}
+                              className={`solicitudes-coord-card${isCopied ? " is-copied" : ""}`}
+                            >
+                              <span className="solicitudes-coord-avatar" aria-hidden="true">
+                                {isCopied ? <CheckIcon size={13} /> : initial}
+                              </span>
+                              <div className="solicitudes-coord-info">
+                                <span className="solicitudes-coord-name">
+                                  {displayName}
+                                  {c.periodo && (
+                                    <span className="solicitudes-coord-period font-mono">{c.periodo}</span>
+                                  )}
+                                </span>
+                                {displayContact && (
+                                  <span className="solicitudes-coord-contact">
+                                    {isCopied ? "✓ Copiado al portapapeles" : displayContact}
+                                  </span>
+                                )}
+                                {!displayContact && isCopied && (
+                                  <span className="solicitudes-coord-contact">✓ Copiado</span>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

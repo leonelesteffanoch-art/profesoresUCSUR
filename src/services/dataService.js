@@ -84,6 +84,8 @@ export function fromDbSolicitud(row) {
     curso: row.curso || "",
     sede: row.sede || "",
     votos: Number(row.votos || 1),
+    periodo: row.periodo || "",
+    periodos: row.periodos && typeof row.periodos === "object" && !Array.isArray(row.periodos) ? row.periodos : {},
     contactos: Array.isArray(row.contactos) ? row.contactos : [],
     ultimoVoto: row.ultimo_voto || row.ultimoVoto || row.created_at || null,
     createdAt: row.created_at || row.createdAt || null,
@@ -374,10 +376,11 @@ export async function insertFeedback({ mensaje, contacto }) {
   return fromDbFeedback({ ...payload, created_at: new Date().toISOString() });
 }
 
-export async function insertSolicitud({ curso, sede, contactos }) {
+export async function insertSolicitud({ curso, sede, contactos, periodo = "" }) {
   const client = requireSupabase();
   const now = new Date().toISOString();
-  const payload = {
+  const cleanPeriodo = (periodo || "").trim();
+  const basePayload = {
     id: generateId(),
     curso,
     sede,
@@ -385,17 +388,37 @@ export async function insertSolicitud({ curso, sede, contactos }) {
     contactos,
     ultimo_voto: now,
   };
-  const { error } = await client.from("solicitudes").insert(payload);
+  const fullPayload = {
+    ...basePayload,
+    periodo: cleanPeriodo,
+    periodos: cleanPeriodo ? { [cleanPeriodo]: 1 } : {},
+  };
+
+  let { error } = await client.from("solicitudes").insert(fullPayload);
+  if (error && /periodo/i.test(error.message || "")) {
+    const fallbackRes = await client.from("solicitudes").insert(basePayload);
+    error = fallbackRes.error;
+  }
   if (error) throw error;
-  return fromDbSolicitud({ ...payload, created_at: now });
+  return fromDbSolicitud({ ...fullPayload, created_at: now });
 }
 
-export async function voteSolicitudRpc(solicitudId, contacto) {
+export async function voteSolicitudRpc(solicitudId, contacto, periodo = "") {
   const client = requireSupabase();
-  const { data, error } = await client.rpc("vote_solicitud", {
+  const cleanPeriodo = (periodo || "").trim();
+  let { data, error } = await client.rpc("vote_solicitud", {
     p_solicitud_id: solicitudId,
     p_contacto: contacto || null,
+    p_periodo: cleanPeriodo || null,
   });
+  if (error && /p_periodo|function public\.vote_solicitud/i.test(error.message || "")) {
+    const fallbackRes = await client.rpc("vote_solicitud", {
+      p_solicitud_id: solicitudId,
+      p_contacto: contacto || null,
+    });
+    data = fallbackRes.data;
+    error = fallbackRes.error;
+  }
   if (error) throw error;
   return fromDbSolicitud(data);
 }

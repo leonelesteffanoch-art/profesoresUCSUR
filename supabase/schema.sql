@@ -50,10 +50,18 @@ CREATE TABLE IF NOT EXISTS public.solicitudes (
   curso TEXT NOT NULL,
   sede TEXT NOT NULL,
   votos INTEGER NOT NULL DEFAULT 1,
+  periodo TEXT NOT NULL DEFAULT '',
+  periodos JSONB NOT NULL DEFAULT '{}'::jsonb,
   contactos JSONB NOT NULL DEFAULT '[]'::jsonb,
   ultimo_voto TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.solicitudes
+  ADD COLUMN IF NOT EXISTS periodo TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE public.solicitudes
+  ADD COLUMN IF NOT EXISTS periodos JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 CREATE TABLE IF NOT EXISTS public.noticias (
   id TEXT PRIMARY KEY,
@@ -607,7 +615,11 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.vote_solicitud(p_solicitud_id TEXT, p_contacto JSONB DEFAULT NULL)
+CREATE OR REPLACE FUNCTION public.vote_solicitud(
+  p_solicitud_id TEXT,
+  p_contacto JSONB DEFAULT NULL,
+  p_periodo TEXT DEFAULT NULL
+)
 RETURNS public.solicitudes
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -615,10 +627,24 @@ SET search_path = public
 AS $$
 DECLARE
   v_sol public.solicitudes%ROWTYPE;
+  v_periodo TEXT := NULLIF(trim(COALESCE(p_periodo, '')), '');
 BEGIN
   UPDATE public.solicitudes
      SET votos = votos + 1,
          ultimo_voto = NOW(),
+         periodo = CASE
+           WHEN COALESCE(trim(periodo), '') = '' AND v_periodo IS NOT NULL THEN v_periodo
+           ELSE periodo
+         END,
+         periodos = CASE
+           WHEN v_periodo IS NOT NULL THEN jsonb_set(
+             COALESCE(periodos, '{}'::jsonb),
+             ARRAY[v_periodo],
+             to_jsonb(COALESCE((COALESCE(periodos, '{}'::jsonb) ->> v_periodo)::INTEGER, 0) + 1),
+             TRUE
+           )
+           ELSE COALESCE(periodos, '{}'::jsonb)
+         END,
          contactos = CASE
            WHEN p_contacto IS NOT NULL
              AND (COALESCE(p_contacto ->> 'nombre', '') <> '' OR COALESCE(p_contacto ->> 'correo', '') <> '')
@@ -711,7 +737,7 @@ GRANT EXECUTE ON FUNCTION public.increment_resena_vote(TEXT, TEXT) TO anon, auth
 GRANT EXECUTE ON FUNCTION public.increment_profesor_vela(TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.recommend_profesor_facultad(TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.add_profesor_curso(TEXT, TEXT, TEXT[], TEXT[]) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.vote_solicitud(TEXT, JSONB) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.vote_solicitud(TEXT, JSONB, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.merge_profesores(TEXT, TEXT) TO authenticated;
 
 -- Contador anónimo de lectores que llegan al final de "Sobre la plataforma"
