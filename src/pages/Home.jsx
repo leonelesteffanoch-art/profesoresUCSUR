@@ -17,7 +17,6 @@ import {
   BallotIcon,
   TrophyIcon,
   PlusIcon,
-  ArrowDownIcon,
   PinIcon,
   BookIcon,
   CrownIcon,
@@ -48,7 +47,7 @@ export const Home = ({
   const [newsHovered, setNewsHovered] = useState(false);
   const [touchStartX, setTouchStartX] = useState(null);
   const [expandedNews, setExpandedNews] = useState(null);
-  const [newsCollapsed, setNewsCollapsed] = useState(false);
+  const [newsCollapsed, setNewsCollapsed] = useState(true);
   const [nowMs] = useState(() => Date.now());
   const [showFilters, setShowFilters] = useState(false);
   const [onlySavedState, setOnlySaved] = useState(false);
@@ -203,27 +202,18 @@ export const Home = ({
                 className="hero-stat-card"
                 onClick={() => handleStatClick(s.id)}
               >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                   <span style={{ color: s.accent, display: "inline-flex", alignItems: "center" }}>{s.icon}</span>
-                  <span className="font-mono tabular-nums" style={{ color: "#fff", fontWeight: 700, fontSize: 20, lineHeight: 1 }}>
+                  <span className="font-mono tabular-nums hero-stat-num">
                     <AnimatedCounter end={s.n} duration={1100} />
                   </span>
                 </div>
-                <div style={{ color: "rgba(226, 232, 240, 0.85)", fontSize: 12, fontWeight: 600, lineHeight: 1.2, textAlign: "center" }}>
+                <div className="hero-stat-lbl">
                   {s.l}
                 </div>
               </button>
             ))}
           </div>
-
-          <button
-            type="button"
-            className="hero-scroll-cue"
-            onClick={scrollToDirectory}
-          >
-            <span>Explorar directorio</span>
-            <ArrowDownIcon />
-          </button>
         </div>
       </section>
 
@@ -470,7 +460,7 @@ export const Home = ({
       {noticiasInicio.length > 0 && (
         <div
           className="home-container"
-          style={{ marginTop: 18 }}
+          style={{ marginTop: 12 }}
           onMouseEnter={() => setNewsHovered(true)}
           onMouseLeave={() => setNewsHovered(false)}
           onTouchStart={e => setTouchStartX(e.touches[0].clientX)}
@@ -625,26 +615,7 @@ export const Home = ({
         </div>
       )}
 
-      {/* BANNER compacto "¿No encuentras a tu profe?" */}
-      <div className="home-container" style={{ marginTop: 18 }}>
-        <div className="add-banner hero-grid-pattern" style={{ marginBottom: 0, padding: "16px 22px", borderRadius: 18 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14, flex: 1 }}>
-            <div style={{ width: 42, height: 42, borderRadius: 13, background: "rgba(255,255,255,0.14)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fde68a", flexShrink: 0, border: "1px solid rgba(255,255,255,0.22)" }}>
-              <UsersIcon size={20} />
-            </div>
-            <div>
-              <div style={{ fontFamily: "var(--font-display)", color: "#fff", fontWeight: 700, fontSize: 15.5, marginBottom: 2 }}>¿No encuentras a tu profesor?</div>
-              <div style={{ color: "rgba(226, 232, 240, 0.88)", fontSize: 13, fontWeight: 500 }}>Agrégalo en segundos o súmale un curso para ayudar a toda la UCSUR.</div>
-            </div>
-          </div>
-          <button type="button" className="btn-cta promo-banner-btn" style={{ fontSize: 13.5, padding: "11px 18px", borderRadius: 12, display: "inline-flex", alignItems: "center", gap: 7 }} onClick={() => navigate("agregar")}>
-            <PlusIcon size={15} />
-            <span>Agregar Profesor</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="home-container" style={{ marginTop: 26, paddingBottom: 86 }}>
+      <div className="home-container" style={{ marginTop: 16, paddingBottom: 86 }}>
         {/* Contador de resultados cuando se busca, filtra o ve guardados */}
         {!loading && (!isSearchEmpty || sortBy !== "aleatorio") && (
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: onlySaved ? 10 : 14, flexWrap: "wrap", gap: 8 }}>
@@ -909,6 +880,25 @@ export const Home = ({
             </button>
           </div>
         )}
+
+        {/* Banner secundario "¿No encuentras a tu profesor?" al final de la tanda para no empujar el directorio */}
+        <div style={{ marginTop: 26 }}>
+          <div className="add-banner hero-grid-pattern" style={{ marginBottom: 0, padding: "16px 22px", borderRadius: 18 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, flex: 1 }}>
+              <div style={{ width: 42, height: 42, borderRadius: 13, background: "rgba(255,255,255,0.14)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fde68a", flexShrink: 0, border: "1px solid rgba(255,255,255,0.22)" }}>
+                <UsersIcon size={20} />
+              </div>
+              <div>
+                <div style={{ fontFamily: "var(--font-display)", color: "#fff", fontWeight: 700, fontSize: 15.5, marginBottom: 2 }}>¿No encuentras a tu profesor?</div>
+                <div style={{ color: "rgba(226, 232, 240, 0.88)", fontSize: 13, fontWeight: 500 }}>Agrégalo en segundos o súmale un curso para ayudar a toda la UCSUR.</div>
+              </div>
+            </div>
+            <button type="button" className="btn-cta promo-banner-btn" style={{ fontSize: 13.5, padding: "11px 18px", borderRadius: 12, display: "inline-flex", alignItems: "center", gap: 7 }} onClick={() => navigate("agregar")}>
+              <PlusIcon size={15} />
+              <span>Agregar Profesor</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Modal Manual para Agrandar Noticia */}

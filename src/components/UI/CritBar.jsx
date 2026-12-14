@@ -2,10 +2,13 @@ import { ratingColor } from "../../utils/helpers.js";
 import { B, OR } from "../../constants.js";
 
 export const CritBar = ({ label, icon, value, delay = 0 }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 11, marginBottom: 12, animation: `fadeIn .4s ease ${delay}s both` }}>
+  <div
+    className="crit-bar-row"
+    style={{ animation: `fadeIn .4s ease ${delay}s both` }}
+  >
     <span style={{ fontSize: 15, width: 22, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, color: "var(--text-muted)" }}>{icon}</span>
     <span style={{ fontSize: 13, color: "var(--text-dark)", width: 92, flexShrink: 0, fontWeight: 700 }}>{label}</span>
-    <div style={{ flex: 1, background: "var(--ghost-bg)", borderRadius: 99, height: 9, overflow: "hidden", border: "1px solid var(--border-color)" }}>
+    <div style={{ flex: 1, minWidth: 44, background: "var(--ghost-bg)", borderRadius: 99, height: 9, overflow: "hidden", border: "1px solid var(--border-color)" }}>
       <div
         style={{
           width: `${Math.max(value * 20, value > 0 ? 6 : 0)}%`,

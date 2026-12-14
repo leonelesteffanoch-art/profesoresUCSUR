@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate as useRouterNav } from "react-router-dom";
 import { SeoHead } from "../components/SEO/SeoHead.jsx";
 import { FACULTADES_FORM, FAC_COLOR, FAC_EMOJI, B, OR, CRIT, CRIT_LABEL, CRIT_ICON, SEMESTRES } from "../constants.js";
@@ -32,6 +32,7 @@ import {
   CandleIcon,
   HeartIcon,
   MemorialEmblem,
+  MessageIcon,
 } from "../components/UI/Icons.jsx";
 import { formatFechaCorta, avg, ratingColor, ratingLabel, normalizeText, shortFaculty, isScoredReview } from "../utils/helpers.js";
 
@@ -81,13 +82,19 @@ export const Perfil = ({
   const [revSearch, setRevSearch] = useState("");
   const [revCourseFilter, setRevCourseFilter] = useState("Todas");
   const [showCourseBreakdown, setShowCourseBreakdown] = useState(false);
+  const [showAllCourses, setShowAllCourses] = useState(false);
   const [revSort, setRevSort] = useState("recientes");
   const [visibleReviews, setVisibleReviews] = useState(10);
+  const reviewsRef = useRef(null);
 
   const openReviewFormAndScroll = () => {
     setPublishedProfId(null);
     setShowReviewForm(true);
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 60);
+  };
+
+  const scrollToReviews = () => {
+    reviewsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const reviewMetrics = useMemo(() => {
@@ -465,65 +472,104 @@ export const Perfil = ({
             </div>
           </div>
 
-          {/* Cursos dictados (clicables hacia Ranking por curso) */}
-          {(selProf.cursos || []).length > 0 && (
-            <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginBottom: selProf.bio ? 14 : 0 }}>
-              {selProf.cursos.map((c) => {
-                const rank = courseRanks[c] || null;
-                return (
+          {/* Cursos dictados (clicables hacia Ranking por curso, compactos arriba de 4) */}
+          {(selProf.cursos || []).length > 0 && (() => {
+            const allCourses = selProf.cursos || [];
+            const hasMoreCourses = allCourses.length > 4;
+            const visibleCourses = showAllCourses || !hasMoreCourses ? allCourses : allCourses.slice(0, 4);
+            return (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: selProf.bio ? 12 : 0 }}>
+                {visibleCourses.map((c) => {
+                  const rank = courseRanks[c] || null;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => onSelectCourse?.(c)}
+                      title={onSelectCourse ? `Ver ranking del curso ${c}` : undefined}
+                      className="choice-pill"
+                      style={{
+                        background: "var(--card-bg)",
+                        color: "var(--text-dark)",
+                        fontSize: 12,
+                        minHeight: 31,
+                        padding: "4px 11px",
+                        borderColor: "var(--border-color)",
+                        cursor: onSelectCourse ? "pointer" : "default",
+                      }}
+                    >
+                      <BookIcon size={12} style={{ color: "var(--text-light)" }} />
+                      <span>{c}</span>
+                      {rank && (
+                        <span
+                          className="font-mono tabular-nums"
+                          style={{
+                            color: rank <= 3 ? "var(--amber-text)" : "var(--blue-text)",
+                            fontWeight: 700,
+                            fontSize: 11,
+                            marginLeft: 2,
+                          }}
+                        >
+                          Top #{rank}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+                {hasMoreCourses && (
                   <button
-                    key={c}
                     type="button"
-                    onClick={() => onSelectCourse?.(c)}
-                    title={onSelectCourse ? `Ver ranking del curso ${c}` : undefined}
                     className="choice-pill"
+                    onClick={() => setShowAllCourses((v) => !v)}
+                    aria-expanded={showAllCourses}
                     style={{
-                      background: "var(--card-bg)",
-                      color: "var(--text-dark)",
-                      fontSize: 12.5,
-                      minHeight: 34,
-                      padding: "5px 12px",
-                      borderColor: "var(--border-color)",
-                      cursor: onSelectCourse ? "pointer" : "default",
+                      background: "var(--surface-subtle)",
+                      color: "var(--blue-text)",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      minHeight: 31,
+                      padding: "4px 11px",
+                      borderColor: "rgba(21, 96, 170, 0.25)",
+                      cursor: "pointer",
                     }}
                   >
-                    <BookIcon size={12} style={{ color: "var(--text-light)" }} />
-                    <span>{c}</span>
-                    {rank && (
-                      <span
-                        className="font-mono tabular-nums"
-                        style={{
-                          color: rank <= 3 ? "var(--amber-text)" : "var(--blue-text)",
-                          fontWeight: 700,
-                          fontSize: 11.5,
-                          marginLeft: 2,
-                        }}
-                      >
-                        Top #{rank}
-                      </span>
-                    )}
+                    <span>{showAllCourses ? "Ver menos" : `+${allCourses.length - 4} más`}</span>
                   </button>
-                );
-              })}
-            </div>
-          )}
+                )}
+              </div>
+            );
+          })()}
 
           {selProf.bio && (
-            <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.62, marginTop: 12 }}>{selProf.bio}</p>
+            <p style={{ fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.55, marginTop: 10 }}>{selProf.bio}</p>
           )}
 
-          {/* Acciones rápidas: Calificar / Homenaje */}
-          <div style={{ marginTop: 18, paddingTop: 15, borderTop: "1px dashed var(--border-color)" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <button
-                type="button"
-                className={isMemorial ? "btn memorial-candle-btn is-lit" : "btn btn-orange"}
-                onClick={openReviewFormAndScroll}
-                style={{ width: "100%", fontSize: 14, padding: "12px 16px", cursor: "pointer" }}
-              >
-                {isMemorial ? <HeartIcon size={15} filled /> : <PenIcon size={15} />}
-                <span>{isMemorial ? "Dejar un recuerdo o mensaje" : `Calificar a ${firstName}`}</span>
-              </button>
+          {/* Acciones rápidas: Calificar / Homenaje + atajo móvil a reseñas */}
+          <div style={{ marginTop: 14, paddingTop: 13, borderTop: "1px dashed var(--border-color)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+              <div className="perfil-primary-actions-row">
+                <button
+                  type="button"
+                  className={isMemorial ? "btn memorial-candle-btn is-lit" : "btn btn-orange"}
+                  onClick={openReviewFormAndScroll}
+                  style={{ flex: 1, fontSize: 14, padding: "11px 16px", cursor: "pointer" }}
+                >
+                  {isMemorial ? <HeartIcon size={15} filled /> : <PenIcon size={15} />}
+                  <span>{isMemorial ? "Dejar un recuerdo o mensaje" : `Calificar a ${firstName}`}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost perfil-mobile-reviews-btn"
+                  onClick={scrollToReviews}
+                  aria-label={`Ir a las ${allR.length} reseñas`}
+                >
+                  <MessageIcon size={14} />
+                  <span>
+                    {isMemorial ? "Recuerdos" : "Reseñas"} ({allR.length})
+                  </span>
+                  <ChevronDownIcon size={14} />
+                </button>
+              </div>
 
               {!isMemorial && (!showRecommend ? (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -709,17 +755,19 @@ export const Perfil = ({
                 )}
               </div>
 
-              {/* Columna derecha: Barras por criterio + distribución */}
-              <div>
-                {CRIT.map((c, i) => (
-                  <CritBar key={c} label={CRIT_LABEL[c]} icon={CRIT_ICON[c]} value={critAvg[c]} delay={i * 0.05} />
-                ))}
+              {/* Columna derecha: Barras por criterio + distribución (siempre visibles) */}
+              <div className="perfil-metrics-right">
+                <div className="perfil-crit-grid">
+                  {CRIT.map((c, i) => (
+                    <CritBar key={c} label={CRIT_LABEL[c]} icon={CRIT_ICON[c]} value={critAvg[c]} delay={i * 0.05} />
+                  ))}
+                </div>
 
                 {reviewMetrics.scoredCount > 0 && (
                   <div
                     style={{
-                      marginTop: 16,
-                      paddingTop: 14,
+                      marginTop: 14,
+                      paddingTop: 12,
                       borderTop: "1px dashed var(--border-color)",
                       display: "grid",
                       gap: 6,
@@ -759,6 +807,154 @@ export const Perfil = ({
             </div>
           )}
         </div>
+
+        {/* Desglose de promedio por curso (ubicado en sidebar para priorizar las reseñas arriba en PC) */}
+        {!isMemorial && reviewMetrics.scoredCount > 0 && courseBreakdown.courses.length > 0 && (
+          <section className="course-breakdown-inline fade-in" aria-label="Promedio por curso">
+            <button
+              type="button"
+              className={`course-breakdown-toggle${showCourseBreakdown ? " is-open" : ""}`}
+              aria-expanded={showCourseBreakdown}
+              onClick={() => setShowCourseBreakdown((v) => !v)}
+            >
+              <div style={{ minWidth: 0, textAlign: "left" }}>
+                <div className="course-breakdown-eyebrow">
+                  DESGLOSE POR MATERIA · {courseBreakdown.courses.length}{" "}
+                  {courseBreakdown.courses.length === 1 ? "CURSO" : "CURSOS"}
+                </div>
+                <h3 className="course-breakdown-title">Rendimiento según curso</h3>
+              </div>
+              <span className="course-breakdown-chevron-pill">
+                <span>{showCourseBreakdown ? "Contraer" : "Expandir"}</span>
+                {showCourseBreakdown ? <ChevronUpIcon size={15} /> : <ChevronDownIcon size={15} />}
+              </span>
+            </button>
+
+            {!showCourseBreakdown && revCourseFilter !== "Todas" && (
+              <div className="course-breakdown-active-bar">
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--blue-text)" }}>
+                  Filtrando: {revCourseFilter === "__general__" ? "Reseñas generales" : revCourseFilter}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => {
+                    setRevCourseFilter("Todas");
+                    setVisibleReviews(10);
+                  }}
+                  style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }}
+                >
+                  <CloseIcon size={11} />
+                  <span>Ver todos</span>
+                </button>
+              </div>
+            )}
+
+            {showCourseBreakdown && (
+              <div className="course-breakdown-body fade-in">
+                {(courseBreakdown.generalCount > 0 || revCourseFilter !== "Todas") && (
+                  <div className="course-breakdown-subbar">
+                    {courseBreakdown.generalCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRevCourseFilter((prev) => (prev === "__general__" ? "Todas" : "__general__"));
+                          setVisibleReviews(10);
+                        }}
+                        className={`choice-pill${revCourseFilter === "__general__" ? " is-active" : ""}`}
+                        style={{
+                          minHeight: 30,
+                          padding: "4px 10px",
+                          fontSize: 11.5,
+                          background: revCourseFilter === "__general__" ? "var(--light-blue)" : "var(--surface-subtle)",
+                          color: revCourseFilter === "__general__" ? "var(--blue-text)" : "var(--text-muted)",
+                          borderColor: revCourseFilter === "__general__" ? "var(--primary-blue)" : "var(--border-color)",
+                        }}
+                      >
+                        Generales: ★ {courseBreakdown.generalAvg.toFixed(1)} ({courseBreakdown.generalCount})
+                      </button>
+                    )}
+                    {revCourseFilter !== "Todas" && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => {
+                          setRevCourseFilter("Todas");
+                          setVisibleReviews(10);
+                        }}
+                        style={{ fontSize: 12, padding: "5px 11px", minHeight: 30 }}
+                      >
+                        <CloseIcon size={11} />
+                        <span>Ver todos</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <div className="course-breakdown-grid course-breakdown-grid--sidebar">
+                  {courseBreakdown.courses.map((item) => {
+                    const active = normalizeText(revCourseFilter) === normalizeText(item.name);
+                    const hasScore = item.count > 0;
+                    const col = hasScore ? ratingColor(item.avgScore) : "var(--text-light)";
+                    return (
+                      <button
+                        key={item.name}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          setRevCourseFilter((prev) =>
+                            normalizeText(prev) === normalizeText(item.name) ? "Todas" : item.name
+                          );
+                          setVisibleReviews(10);
+                          scrollToReviews();
+                        }}
+                        className={`course-stat-card${active ? " is-active" : ""}`}
+                        style={{ "--course-accent": col }}
+                      >
+                        <div className="course-stat-top">
+                          <span className="course-stat-name" title={item.name}>
+                            <BookIcon size={13} style={{ color: active ? "var(--primary-blue)" : "var(--text-light)", flexShrink: 0 }} />
+                            <span className="course-stat-name-text">{item.name}</span>
+                          </span>
+                          <span
+                            className="course-stat-badge font-mono tabular-nums"
+                            style={
+                              hasScore
+                                ? { background: `${col}18`, color: col, borderColor: `${col}45` }
+                                : undefined
+                            }
+                          >
+                            {hasScore ? `★ ${item.avgScore.toFixed(1)}` : "Sin notas"}
+                          </span>
+                        </div>
+
+                        <div className="course-stat-bar">
+                          <div
+                            className="course-stat-bar-fill"
+                            style={{
+                              width: hasScore ? `${Math.min(100, (item.avgScore / 5) * 100)}%` : "0%",
+                              background: hasScore ? col : "transparent",
+                            }}
+                          />
+                        </div>
+
+                        <div className="course-stat-foot">
+                          <span className="font-mono tabular-nums">
+                            {item.count} {item.count === 1 ? "reseña" : "reseñas"}
+                            {hasScore ? ` · ${item.recommendPct}% rec.` : ""}
+                          </span>
+                          <span className="course-stat-action">
+                            {active ? "Filtrado ✓" : "Filtrar →"}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
       </div>
 
       {/* Columna derecha: CTA, Formulario y Reseñas */}
@@ -1241,155 +1437,8 @@ export const Perfil = ({
         </div>
       )}
 
-      {/* Desglose de promedio por curso (colapsado por defecto, clic para expandir/contraer) */}
-      {!isMemorial && reviewMetrics.scoredCount > 0 && courseBreakdown.courses.length > 0 && (
-        <section className="card fade-in course-breakdown-card" aria-label="Promedio por curso">
-          <button
-            type="button"
-            className={`course-breakdown-toggle${showCourseBreakdown ? " is-open" : ""}`}
-            aria-expanded={showCourseBreakdown}
-            onClick={() => setShowCourseBreakdown((v) => !v)}
-          >
-            <div style={{ minWidth: 0, textAlign: "left" }}>
-              <div className="course-breakdown-eyebrow">
-                DESGLOSE POR MATERIA · {courseBreakdown.courses.length}{" "}
-                {courseBreakdown.courses.length === 1 ? "CURSO" : "CURSOS"}
-              </div>
-              <h3 className="course-breakdown-title">Rendimiento según curso</h3>
-            </div>
-            <span className="course-breakdown-chevron-pill">
-              <span>{showCourseBreakdown ? "Contraer" : "Expandir"}</span>
-              {showCourseBreakdown ? <ChevronUpIcon size={15} /> : <ChevronDownIcon size={15} />}
-            </span>
-          </button>
-
-          {!showCourseBreakdown && revCourseFilter !== "Todas" && (
-            <div className="course-breakdown-active-bar">
-              <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--blue-text)" }}>
-                Filtrando: {revCourseFilter === "__general__" ? "Reseñas generales" : revCourseFilter}
-              </span>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => {
-                  setRevCourseFilter("Todas");
-                  setVisibleReviews(10);
-                }}
-                style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }}
-              >
-                <CloseIcon size={11} />
-                <span>Ver todos</span>
-              </button>
-            </div>
-          )}
-
-          {showCourseBreakdown && (
-            <div className="course-breakdown-body fade-in">
-              {(courseBreakdown.generalCount > 0 || revCourseFilter !== "Todas") && (
-                <div className="course-breakdown-subbar">
-                  {courseBreakdown.generalCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRevCourseFilter((prev) => (prev === "__general__" ? "Todas" : "__general__"));
-                        setVisibleReviews(10);
-                      }}
-                      className={`choice-pill${revCourseFilter === "__general__" ? " is-active" : ""}`}
-                      style={{
-                        minHeight: 30,
-                        padding: "4px 10px",
-                        fontSize: 11.5,
-                        background: revCourseFilter === "__general__" ? "var(--light-blue)" : "var(--surface-subtle)",
-                        color: revCourseFilter === "__general__" ? "var(--blue-text)" : "var(--text-muted)",
-                        borderColor: revCourseFilter === "__general__" ? "var(--primary-blue)" : "var(--border-color)",
-                      }}
-                    >
-                      Generales: ★ {courseBreakdown.generalAvg.toFixed(1)} ({courseBreakdown.generalCount})
-                    </button>
-                  )}
-                  {revCourseFilter !== "Todas" && (
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() => {
-                        setRevCourseFilter("Todas");
-                        setVisibleReviews(10);
-                      }}
-                      style={{ fontSize: 12, padding: "5px 11px", minHeight: 30 }}
-                    >
-                      <CloseIcon size={11} />
-                      <span>Ver todos</span>
-                    </button>
-                  )}
-                </div>
-              )}
-
-              <div className="course-breakdown-grid">
-                {courseBreakdown.courses.map((item) => {
-                  const active = normalizeText(revCourseFilter) === normalizeText(item.name);
-                  const hasScore = item.count > 0;
-                  const col = hasScore ? ratingColor(item.avgScore) : "var(--text-light)";
-                  return (
-                    <button
-                      key={item.name}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        setRevCourseFilter((prev) =>
-                          normalizeText(prev) === normalizeText(item.name) ? "Todas" : item.name
-                        );
-                        setVisibleReviews(10);
-                      }}
-                      className={`course-stat-card${active ? " is-active" : ""}`}
-                      style={{ "--course-accent": col }}
-                    >
-                      <div className="course-stat-top">
-                        <span className="course-stat-name" title={item.name}>
-                          <BookIcon size={13} style={{ color: active ? "var(--primary-blue)" : "var(--text-light)", flexShrink: 0 }} />
-                          <span className="course-stat-name-text">{item.name}</span>
-                        </span>
-                        <span
-                          className="course-stat-badge font-mono tabular-nums"
-                          style={
-                            hasScore
-                              ? { background: `${col}18`, color: col, borderColor: `${col}45` }
-                              : undefined
-                          }
-                        >
-                          {hasScore ? `★ ${item.avgScore.toFixed(1)}` : "Sin notas"}
-                        </span>
-                      </div>
-
-                      <div className="course-stat-bar">
-                        <div
-                          className="course-stat-bar-fill"
-                          style={{
-                            width: hasScore ? `${Math.min(100, (item.avgScore / 5) * 100)}%` : "0%",
-                            background: hasScore ? col : "transparent",
-                          }}
-                        />
-                      </div>
-
-                      <div className="course-stat-foot">
-                        <span className="font-mono tabular-nums">
-                          {item.count} {item.count === 1 ? "reseña" : "reseñas"}
-                          {hasScore ? ` · ${item.recommendPct}% rec.` : ""}
-                        </span>
-                        <span className="course-stat-action">
-                          {active ? "Filtrado ✓" : "Filtrar →"}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
       {/* Encabezado y controles de reseñas / recuerdos */}
-      <div className="reviews-toolbar">
+      <div id="resenas-lista" ref={reviewsRef} className="reviews-toolbar" style={{ scrollMarginTop: 84 }}>
         <h2 style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 700, color: "var(--heading-blue)" }}>
           {isMemorial ? "Recuerdos y reseñas" : "Reseñas"}{" "}
           <span className="font-mono tabular-nums" style={{ fontSize: 16, fontWeight: 700 }}>
