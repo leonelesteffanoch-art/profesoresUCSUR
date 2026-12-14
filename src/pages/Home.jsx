@@ -47,9 +47,9 @@ export const Home = ({
   const [newsHovered, setNewsHovered] = useState(false);
   const [touchStartX, setTouchStartX] = useState(null);
   const [expandedNews, setExpandedNews] = useState(null);
-  const [newsCollapsed, setNewsCollapsed] = useState(true);
+  const [newsCollapsed, setNewsCollapsed] = useState(false);
   const [nowMs] = useState(() => Date.now());
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(true);
   const [onlySavedState, setOnlySaved] = useState(false);
   const onlySaved = onlySavedState && savedIds.length > 0;
   const filterKey = `${busqueda}|${facFiltro}|${sedeFiltro.join(",")}|${sortBy}|${onlySaved}`;
