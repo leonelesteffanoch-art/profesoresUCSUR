@@ -79,6 +79,7 @@ export const Perfil = ({
   const [showRecommend, setShowRecommend] = useState(false);
   const [recFacultad, setRecFacultad] = useState("");
   const [revSearch, setRevSearch] = useState("");
+  const [revCourseFilter, setRevCourseFilter] = useState("Todas");
   const [revSort, setRevSort] = useState("recientes");
   const [visibleReviews, setVisibleReviews] = useState(10);
 
@@ -107,6 +108,55 @@ export const Perfil = ({
     };
   }, [allR]);
 
+  const courseBreakdown = useMemo(() => {
+    const scored = allR.filter(isScoredReview);
+    const catalog = Array.isArray(profCoursesProp)
+      ? profCoursesProp
+      : (Array.isArray(selProf?.cursos) ? selProf.cursos.filter((c) => typeof c === "string" && c.trim()) : []);
+
+    const byKey = new Map();
+    for (const c of catalog) {
+      const k = normalizeText(c.trim());
+      if (!k || byKey.has(k)) continue;
+      byKey.set(k, { name: c.trim(), count: 0, sum: 0, recommended: 0 });
+    }
+
+    let generalCount = 0;
+    let generalSum = 0;
+
+    for (const r of scored) {
+      const score = avg(CRIT.map((c) => Number(r.criterios?.[c] || 0)));
+      const rawCourse = (r.curso || "").trim();
+      if (!rawCourse) {
+        generalCount += 1;
+        generalSum += score;
+        continue;
+      }
+      const k = normalizeText(rawCourse);
+      const entry = byKey.get(k) || { name: rawCourse, count: 0, sum: 0, recommended: 0 };
+      entry.count += 1;
+      entry.sum += score;
+      if (score >= 3.5) entry.recommended += 1;
+      byKey.set(k, entry);
+    }
+
+    const courses = [...byKey.values()]
+      .map((item) => ({
+        name: item.name,
+        count: item.count,
+        avgScore: item.count > 0 ? Number((item.sum / item.count).toFixed(1)) : 0,
+        recommendPct: item.count > 0 ? Math.round((item.recommended / item.count) * 100) : 0,
+      }))
+      .sort((a, b) => b.count - a.count || b.avgScore - a.avgScore || a.name.localeCompare(b.name, "es"));
+
+    return {
+      courses,
+      taggedTotal: courses.reduce((acc, c) => acc + c.count, 0),
+      generalCount,
+      generalAvg: generalCount > 0 ? Number((generalSum / generalCount).toFixed(1)) : 0,
+    };
+  }, [allR, profCoursesProp, selProf]);
+
   const filteredReviews = useMemo(() => {
     const q = normalizeText(revSearch.trim());
     const indexed = allR.map((r, originalIdx) => {
@@ -119,11 +169,18 @@ export const Perfil = ({
       };
     });
 
+    const byCourse =
+      revCourseFilter === "Todas"
+        ? indexed
+        : revCourseFilter === "__general__"
+        ? indexed.filter((r) => !r._isHomenaje && !(r.curso || "").trim())
+        : indexed.filter((r) => normalizeText((r.curso || "").trim()) === normalizeText(revCourseFilter));
+
     const matched = q
-      ? indexed.filter((r) =>
+      ? byCourse.filter((r) =>
           normalizeText(`${r.texto || ""} ${r.curso || ""} ${r.carrera || ""} ${r.facultadAlumno || ""} ${r.semestre || ""} ciclo ${r.ciclo || ""}`).includes(q)
         )
-      : indexed;
+      : byCourse;
 
     if (revSort === "utiles") {
       return [...matched].sort((a, b) => (b.util || 0) - (a.util || 0) || a._idx - b._idx);
@@ -141,7 +198,7 @@ export const Perfil = ({
       });
     }
     return matched;
-  }, [allR, revSearch, revSort]);
+  }, [allR, revCourseFilter, revSearch, revSort]);
 
   const courseRanks = useMemo(() => {
     const ranks = {};
@@ -1183,6 +1240,114 @@ export const Perfil = ({
         </div>
       )}
 
+      {/* Desglose de promedio por curso (clic para filtrar reseñas) */}
+      {!isMemorial && reviewMetrics.scoredCount > 0 && courseBreakdown.courses.length > 0 && (
+        <section className="card card-pad fade-in course-breakdown-card" aria-label="Promedio por curso">
+          <div className="course-breakdown-head">
+            <div>
+              <div className="course-breakdown-eyebrow">DESGLOSE POR MATERIA</div>
+              <h3 className="course-breakdown-title">Rendimiento según curso</h3>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              {courseBreakdown.generalCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRevCourseFilter((prev) => (prev === "__general__" ? "Todas" : "__general__"));
+                    setVisibleReviews(10);
+                  }}
+                  className={`choice-pill${revCourseFilter === "__general__" ? " is-active" : ""}`}
+                  style={{
+                    minHeight: 30,
+                    padding: "4px 10px",
+                    fontSize: 11.5,
+                    background: revCourseFilter === "__general__" ? "var(--light-blue)" : "var(--surface-subtle)",
+                    color: revCourseFilter === "__general__" ? "var(--blue-text)" : "var(--text-muted)",
+                    borderColor: revCourseFilter === "__general__" ? "var(--primary-blue)" : "var(--border-color)",
+                  }}
+                >
+                  Generales: ★ {courseBreakdown.generalAvg.toFixed(1)} ({courseBreakdown.generalCount})
+                </button>
+              )}
+              {revCourseFilter !== "Todas" && (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => {
+                    setRevCourseFilter("Todas");
+                    setVisibleReviews(10);
+                  }}
+                  style={{ fontSize: 12, padding: "5px 11px", minHeight: 30 }}
+                >
+                  <CloseIcon size={11} />
+                  <span>Ver todos</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="course-breakdown-grid">
+            {courseBreakdown.courses.map((item) => {
+              const active = normalizeText(revCourseFilter) === normalizeText(item.name);
+              const hasScore = item.count > 0;
+              const col = hasScore ? ratingColor(item.avgScore) : "var(--text-light)";
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setRevCourseFilter((prev) =>
+                      normalizeText(prev) === normalizeText(item.name) ? "Todas" : item.name
+                    );
+                    setVisibleReviews(10);
+                  }}
+                  className={`course-stat-card${active ? " is-active" : ""}`}
+                  style={{ "--course-accent": col }}
+                >
+                  <div className="course-stat-top">
+                    <span className="course-stat-name" title={item.name}>
+                      <BookIcon size={13} style={{ color: active ? "var(--primary-blue)" : "var(--text-light)", flexShrink: 0 }} />
+                      <span className="course-stat-name-text">{item.name}</span>
+                    </span>
+                    <span
+                      className="course-stat-badge font-mono tabular-nums"
+                      style={
+                        hasScore
+                          ? { background: `${col}18`, color: col, borderColor: `${col}45` }
+                          : undefined
+                      }
+                    >
+                      {hasScore ? `★ ${item.avgScore.toFixed(1)}` : "Sin notas"}
+                    </span>
+                  </div>
+
+                  <div className="course-stat-bar">
+                    <div
+                      className="course-stat-bar-fill"
+                      style={{
+                        width: hasScore ? `${Math.min(100, (item.avgScore / 5) * 100)}%` : "0%",
+                        background: hasScore ? col : "transparent",
+                      }}
+                    />
+                  </div>
+
+                  <div className="course-stat-foot">
+                    <span className="font-mono tabular-nums">
+                      {item.count} {item.count === 1 ? "reseña" : "reseñas"}
+                      {hasScore ? ` · ${item.recommendPct}% rec.` : ""}
+                    </span>
+                    <span className="course-stat-action">
+                      {active ? "Filtrado ✓" : "Filtrar →"}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Encabezado y controles de reseñas / recuerdos */}
       <div className="reviews-toolbar">
         <h2 style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 700, color: "var(--heading-blue)" }}>
@@ -1270,10 +1435,22 @@ export const Perfil = ({
         <div className="card" style={{ padding: 36, textAlign: "center" }}>
           <div style={{ fontSize: 32, marginBottom: 8 }}>🔎</div>
           <div style={{ color: "var(--text-muted)", fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
-            No hay reseñas que coincidan con “{revSearch}”.
+            {revSearch
+              ? `No hay reseñas que coincidan con “${revSearch}”.`
+              : revCourseFilter === "__general__"
+              ? "No hay reseñas generales sin curso."
+              : `Aún no hay reseñas específicas para “${revCourseFilter}”.`}
           </div>
-          <button className="btn btn-ghost" style={{ fontSize: 13, padding: "8px 16px" }} onClick={() => setRevSearch("")}>
-            Limpiar búsqueda
+          <button
+            type="button"
+            className="btn btn-ghost"
+            style={{ fontSize: 13, padding: "8px 16px" }}
+            onClick={() => {
+              setRevSearch("");
+              setRevCourseFilter("Todas");
+            }}
+          >
+            Mostrar todas las reseñas
           </button>
         </div>
       )}

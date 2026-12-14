@@ -1,11 +1,18 @@
 import { useMemo, useState } from "react";
 import { SeoHead } from "../components/SEO/SeoHead.jsx";
-import { B, OR, FACULTADES, FAC_EMOJI, FAC_COLOR } from "../constants.js";
+import { B, OR, SEDES, FACULTADES, FAC_EMOJI, FAC_COLOR } from "../constants.js";
 import { Avatar } from "../components/UI/Avatar.jsx";
 import { RatingChip } from "../components/UI/RatingChip.jsx";
-import { TrophyIcon, FlameIcon, TrendingDownIcon, BookIcon, CrownIcon, ArrowDownIcon, CloseIcon, CandleIcon } from "../components/UI/Icons.jsx";
+import { TrophyIcon, FlameIcon, TrendingDownIcon, BookIcon, CrownIcon, ArrowDownIcon, CloseIcon, CandleIcon, PinIcon } from "../components/UI/Icons.jsx";
 import { Link } from "react-router-dom";
 import { shortFaculty } from "../utils/helpers.js";
+
+const SEDE_ACCENT = {
+  Villa: "#3b82f6",
+  Norte: "#10b981",
+  Aramburú: "#f59e0b",
+  Ate: "#8b5cf6",
+};
 
 export const Ranking = ({
   profesores,
@@ -13,9 +20,19 @@ export const Ranking = ({
   setRankTab,
   rankCursoFiltro: cursoFiltro,
   setRankCursoFiltro: setCursoFiltro,
+  rankFacFiltro: facFiltroProp,
+  setRankFacFiltro: setFacFiltroProp,
+  rankSedeFiltro: sedeFiltroProp,
+  setRankSedeFiltro: setSedeFiltroProp,
 }) => {
-  const [facFiltro, setFacFiltro] = useState("Todas");
-  const filterKey = `${facFiltro}|${cursoFiltro}|${rankTab}`;
+  const [localFac, setLocalFac] = useState("Todas");
+  const [localSede, setLocalSede] = useState("Todas");
+  const facFiltro = facFiltroProp !== undefined ? facFiltroProp : localFac;
+  const setFacFiltro = setFacFiltroProp || setLocalFac;
+  const sedeFiltro = sedeFiltroProp !== undefined ? sedeFiltroProp : localSede;
+  const setSedeFiltro = setSedeFiltroProp || setLocalSede;
+
+  const filterKey = `${facFiltro}|${sedeFiltro}|${cursoFiltro}|${rankTab}`;
   const [pagination, setPagination] = useState({ key: filterKey, count: 15 });
   const visibleCount = pagination.key === filterKey ? pagination.count : 15;
 
@@ -23,15 +40,27 @@ export const Ranking = ({
     const cursos = new Set();
     profesores
       .filter((p) => facFiltro === "Todas" || p.facultades?.includes(facFiltro))
+      .filter((p) => {
+        if (sedeFiltro === "Todas") return true;
+        const sedes = Array.isArray(p.sedes) && p.sedes.length > 0 ? p.sedes : [p.sede].filter(Boolean);
+        return sedes.includes(sedeFiltro);
+      })
       .forEach((p) => p.cursos?.forEach((c) => cursos.add(c)));
     return Array.from(cursos).sort((a, b) => a.localeCompare(b));
-  }, [profesores, facFiltro]);
+  }, [profesores, facFiltro, sedeFiltro]);
+
+  const effectiveCursoFiltro = !cursoFiltro || todosLosCursos.includes(cursoFiltro) ? cursoFiltro : "";
 
   const profesoresFiltrados = useMemo(() => {
     return profesores
       .filter((p) => facFiltro === "Todas" || p.facultades?.includes(facFiltro))
-      .filter((p) => !cursoFiltro || p.cursos?.includes(cursoFiltro));
-  }, [profesores, facFiltro, cursoFiltro]);
+      .filter((p) => {
+        if (sedeFiltro === "Todas") return true;
+        const sedes = Array.isArray(p.sedes) && p.sedes.length > 0 ? p.sedes : [p.sede].filter(Boolean);
+        return sedes.includes(sedeFiltro);
+      })
+      .filter((p) => !effectiveCursoFiltro || p.cursos?.includes(effectiveCursoFiltro));
+  }, [profesores, facFiltro, sedeFiltro, effectiveCursoFiltro]);
 
   const { withR, top, worst, popular, maxR, podio } = useMemo(() => {
     const withReviews = profesoresFiltrados.filter((p) => p.totalReseñas > 0);
@@ -66,6 +95,7 @@ export const Ranking = ({
 
   const renderSubtitle = (p) => {
     const facColor = FAC_COLOR[p.facultad] || B;
+    const sedes = Array.isArray(p.sedes) && p.sedes.length > 0 ? p.sedes : [p.sede].filter(Boolean);
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 3, marginTop: 4, minWidth: 0 }}>
         <div
@@ -84,6 +114,13 @@ export const Ranking = ({
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {shortFaculty(p.facultad)}
           </span>
+          {sedes.length > 0 && (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 11, color: "var(--text-light)", flexShrink: 0 }}>
+              <span>·</span>
+              <PinIcon size={10} style={{ color: SEDE_ACCENT[sedes[0]] || "var(--text-light)" }} />
+              <span>{sedes.join(", ")}</span>
+            </span>
+          )}
         </div>
         {p.cursos && p.cursos.length > 0 && (
           <div
@@ -107,7 +144,7 @@ export const Ranking = ({
     );
   };
 
-  const hasFilters = facFiltro !== "Todas" || Boolean(cursoFiltro);
+  const hasFilters = facFiltro !== "Todas" || sedeFiltro !== "Todas" || Boolean(effectiveCursoFiltro);
 
   return (
     <div className="page-shell">
@@ -127,6 +164,31 @@ export const Ranking = ({
           <p className="page-hero-subtitle" style={{ margin: "0 auto 22px" }}>
             Calculado con promedio bayesiano: combina la calificación promedio con el volumen de reseñas para un ranking justo.
           </p>
+
+          {/* Pills rápidos de Sede */}
+          <div className="ranking-sede-pills" role="group" aria-label="Filtrar ranking por sede">
+            {["Todas", ...SEDES].map((s) => {
+              const active = sedeFiltro === s;
+              const accent = SEDE_ACCENT[s] || "#60a5fa";
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSedeFiltro(s)}
+                  className={`ranking-sede-pill${active ? " is-active" : ""}`}
+                  style={
+                    active
+                      ? { background: accent, borderColor: accent, boxShadow: `0 6px 18px ${accent}55` }
+                      : undefined
+                  }
+                >
+                  {s !== "Todas" && <PinIcon size={12} />}
+                  <span>{s === "Todas" ? "Todas las sedes" : s}</span>
+                </button>
+              );
+            })}
+          </div>
 
           {/* Filtros combinados de Facultad y Curso */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, maxWidth: 640, margin: "0 auto" }}>
@@ -149,7 +211,7 @@ export const Ranking = ({
             <select
               className="page-hero-select"
               aria-label="Filtrar ranking por curso"
-              value={cursoFiltro}
+              value={effectiveCursoFiltro}
               onChange={(e) => setCursoFiltro(e.target.value)}
             >
               <option value="">Todos los cursos ({todosLosCursos.length})</option>
@@ -170,6 +232,7 @@ export const Ranking = ({
                 type="button"
                 onClick={() => {
                   setFacFiltro("Todas");
+                  setSedeFiltro("Todas");
                   setCursoFiltro("");
                 }}
                 style={{

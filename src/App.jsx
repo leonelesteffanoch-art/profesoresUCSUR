@@ -53,14 +53,30 @@ import { ScrollToTop } from "./components/UI/ScrollToTop.jsx";
 import { ErrorBoundary } from "./components/UI/ErrorBoundary.jsx";
 import { lazyWithRetry } from "./utils/lazyWithRetry.js";
 import { Home } from "./pages/Home.jsx";
-import { Ranking } from "./pages/Ranking.jsx";
-import { Agregar } from "./pages/Agregar.jsx";
-import { Perfil } from "./pages/Perfil.jsx";
-import { Feedback } from "./pages/Feedback.jsx";
-import { Solicitudes } from "./pages/Solicitudes.jsx";
-import { Noticias } from "./pages/Noticias.jsx";
-import { Acerca } from "./pages/Acerca.jsx";
+const Ranking = lazyWithRetry(() => import("./pages/Ranking.jsx").then((m) => ({ default: m.Ranking })));
+const Agregar = lazyWithRetry(() => import("./pages/Agregar.jsx").then((m) => ({ default: m.Agregar })));
+const Perfil = lazyWithRetry(() => import("./pages/Perfil.jsx").then((m) => ({ default: m.Perfil })));
+const Feedback = lazyWithRetry(() => import("./pages/Feedback.jsx").then((m) => ({ default: m.Feedback })));
+const Solicitudes = lazyWithRetry(() => import("./pages/Solicitudes.jsx").then((m) => ({ default: m.Solicitudes })));
+const Noticias = lazyWithRetry(() => import("./pages/Noticias.jsx").then((m) => ({ default: m.Noticias })));
+const Acerca = lazyWithRetry(() => import("./pages/Acerca.jsx").then((m) => ({ default: m.Acerca })));
 const Admin = lazyWithRetry(() => import("./pages/Admin.jsx"));
+
+function RouteLoadingFallback() {
+  return (
+    <div className="route-loading-shell" role="status" aria-live="polite">
+      <div className="card route-loading-card fade-in">
+        <div className="route-loading-spinner" aria-hidden="true" />
+        <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "var(--text-dark)" }}>
+          Cargando sección...
+        </div>
+        <div style={{ fontSize: 12.5, color: "var(--text-light)" }}>
+          Preparando vista
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // Wrapper that resolves profesor from URL param and resets form state cleanly on profId change
 function PerfilRoute(props) {
@@ -68,7 +84,7 @@ function PerfilRoute(props) {
   return <PerfilRouteContent key={profId} profId={profId} {...props} />;
 }
 
-function PerfilRouteContent({ profId, profesores, setProfesores, loading, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, velasEncendidas, encenderVela, formRef, recomendarFacultad, savedIds, toggleSaveProf, setRankCursoFiltro, navigate }) {
+function PerfilRouteContent({ profId, profesores, setProfesores, loading, resenas, setResenas, carreras, showToast, reportes, reportadosLocal, setReportadosLocal, votados, setVotados, velasEncendidas, encenderVela, formRef, recomendarFacultad, savedIds, toggleSaveProf, setRankCursoFiltro, setRankFacFiltro, setRankSedeFiltro, navigate }) {
   const nav = useNavigate();
   const [form, setForm] = useState(FORM_EMPTY);
   const [formErr, setFormErr] = useState("");
@@ -260,6 +276,8 @@ function PerfilRouteContent({ profId, profesores, setProfesores, loading, resena
         savedIds={savedIds}
         toggleSaveProf={toggleSaveProf}
         onSelectCourse={(curso) => {
+          setRankFacFiltro?.("Todas");
+          setRankSedeFiltro?.("Todas");
           setRankCursoFiltro?.(curso);
           nav("/ranking");
         }}
@@ -289,6 +307,8 @@ export default function App() {
   const showToast = useCallback(msg => setToast(msg), []);
   const [rankTab, setRankTab] = useState(() => sessionStorage.getItem("rankTab") || "top");
   const [rankCursoFiltro, setRankCursoFiltro] = useState(() => sessionStorage.getItem("rankCurso") || "");
+  const [rankFacFiltro, setRankFacFiltro] = useState(() => sessionStorage.getItem("rankFac") || "Todas");
+  const [rankSedeFiltro, setRankSedeFiltro] = useState(() => sessionStorage.getItem("rankSede") || "Todas");
   const [loading, setLoading] = useState(true);
   const [adminUser, setAdminUser] = useState(null);
   const [adminEmail, setAdminEmail] = useState("");
@@ -567,7 +587,9 @@ export default function App() {
   useEffect(() => {
     sessionStorage.setItem("rankTab", rankTab);
     sessionStorage.setItem("rankCurso", rankCursoFiltro);
-  }, [rankTab, rankCursoFiltro]);
+    sessionStorage.setItem("rankFac", rankFacFiltro);
+    sessionStorage.setItem("rankSede", rankSedeFiltro);
+  }, [rankTab, rankCursoFiltro, rankFacFiltro, rankSedeFiltro]);
 
   // Universal navigate function that maps old page names to routes
   const navigate = useCallback((p, prof = null) => {
@@ -1157,18 +1179,19 @@ export default function App() {
     }
   };
 
-  const crearSolicitud = async (curso, sede, contactoData) => {
+  const crearSolicitud = async (curso, sede, contactoData, periodo = "") => {
     const existe = solicitudes.find(s => normalizeCourseKey(s.curso) === normalizeCourseKey(curso) && s.sede === sede);
     if (existe) {
       showToast("⚠️ Este curso ya tiene una solicitud activa.");
       return;
     }
     try {
+      const cleanPeriodo = (periodo || "").trim();
       const contactos = [];
       if (contactoData.nombre || contactoData.correo) {
-        contactos.push({ ...contactoData, fecha: new Date().toISOString() });
+        contactos.push({ ...contactoData, ...(cleanPeriodo ? { periodo: cleanPeriodo } : {}), fecha: new Date().toISOString() });
       }
-      const created = await insertSolicitud({ curso, sede, contactos });
+      const created = await insertSolicitud({ curso, sede, contactos, periodo: cleanPeriodo });
       setSolicitudes(prev => [created, ...prev]);
       const nuevos = { ...votadosSol, [created.id]: true };
       setVotadosSol(nuevos);
@@ -1181,13 +1204,14 @@ export default function App() {
     }
   };
 
-  const votarSolicitud = async (id, contactoData) => {
+  const votarSolicitud = async (id, contactoData, periodo = "") => {
     if (votadosSol[id]) return;
     try {
+      const cleanPeriodo = (periodo || "").trim();
       const contactoPayload = (contactoData.nombre || contactoData.correo)
-        ? { ...contactoData, fecha: new Date().toISOString() }
+        ? { ...contactoData, ...(cleanPeriodo ? { periodo: cleanPeriodo } : {}), fecha: new Date().toISOString() }
         : null;
-      const updated = await voteSolicitudRpc(id, contactoPayload);
+      const updated = await voteSolicitudRpc(id, contactoPayload, cleanPeriodo);
       setSolicitudes(prev => prev.map(s => s.id === id ? updated : s));
       const nuevos = { ...votadosSol, [id]: true };
       setVotadosSol(nuevos);
@@ -1235,6 +1259,7 @@ export default function App() {
       
       <main style={{ flex: 1 }}>
         <ErrorBoundary key={location.pathname} onGoHome={() => nav("/")}>
+        <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           <Route path="/" element={
             <div className="page-transition">
@@ -1261,6 +1286,8 @@ export default function App() {
                 profesores={profesores}
                 rankTab={rankTab} setRankTab={setRankTab}
                 rankCursoFiltro={rankCursoFiltro} setRankCursoFiltro={setRankCursoFiltro}
+                rankFacFiltro={rankFacFiltro} setRankFacFiltro={setRankFacFiltro}
+                rankSedeFiltro={rankSedeFiltro} setRankSedeFiltro={setRankSedeFiltro}
               />
             </div>
           } />
@@ -1348,12 +1375,13 @@ export default function App() {
               savedIds={savedIds}
               toggleSaveProf={toggleSaveProf}
               setRankCursoFiltro={setRankCursoFiltro}
+              setRankFacFiltro={setRankFacFiltro}
+              setRankSedeFiltro={setRankSedeFiltro}
               navigate={navigate}
             />
           } />
 
           <Route path="/admin" element={
-            <Suspense fallback={<div style={{ textAlign: "center", padding: "50px", color: "var(--text-light)" }}>Cargando panel de administración...</div>}>
               <div className="page-transition">
               <Admin 
                 adminUser={adminUser}
@@ -1391,7 +1419,6 @@ export default function App() {
                 eliminarSolicitud={eliminarSolicitud}
               />
             </div>
-            </Suspense>
           } />
 
           {/* Fallback: redirect to home */}
@@ -1405,6 +1432,7 @@ export default function App() {
             </div>
           } />
         </Routes>
+        </Suspense>
         </ErrorBoundary>
       </main>
 
