@@ -6451,15 +6451,72 @@ h1, h2, h3, .font-display {
 .course-breakdown-card {
   margin-bottom: 24px;
   border-top: 3px solid var(--primary-blue);
+  overflow: hidden;
 }
 
-.course-breakdown-head {
+.course-breakdown-toggle {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 18px 20px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.18s ease;
+}
+
+.course-breakdown-toggle:hover {
+  background: var(--surface-subtle);
+}
+
+.course-breakdown-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.course-breakdown-chevron-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue-text);
+  flex-shrink: 0;
+}
+
+.course-breakdown-toggle.is-open .course-breakdown-chevron-pill {
+  background: var(--light-blue);
+  border-color: rgba(21, 96, 170, 0.28);
+}
+
+.course-breakdown-active-bar {
+  padding: 0 20px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+}
+
+.course-breakdown-body {
+  padding: 0 20px 20px;
+  border-top: 1px solid var(--border-color);
+  padding-top: 16px;
+}
+
+.course-breakdown-subbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
 }
 
 .course-breakdown-eyebrow {
