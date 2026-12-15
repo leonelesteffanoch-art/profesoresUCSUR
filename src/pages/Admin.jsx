@@ -62,6 +62,8 @@ export default function Admin({
   limpiarTodasSugerencias,
   actualizarEstadoReportes,
   destruirReporte: destruirReporteProp,
+  verificarResenasBorradas,
+  purgarResenasHuerfanas,
   eliminarSolicitud,
 }) {
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -113,6 +115,15 @@ export default function Admin({
   const [fusionarCursoBueno, setFusionarCursoBueno] = useState("");
   const [dividirCursoSel, setDividirCursoSel] = useState("");
   const [dividirCursosNuevos, setDividirCursosNuevos] = useState("");
+
+  // Paginación Historial
+  const [visibleArchivedReports, setVisibleArchivedReports] = useState(15);
+  const [visibleArchivedFeedbacks, setVisibleArchivedFeedbacks] = useState(15);
+
+  // Verificación de reseñas sobrevivientes en reportes archivados como borrada
+  const [checkingOrphanReviews, setCheckingOrphanReviews] = useState(false);
+  const [orphanReviews, setOrphanReviews] = useState(null);
+  const [purgingOrphanReviews, setPurgingOrphanReviews] = useState(false);
 
   // Catálogo Maestro de Cursos en Mantenimiento
   const [busquedaCatalogoCurso, setBusquedaCatalogoCurso] = useState("");
@@ -442,15 +453,21 @@ export default function Admin({
   };
 
   const handleEliminarReporte = async (rep, resena, prof) => {
+    const targetResId = resena?.id || rep.resId;
+    if (!targetResId) {
+      showToast("❌ Este reporte no tiene un ID de reseña válido.");
+      return;
+    }
     try {
-      if (resena && prof) await eliminarResena(prof, resena);
+      const deleted = await eliminarResena(prof || rep.profId, resena || targetResId);
+      if (!deleted) return;
       const relatedReports = reportes.filter(r => r.resId === rep.resId && r.estado === "pendiente");
       const ids = relatedReports.length > 0 ? relatedReports.map(r => r.id) : [rep.id];
       await actualizarEstadoReportes(ids, "borrada");
-      showToast("🗑️ Reseña eliminada (Reporte archivado).");
+      showToast("🗑️ Reseña eliminada de la base de datos y reporte archivado.");
     } catch (e) {
       console.error("Error al eliminar reporte:", e);
-      showToast("❌ Error al eliminar.");
+      showToast(`❌ ${e?.message || "Error al eliminar."}`);
     }
   };
 
@@ -2078,25 +2095,118 @@ export default function Admin({
         {activeTab === "archivo" && (
           <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <div className="bento-card card-pad" style={{ "--bento-accent": "#ef4444" }}>
-              <div className="section-kicker" style={{ color: "var(--danger-text)", marginBottom: 4 }}>ARCHIVO // REPORTES</div>
-              <h4 style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 700, color: "var(--text-dark)", marginBottom: 14 }}>Reportes Archivados ({groupedArchivedReportes.length})</h4>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+                <div>
+                  <div className="section-kicker" style={{ color: "var(--danger-text)", marginBottom: 4 }}>ARCHIVO // REPORTES</div>
+                  <h4 style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 700, color: "var(--text-dark)" }}>
+                    Reportes Archivados ({groupedArchivedReportes.length})
+                  </h4>
+                </div>
+                {archivedReportes.some(r => r.estado === "borrada") && typeof verificarResenasBorradas === "function" && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    disabled={checkingOrphanReviews || purgingOrphanReviews}
+                    style={{ fontSize: 12, padding: "7px 13px" }}
+                    onClick={async () => {
+                      setCheckingOrphanReviews(true);
+                      try {
+                        const borradaIds = archivedReportes
+                          .filter(r => r.estado === "borrada" && r.resId)
+                          .map(r => r.resId);
+                        const active = await verificarResenasBorradas(borradaIds);
+                        setOrphanReviews(active);
+                        if (active.length === 0) {
+                          showToast("✅ Verificado: todas esas reseñas ya no existen en la base de datos.");
+                        } else {
+                          showToast(`⚠️ Se encontraron ${active.length} reseñas que seguían activas.`);
+                        }
+                      } catch (e) {
+                        console.error("Error verificando reseñas archivadas:", e);
+                        showToast("❌ No se pudo verificar en la base de datos.");
+                      } finally {
+                        setCheckingOrphanReviews(false);
+                      }
+                    }}
+                  >
+                    {checkingOrphanReviews ? "Verificando..." : "🔍 Verificar si quedan reseñas activas"}
+                  </button>
+                )}
+              </div>
+
+              {Array.isArray(orphanReviews) && orphanReviews.length > 0 && (
+                <div style={{ marginBottom: 14, padding: 14, borderRadius: 12, background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.35)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: "#ef4444" }}>
+                      ⚠️ {orphanReviews.length} {orphanReviews.length === 1 ? "reseña marcada como borrada sigue activa" : "reseñas marcadas como borradas siguen activas"} en Supabase
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-red"
+                      disabled={purgingOrphanReviews}
+                      style={{ fontSize: 12, padding: "7px 14px" }}
+                      onClick={async () => {
+                        if (!window.confirm(`¿Eliminar definitivamente estas ${orphanReviews.length} reseñas de Supabase?`)) return;
+                        setPurgingOrphanReviews(true);
+                        try {
+                          const removed = await purgarResenasHuerfanas(orphanReviews);
+                          setOrphanReviews([]);
+                          showToast(`🗑️ ${removed} ${removed === 1 ? "reseña eliminada" : "reseñas eliminadas"} definitivamente.`);
+                        } catch (e) {
+                          console.error("Error purgando reseñas:", e);
+                          showToast(`❌ ${e?.message || "No se pudieron eliminar todas."}`);
+                        } finally {
+                          setPurgingOrphanReviews(false);
+                        }
+                      }}
+                    >
+                      {purgingOrphanReviews ? "Eliminando..." : `🗑️ Eliminar las ${orphanReviews.length} ahora`}
+                    </button>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 180, overflowY: "auto" }}>
+                    {orphanReviews.map(item => {
+                      const pName = profesores.find(p => p.id === item.prof_id)?.nombre || item.prof_id;
+                      return (
+                        <div key={item.id} style={{ fontSize: 12.5, color: "var(--text-dark)", background: "var(--card-bg)", padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-color)" }}>
+                          <strong>{pName}:</strong> {item.texto}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {groupedArchivedReportes.length === 0 ? (
                 <div style={{ color: "var(--text-light)", fontSize: 13.5 }}>No hay reportes en el historial.</div>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {groupedArchivedReportes.map(({ key, rep, ids, count }) => (
-                    <div key={key} style={{ padding: 14, background: "var(--ghost-bg)", borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                      <div>
-                        <div style={{ fontSize: 11.5, fontWeight: 800, color: rep.estado === "borrada" ? "#ef4444" : "#10b981", marginBottom: 4 }}>
-                          {rep.estado === "borrada" ? "🗑️ RESEÑA BORRADA" : "✅ REPORTE DESCARTADO"}
-                          {count > 1 ? ` · Reportada ${count} veces` : ""}
+                <>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {groupedArchivedReportes.slice(0, visibleArchivedReports).map(({ key, rep, ids, count }) => (
+                      <div key={key} style={{ padding: 14, background: "var(--ghost-bg)", borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                        <div>
+                          <div style={{ fontSize: 11.5, fontWeight: 800, color: rep.estado === "borrada" ? "#ef4444" : "#10b981", marginBottom: 4 }}>
+                            {rep.estado === "borrada" ? "🗑️ RESEÑA BORRADA" : "✅ REPORTE DESCARTADO"}
+                            {count > 1 ? ` · Reportada ${count} veces` : ""}
+                          </div>
+                          <div style={{ fontSize: 13.5, color: "var(--text-dark)" }}>{rep.texto}</div>
                         </div>
-                        <div style={{ fontSize: 13.5, color: "var(--text-dark)" }}>{rep.texto}</div>
+                        <button className="btn btn-red" style={{ fontSize: 11.5, padding: "6px 12px", flexShrink: 0 }} onClick={() => destruirReporteGrupo(ids)}>Eliminar</button>
                       </div>
-                      <button className="btn btn-red" style={{ fontSize: 11.5, padding: "6px 12px", flexShrink: 0 }} onClick={() => destruirReporteGrupo(ids)}>Eliminar</button>
+                    ))}
+                  </div>
+                  {visibleArchivedReports < groupedArchivedReportes.length && (
+                    <div style={{ textAlign: "center", marginTop: 16 }}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        style={{ fontSize: 13, padding: "9px 18px", fontWeight: 700, borderRadius: 999 }}
+                        onClick={() => setVisibleArchivedReports(v => v + 15)}
+                      >
+                        ⬇️ Mostrar más reportes ({groupedArchivedReportes.length - visibleArchivedReports} restantes)
+                      </button>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </>
               )}
             </div>
 
@@ -2106,14 +2216,28 @@ export default function Admin({
               {archivedFeedbacks.length === 0 ? (
                 <div style={{ color: "var(--text-light)", fontSize: 13.5 }}>No hay sugerencias archivadas.</div>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {archivedFeedbacks.map(f => (
-                    <div key={f.id} style={{ padding: 14, background: "var(--ghost-bg)", borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                      <div style={{ fontSize: 13.5, color: "var(--text-dark)" }}>{f.mensaje}</div>
-                      <button className="btn btn-red" style={{ fontSize: 11.5, padding: "6px 12px", flexShrink: 0 }} onClick={() => destruirFeedback(f.id)}>Eliminar</button>
+                <>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {archivedFeedbacks.slice(0, visibleArchivedFeedbacks).map(f => (
+                      <div key={f.id} style={{ padding: 14, background: "var(--ghost-bg)", borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                        <div style={{ fontSize: 13.5, color: "var(--text-dark)" }}>{f.mensaje}</div>
+                        <button className="btn btn-red" style={{ fontSize: 11.5, padding: "6px 12px", flexShrink: 0 }} onClick={() => destruirFeedback(f.id)}>Eliminar</button>
+                      </div>
+                    ))}
+                  </div>
+                  {visibleArchivedFeedbacks < archivedFeedbacks.length && (
+                    <div style={{ textAlign: "center", marginTop: 16 }}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        style={{ fontSize: 13, padding: "9px 18px", fontWeight: 700, borderRadius: 999 }}
+                        onClick={() => setVisibleArchivedFeedbacks(v => v + 15)}
+                      >
+                        ⬇️ Mostrar más sugerencias ({archivedFeedbacks.length - visibleArchivedFeedbacks} restantes)
+                      </button>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </>
               )}
             </div>
           </div>

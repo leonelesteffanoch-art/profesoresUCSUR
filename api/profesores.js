@@ -12,24 +12,42 @@ export default async function handler(req, res) {
   }
 
   try {
-    const endpoint = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/profesores?select=*&order=created_at.desc`;
-    const headers = {
+    const endpoint = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/profesores?select=*&order=created_at.desc,id.asc`;
+    const baseHeaders = {
       apikey: supabaseKey,
       Accept: "application/json",
     };
     if (supabaseKey.startsWith("eyJ")) {
-      headers.Authorization = `Bearer ${supabaseKey}`;
-    }
-    const response = await fetch(endpoint, { headers });
-
-    if (!response.ok) {
-      const text = await response.text();
-      return res.status(response.status).json({ error: text || "Upstream Supabase error" });
+      baseHeaders.Authorization = `Bearer ${supabaseKey}`;
     }
 
-    const rows = await response.json();
+    const pageSize = 1000;
+    const allRows = [];
+    let from = 0;
+
+    while (true) {
+      const response = await fetch(endpoint, {
+        headers: {
+          ...baseHeaders,
+          "Range-Unit": "items",
+          Range: `${from}-${from + pageSize - 1}`,
+        },
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        return res.status(response.status).json({ error: text || "Upstream Supabase error" });
+      }
+
+      const chunk = await response.json();
+      const list = Array.isArray(chunk) ? chunk : [];
+      allRows.push(...list);
+      if (list.length < pageSize) break;
+      from += pageSize;
+    }
+
     res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
-    return res.status(200).json(rows);
+    return res.status(200).json(allRows);
   } catch (err) {
     console.error("Error en /api/profesores:", err);
     return res.status(500).json({ error: "Internal server error" });

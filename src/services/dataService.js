@@ -119,6 +119,22 @@ export function fromDbReporte(row) {
 
 // ---------- LECTURAS ----------
 
+const SUPABASE_PAGE_SIZE = 1000;
+
+async function fetchAllPages(buildPageQuery, pageSize = SUPABASE_PAGE_SIZE) {
+  const all = [];
+  let from = 0;
+  while (true) {
+    const { data, error } = await buildPageQuery().range(from, from + pageSize - 1);
+    if (error) throw error;
+    const rows = data || [];
+    all.push(...rows);
+    if (rows.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
+}
+
 export async function fetchProfesores({ bypassEdge = false } = {}) {
   if (import.meta.env.PROD && !bypassEdge) {
     try {
@@ -136,12 +152,41 @@ export async function fetchProfesores({ bypassEdge = false } = {}) {
   }
 
   const client = requireSupabase();
+  return await fetchAllPages(() =>
+    client
+      .from("profesores")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+  );
+}
+
+export async function fetchProfesorById(profId) {
+  const client = requireSupabase();
   const { data, error } = await client
     .from("profesores")
     .select("*")
-    .order("created_at", { ascending: false });
+    .eq("id", profId)
+    .maybeSingle();
   if (error) throw error;
-  return data || [];
+  return data || null;
+}
+
+export async function fetchExistingResenaIds(resenaIds) {
+  const unique = Array.from(new Set((resenaIds || []).filter(Boolean)));
+  if (unique.length === 0) return [];
+  const client = requireSupabase();
+  const existing = [];
+  for (let i = 0; i < unique.length; i += 200) {
+    const chunk = unique.slice(i, i + 200);
+    const { data, error } = await client
+      .from("resenas")
+      .select("id, prof_id, texto")
+      .in("id", chunk);
+    if (error) throw error;
+    if (data) existing.push(...data);
+  }
+  return existing;
 }
 
 export async function fetchResenasByProf(profId) {
@@ -157,12 +202,14 @@ export async function fetchResenasByProf(profId) {
 
 export async function fetchTodasLasResenas() {
   const client = requireSupabase();
-  const { data, error } = await client
-    .from("resenas")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data || []).map(fromDbResena);
+  const rows = await fetchAllPages(() =>
+    client
+      .from("resenas")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+  );
+  return rows.map(fromDbResena);
 }
 
 export async function fetchCarreras() {
@@ -236,25 +283,28 @@ export function subscribeSolicitudes(onChange) {
 
 export async function fetchFeedbacks({ isAdmin = false } = {}) {
   const client = requireSupabase();
-  let query = client.from("feedbacks").select("*");
-  if (!isAdmin) {
-    query = query.eq("es_publico", true).order("respondido_at", { ascending: false });
-  } else {
-    query = query.order("created_at", { ascending: false });
-  }
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data || []).map(fromDbFeedback);
+  const rows = await fetchAllPages(() => {
+    let query = client.from("feedbacks").select("*");
+    if (!isAdmin) {
+      query = query.eq("es_publico", true).order("respondido_at", { ascending: false }).order("id", { ascending: true });
+    } else {
+      query = query.order("created_at", { ascending: false }).order("id", { ascending: true });
+    }
+    return query;
+  });
+  return rows.map(fromDbFeedback);
 }
 
 export async function fetchReportes() {
   const client = requireSupabase();
-  const { data, error } = await client
-    .from("reportes")
-    .select("*")
-    .order("fecha", { ascending: false });
-  if (error) throw error;
-  return (data || []).map(fromDbReporte);
+  const rows = await fetchAllPages(() =>
+    client
+      .from("reportes")
+      .select("*")
+      .order("fecha", { ascending: false })
+      .order("id", { ascending: true })
+  );
+  return rows.map(fromDbReporte);
 }
 
 // ---------- MUTACIONES ALUMNOS ----------
@@ -453,8 +503,27 @@ export async function deleteProfesorAdmin(profId) {
 
 export async function deleteResenaAdmin(resenaId) {
   const client = requireSupabase();
-  const { error } = await client.from("resenas").delete().eq("id", resenaId);
+  const { data, error } = await client
+    .from("resenas")
+    .delete()
+    .eq("id", resenaId)
+    .select("id");
   if (error) throw error;
+
+  if (!data || data.length === 0) {
+    const { data: stillExists, error: checkErr } = await client
+      .from("resenas")
+      .select("id")
+      .eq("id", resenaId)
+      .maybeSingle();
+    if (checkErr) throw checkErr;
+    if (stillExists) {
+      throw new Error("No se pudo eliminar la reseña de Supabase (verifica permisos de administrador).");
+    }
+    return 0;
+  }
+
+  return data.length;
 }
 
 export async function mergeProfesoresRpc(profEliminarId, profDestinoId) {

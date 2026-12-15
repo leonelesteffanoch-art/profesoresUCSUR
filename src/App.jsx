@@ -4,6 +4,8 @@ import { supabase } from "./services/supabase.js";
 import {
   fromDbProfesor,
   fetchProfesores,
+  fetchProfesorById,
+  fetchExistingResenaIds,
   fetchResenasByProf,
   fetchTodasLasResenas,
   fetchCarreras,
@@ -470,7 +472,7 @@ export default function App() {
 
       setTodasResenas(allResenas);
       setResenas(prev => ({ ...prev, ...resenasMap }));
-      showToast("✅ Reseñas cargadas correctamente.");
+      showToast(`✅ ${allResenas.length} reseñas cargadas correctamente.`);
       return true;
     } catch (e) {
       console.error("Error al cargar reseñas:", e);
@@ -1050,23 +1052,71 @@ export default function App() {
   };
 
   const eliminarResena = async (p, r) => {
-    if (!window.confirm("¿Eliminar esta reseña?")) return;
+    const resId = typeof r === "string" ? r : r?.id;
+    const profId = typeof p === "string" ? p : (p?.id || r?.profId || "");
+    if (!resId) return false;
+    if (!window.confirm("¿Eliminar esta reseña permanentemente de la plataforma?")) return false;
     try {
-      const profObj = typeof p === "string" ? profesores.find(x => x.id === p) : p;
-      if (!profObj) return;
-      await deleteResenaAdmin(r.id);
-      const remaining = (resenas[profObj.id] || []).filter(x => x.id !== r.id);
-      const scoredRemaining = remaining.filter(isScoredReview);
-      const newRating = calcRating(remaining);
-      setResenas(prev => ({ ...prev, [profObj.id]: remaining }));
-      setTodasResenas(prev => prev.filter(x => x.id !== r.id));
-      setProfesores(prev => prev.map(x => x.id === profObj.id ? { ...x, rating: newRating, totalReseñas: scoredRemaining.length } : x));
-      invalidateCache("profesores", `resenas_${profObj.id}`);
-      showToast("🗑️ Reseña eliminada.");
+      await deleteResenaAdmin(resId);
+      const cachedList = profId ? resenas[profId] : null;
+      if (profId && Array.isArray(cachedList)) {
+        const remaining = cachedList.filter(x => x.id !== resId);
+        const scoredRemaining = remaining.filter(isScoredReview);
+        const newRating = calcRating(remaining);
+        setResenas(prev => ({ ...prev, [profId]: remaining }));
+        setProfesores(prev => prev.map(x => x.id === profId ? { ...x, rating: newRating, totalReseñas: scoredRemaining.length } : x));
+      } else if (profId) {
+        const updatedRow = await fetchProfesorById(profId).catch(() => null);
+        if (updatedRow) {
+          setProfesores(prev => prev.map(x => x.id === profId ? fromDbProfesor(updatedRow, x._randomOrder) : x));
+        }
+      }
+      setTodasResenas(prev => prev.filter(x => x.id !== resId));
+      invalidateCache("profesores", profId ? `resenas_${profId}` : null);
+      showToast("🗑️ Reseña eliminada de la base de datos.");
+      return true;
     } catch (e) {
       console.error("Error al eliminar reseña:", e);
-      showToast("❌ Error al eliminar.");
+      showToast(`❌ ${e?.message || "Error al eliminar la reseña."}`);
+      return false;
     }
+  };
+
+  const verificarResenasBorradas = async (resIds) => {
+    return await fetchExistingResenaIds(resIds);
+  };
+
+  const purgarResenasHuerfanas = async (items) => {
+    const list = items || [];
+    if (list.length === 0) return 0;
+    let deletedCount = 0;
+    const affectedProfIds = new Set();
+    const deletedIds = new Set();
+    for (const item of list) {
+      if (!item?.id) continue;
+      await deleteResenaAdmin(item.id);
+      deletedIds.add(item.id);
+      if (item.prof_id) affectedProfIds.add(item.prof_id);
+      deletedCount += 1;
+    }
+    setTodasResenas(prev => prev.filter(x => !deletedIds.has(x.id)));
+    for (const pid of affectedProfIds) {
+      if (Array.isArray(resenas[pid])) {
+        const remaining = resenas[pid].filter(x => !deletedIds.has(x.id));
+        const scoredRemaining = remaining.filter(isScoredReview);
+        const newRating = calcRating(remaining);
+        setResenas(prev => ({ ...prev, [pid]: remaining }));
+        setProfesores(prev => prev.map(x => x.id === pid ? { ...x, rating: newRating, totalReseñas: scoredRemaining.length } : x));
+      } else {
+        const updatedRow = await fetchProfesorById(pid).catch(() => null);
+        if (updatedRow) {
+          setProfesores(prev => prev.map(x => x.id === pid ? fromDbProfesor(updatedRow, x._randomOrder) : x));
+        }
+      }
+      invalidateCache(`resenas_${pid}`);
+    }
+    invalidateCache("profesores");
+    return deletedCount;
   };
 
   const fusionarProfesores = async (profEliminar, profDestino) => {
@@ -1416,6 +1466,8 @@ export default function App() {
                 limpiarTodasSugerencias={limpiarTodasSugerencias}
                 actualizarEstadoReportes={actualizarEstadoReportes}
                 destruirReporte={destruirReporte}
+                verificarResenasBorradas={verificarResenasBorradas}
+                purgarResenasHuerfanas={purgarResenasHuerfanas}
                 eliminarSolicitud={eliminarSolicitud}
               />
             </div>
