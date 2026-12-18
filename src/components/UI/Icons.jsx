@@ -414,6 +414,22 @@ export const TrashIcon = ({ size = 15, style }) => (
   </svg>
 );
 
+export const GemIcon = ({ size = 16, style }) => (
+  <svg {...iconProps(size, style)}>
+    <path d="M6 3h12l4 6-10 13L2 9Z" />
+    <path d="M11 3 8 9l4 13 4-13-3-6" />
+    <path d="M2 9h20" />
+  </svg>
+);
+
+export const TargetIcon = ({ size = 16, style }) => (
+  <svg {...iconProps(size, style)}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+    <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 export const MemorialEmblem = ({ size = 70, style }) => (
   <svg width={size} height={size} viewBox="0 0 80 80" fill="none" aria-hidden="true" style={{ flexShrink: 0, ...style }}>
     <defs>
