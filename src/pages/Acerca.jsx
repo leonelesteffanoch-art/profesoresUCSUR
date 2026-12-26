@@ -49,7 +49,8 @@ const PRINCIPIOS_BENTO = [
       <>
         Sin empresas ni equipos grandes: este proyecto nació de un{" "}
         <em className="acerca-em">estudiante de la UCSUR</em>, entre código, café y el apoyo de{" "}
-        <em className="acerca-em acerca-em--pink">Antigravity</em> para volverlo una herramienta útil para todos.
+        <em className="acerca-em acerca-em--pink">Antigravity</em>. Dedicado especialmente a{" "}
+        <em className="acerca-em acerca-em--amber">Valentina S.</em> por su apoyo incondicional siempre.
       </>
     ),
     icono: HeartIcon,
